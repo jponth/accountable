@@ -1,26 +1,247 @@
-This project will use the following high level technical stack:
+# Tech stack
+
+The technical design for the MVP. `docs/spec.md` says what the app does; this says how it's built.
+
+## Stack
 
 1. Node.js 26, the current LTS (24 or later works) / TypeScript for the frontend, using React and Vite, in `frontend/`
 2. Python 3.12 for the backend using uv, with FastAPI, in `backend/`, with `pyproject.toml` and `uv.lock` at the repo root
 
-The frontend gets its data from the backend's JSON API. The backend keeps the data in a local SQLite database file, using SQLAlchemy Core with no raw SQL, and fills it with the sample data when the database is new.
-
 Prefer popular, well-supported libraries to custom code, such as for the data tables, the charts and the drag-and-drop pipeline. Don't hand-roll what a mature library does well.
 
-For now it runs locally. Later, Supabase will provide sign-in and the database, and the app will be deployed to Render.
+## Architecture
+
+Three pieces, all on one machine: a React app in the browser, a FastAPI server, and a SQLite file.
+
+```
+Browser                         Backend (FastAPI, port 8000)            Disk
++---------------------+         +--------------------------------+      +-------------------+
+| pages/              |         | routers/   HTTP in and out,    |      | data/             |
+|   screens           |         |            Pydantic checks     |      |   accountable.db  |
+| components/         |  JSON   |    |                           |      |   (SQLite)        |
+|   shared UI         | ------> | rules.py   business rules,     |      |                   |
+| api/                |  /api   |            one transaction     | ---> |                   |
+|   TanStack Query    | <------ |    |       per change          |      |                   |
+|   hooks + fetch     |         | db.py      tables, engine      |      |                   |
++---------------------+         +--------------------------------+      +-------------------+
+  Vite dev server (5173)
+  proxies /api to 8000
+```
+
+- **One way in to the data.** The browser only talks to the API, and only the backend touches the database. There is no data kept in the browser between visits.
+- **Backend layers.** Each layer calls only the one below it:
+  - `routers/` turn HTTP requests into calls and results into JSON. They hold no business logic.
+  - `rules.py` holds every rule from the spec (stage probabilities, the cascade, stage changes, won to customer, card order) and runs each change in one transaction.
+  - `db.py` defines the tables with SQLAlchemy Core. Reads for lists and the dashboard can go straight from a router to SQLAlchemy queries, since they change nothing.
+- **Frontend layers.** Each layer calls only the one below it:
+  - `pages/` are the screens and own the URL.
+  - `components/` are shared pieces that get their data through props.
+  - `api/` is the only code that calls `fetch`. Each record type has its query and mutation hooks there.
+- **Where state lives.**
+  - The database is the only source of truth.
+  - TanStack Query keeps a cache of what the server returned. After a change, the hook invalidates the lists that change affects (for example, a deal move refreshes deals, the pipeline and the dashboard), so screens never go stale.
+  - Plain React state holds only what's on screen: form inputs, open dialogs, table sort and search.
+- **A change, end to end.** Dragging a card to Won: the board moves the card at once, the hook calls `POST /api/deals/{id}/move`, the router checks the body, `rules.py` sets stage, position, probability and close date, makes the main contact a customer and logs a stage-change activity, all in one transaction, and the hook refreshes the affected lists. If the call fails, the card goes back and an error shows.
+- **Startup.** The backend creates the tables and seeds the sample data if the database file is new. `npm run dev` starts both servers; the tests start their own copies on other ports with their own database.
+- **Later.** Supabase replaces SQLite (Postgres, so SQLAlchemy Core carries over) and adds sign-in, and the app is deployed to Render. Keeping all data access in the backend means the frontend shouldn't need to change for that.
+
+## Layout
+
+```
+package.json            npm scripts and workspaces (frontend)
+pyproject.toml, uv.lock backend dependencies
+backend/
+  app/
+    main.py             FastAPI app, mounts the routers under /api
+    db.py               engine, table definitions (SQLAlchemy Core), create_all
+    schemas.py          Pydantic models for requests and responses
+    rules.py            business rules: stage probabilities, cascade, stage changes, won to customer
+    routers/            organizations, contacts, deals, activities, dashboard
+    seed.py             sample data, run on a new database and by npm run seed
+  tests/                pytest
+frontend/
+  src/
+    api/                typed fetch client and TanStack Query hooks, one file per record type
+    pages/              one folder per screen: Dashboard, Organizations, Contacts, Deals, Pipeline
+    components/         shared pieces: DataTable, RecordDialog, ConfirmDialog, Timeline, StageBadge
+    lib/                formatting (money, dates, percentages) and the stage list
+    styles/             brand tokens and global styles
+e2e/                    Playwright Test
+data/                   the SQLite file (git-ignored)
+```
+
+## Backend
+
+- **Dependencies:** `fastapi`, `uvicorn`, `sqlalchemy` (2.x, Core only), `pydantic`. Dev: `pytest`, `httpx` (for FastAPI's TestClient), `ruff`.
+- **Database file:** `data/accountable.db` by default, or the path in `ACCOUNTABLE_DB_PATH`. Foreign keys are switched on for every connection (`PRAGMA foreign_keys=ON`).
+- **Schema:** created with `metadata.create_all` when the database is new. There are no migrations in the MVP; Alembic arrives with Supabase. Changing the schema during the MVP means running `npm run seed`.
+- **Tables:** see Database below.
+- **Card order:** `position` is a float. A dropped card takes the midpoint of its new neighbors. If the gap gets too small (under 1e-6), the column is renumbered 1, 2, 3 and so on. A new card goes above the current top card.
+- **Business rules:** live in `rules.py`. Routers call them and never change linked records themselves. A move, a cascade or a stage change runs in one transaction, so it either happens completely or not at all.
+- **Validation:** Pydantic models check required fields, ranges (value at least 0, probability 0 to 100) and that an activity has a contact or a deal. A bad request gets a 422 with the field name, which the frontend shows beside that field.
+- **Today:** the server's local date. Late deals, overdue follow-ups, the dashboard's months and the sample data's dates all use it.
+- **Dashboard:** `GET /api/dashboard` works out every figure with SQL aggregates, in one response, so the page makes one request.
+
+## Database
+
+Four tables, defined with SQLAlchemy Core in `backend/app/db.py`. The fields and their meaning come from the spec's Records section; this is how they're stored.
+
+```
+organizations 1 ---- * contacts        contacts.organization_id (optional)
+organizations 1 ---- * deals           deals.organization_id (required)
+contacts      1 ---- * deals           deals.contact_id, the main contact (optional)
+contacts      1 ---- * activities      activities.contact_id (optional)
+deals         1 ---- * activities      activities.deal_id (optional, but one of the two is required)
+organizations 1 ---- * contacts, deals deactivated_with_org_id (set only by the cascade)
+```
+
+### Conventions
+
+- **Table names** are plural and snake_case. Every table has these columns:
+
+  | Column | Type | Null | Notes |
+  |---|---|---|---|
+  | `id` | Integer | no | primary key, autoincrement |
+  | `is_active` | Boolean | no | default true, indexed |
+  | `created_at` | DateTime | no | set by the app on insert |
+  | `updated_at` | DateTime | no | set by the app on insert and every update |
+
+- **Types:**
+  - Money is whole US dollars as an `Integer`.
+  - Probability is a whole percent as an `Integer`.
+  - Dates are `Date` and timestamps are `DateTime`. SQLite stores both as ISO text.
+  - Timestamps are the server's local time with no time zone, which matches "today" being the server's local date. Time zones arrive with Supabase.
+  - Short text has a length limit (`String(n)`), so the same definitions work on Postgres later. Long text is `Text`.
+  - Fixed lists (stage, status, activity type) are `String` columns with a `CHECK` constraint, not separate lookup tables.
+- **Foreign keys** are switched on for every connection and use `ON DELETE RESTRICT`. Nothing is deleted, so this only guards against mistakes. The database never cascades anything; making records inactive is done by `rules.py`.
+- **Blank optional text** is saved as `NULL`, not an empty string.
+
+### organizations
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `name` | String(200) | no | indexed, for search |
+| `website` | String(500) | yes | |
+| `industry` | String(100) | yes | |
+| `notes` | Text | yes | |
+
+### contacts
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `name` | String(200) | no | indexed, for search |
+| `email` | String(254) | yes | format checked by Pydantic; searched |
+| `phone` | String(50) | yes | |
+| `job_title` | String(100) | yes | |
+| `organization_id` | Integer | yes | FK to `organizations.id`, indexed |
+| `status` | String(20) | no | default `lead`; CHECK in (`lead`, `qualified`, `customer`); indexed |
+| `deactivated_with_org_id` | Integer | yes | FK to `organizations.id`, indexed |
+
+### deals
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `name` | String(200) | no | indexed, for search |
+| `organization_id` | Integer | no | FK to `organizations.id`, indexed |
+| `contact_id` | Integer | yes | FK to `contacts.id`, indexed. The main contact; the database doesn't require them to belong to the deal's organization |
+| `stage` | String(20) | no | default `new`; CHECK in (`new`, `qualified`, `proposal`, `negotiation`, `won`, `lost`) |
+| `value` | Integer | no | CHECK `value >= 0` |
+| `probability` | Integer | no | CHECK between 0 and 100 |
+| `close_date` | Date | yes | indexed, for late deals |
+| `position` | Float | no | order within its stage column |
+| `deactivated_with_org_id` | Integer | yes | FK to `organizations.id`, indexed |
+
+Index on (`stage`, `position`) for drawing the pipeline columns in order.
+
+Stages are stored in lower case and shown with a capital letter by the frontend (`lib/` holds the stage list with labels, colors and probabilities).
+
+### activities
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `type` | String(20) | no | CHECK in (`note`, `call`, `email`, `stage_change`) |
+| `contact_id` | Integer | yes | FK to `contacts.id`, indexed |
+| `deal_id` | Integer | yes | FK to `deals.id`, indexed |
+| `description` | Text | no | |
+| `occurred_at` | DateTime | no | default now; indexed, for timelines and recent activity |
+| `follow_up_date` | Date | yes | indexed, for the follow-up lists |
+| `follow_up_done` | Boolean | no | default false |
+
+CHECK that `contact_id` or `deal_id` is set. A stage-change activity sets both: the deal and its main contact, if it has one.
+
+### What the database doesn't hold
+
+- **Expected revenue, late, open and overdue** are worked out in queries from the columns above, never stored, so they can't go out of date.
+- **Stage history** is the `stage_change` activities, not a separate table.
+- **Users and sign-in** arrive with Supabase.
+
+## API
+
+JSON over HTTP from FastAPI, under `/api`. Request and response bodies are the Pydantic models in `schemas.py`.
+
+- List endpoints return active records only, unless `include_inactive=true` is passed.
+- Records are never deleted, so there are no `DELETE` endpoints.
+- Errors use FastAPI's usual shape: 404 for an unknown id, and 422 with field names for bad input.
+
+| Method and path | What it does |
+|---|---|
+| `GET /api/organizations` | List organizations, with contact count, open deal count and open pipeline value |
+| `POST /api/organizations` | Add an organization |
+| `GET /api/organizations/{id}` | One organization, with its contacts and deals |
+| `PATCH /api/organizations/{id}` | Edit an organization |
+| `GET /api/organizations/{id}/deactivate-preview` | How many contacts and open deals would go inactive with it |
+| `POST /api/organizations/{id}/deactivate` | Make it inactive, cascading to its contacts and open deals |
+| `POST /api/organizations/{id}/reactivate` | Make it active again, with the records that went inactive with it |
+| `GET /api/contacts` | List contacts; `?status=lead\|qualified\|customer` filters |
+| `POST /api/contacts`, `GET/PATCH /api/contacts/{id}` | Add, get (with organization, deals and timeline), edit |
+| `POST /api/contacts/{id}/deactivate`, `/reactivate` | Make inactive or active |
+| `GET /api/deals` | List deals, with expected revenue and a late flag |
+| `POST /api/deals`, `GET/PATCH /api/deals/{id}` | Add (at the top of its stage's column), get (with links and timeline), edit. A stage change through `PATCH` applies the same rules as a move. |
+| `POST /api/deals/{id}/move` | Body `{stage, before_id, after_id}`. Changes stage and position in one transaction and applies the stage rules |
+| `POST /api/deals/{id}/deactivate`, `/reactivate` | Make inactive or active |
+| `GET /api/activities` | List activities, newest first; `?contact_id=` or `?deal_id=` for a timeline |
+| `POST /api/activities`, `PATCH /api/activities/{id}` | Log or edit a note, call or email. Stage-change entries can't be edited. |
+| `POST /api/activities/{id}/deactivate`, `/reactivate` | Make inactive or active |
+| `GET /api/dashboard` | Every dashboard figure in one response: tiles, monthly series, funnel, follow-ups and recent activity |
+| `GET /api/followups` | Open follow-ups, split into overdue and upcoming |
+| `GET /api/search?q=` | Active organizations, contacts and deals matching `q` (2+ characters), up to 5 of each type |
+
+## Frontend
+
+- **Libraries:**
+  - React Router: screens and URLs
+  - TanStack Query: fetching data, and refreshing the affected lists after every change
+  - TanStack Table: sorting and searching tables. Tables are searched and sorted in the browser; the largest list is about 150 rows.
+  - Recharts: the line and bar charts
+  - dnd-kit (core and sortable): the pipeline board, with its keyboard sensor
+  - Radix UI primitives: dialogs, dropdown menus, toggles, checkboxes, tooltips
+  - Sonner: short save confirmations
+  - lucide-react: icons
+  - `@fontsource` packages for Instrument Sans, Instrument Serif and JetBrains Mono, so the fonts are bundled and the app needs no internet connection
+- **Styling:** plain CSS, no CSS framework.
+  - `styles/tokens.css` holds the brand's colors, fonts, radii and shadow as CSS variables, named as in the spec (`--page`, `--panel`, `--ink`, `--primary-text` and so on), so no color is written anywhere else.
+  - Each component has its own CSS Module (`Component.module.css`), which Vite supports with no extra packages.
+- **Talking to the backend:** in development Vite proxies `/api` to the backend, so the browser sees one address and there's no CORS setup.
+- **Pipeline moves:** the board updates at once (an optimistic update in TanStack Query), calls `POST /api/deals/{id}/move`, and on failure puts the card back and shows an error.
+- **Forms:** plain React state, one shared `RecordDialog` with a field component for each input type. Required fields are checked in the browser before saving, and the backend's 422 field errors are shown beside their fields.
+- **Formatting:** one place in `lib/` formats money (`$12,500`, `$85K`), percentages and dates, using `Intl` with `en-US`.
+
+## Commands
 
 Commands are npm scripts in a `package.json` at the repo root, with `frontend/` as an npm workspace, so they work the same on Mac, Linux and Windows:
 
-- `npm run dev` starts the backend and the frontend together
+- `npm run dev` starts the backend (`uv run uvicorn` on port 8000, with reload) and the frontend (Vite on port 5173) together, using `concurrently`
 - `npm test` runs all the tests and fails if any test fails
 - `npm run seed` resets the database to the sample data
 
 `docs/STATUS.md` says how to run the app. `README.md` is the course's own guide, so leave it as it is.
 
-Testing will cover:
+## Testing
 
-1. Unit tests for the frontend, using Vitest
-2. Unit tests for the backend, using pytest
-3. End-to-end tests of the whole app in a browser, in `e2e/`, using Playwright Test (`@playwright/test`) with the installed Google Chrome. They start the app themselves, so `npm test` needs nothing else running.
+1. Unit tests for the frontend, using Vitest and Testing Library: formatting, table search and sort, forms and the pipeline's totals.
+2. Unit tests for the backend, using pytest and FastAPI's TestClient: every business rule, every endpoint's validation, and the dashboard's figures against known data.
+3. End-to-end tests of the whole app in a browser, in `e2e/`, using Playwright Test (`@playwright/test`) with the installed Google Chrome (`channel: 'chrome'`). They start the app themselves on ports 8001 and 5174, so `npm test` needs nothing else running and doesn't clash with `npm run dev`.
 
-The tests use a database of their own, so running them never changes your data.
+The tests use a database of their own: each pytest run uses a temporary file, and the end-to-end run uses a fresh seeded file in a temporary folder set through `ACCOUNTABLE_DB_PATH`. Running them never changes your data.
+
+The sample data is deterministic: a fixed random seed and dates relative to today, so tests can rely on its shape (every stage present, some late deals, some overdue follow-ups).

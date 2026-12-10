@@ -16,14 +16,14 @@ Accountable is a business management system: a sales CRM that will grow into a f
 - **Deals**: the potential sales, with each one's stage, value and close date. Open one to see its details and its timeline. A deal still open after its expected close date stands out, in the table and on its pipeline card.
 - **Pipeline**: the deals as cards on a board, one column per stage, all six including Won and Lost. Drag a card to another column to change the deal's stage, or within a column to change its place; a card can be dropped anywhere in a column, and it stays where it was dropped. A new deal can be added straight into a column, at that stage. The board shows the total value and expected revenue of the deals still open (Won and Lost excluded), each column shows its own, and the figures change as soon as a card moves.
 
-Every table has a search box, columns you can sort by clicking their headings, a way to add a new record, and edit and deactivate on each row. That's how we add a new deal, a new lead or a new customer.
+Every table has a search box, columns you can sort by clicking their headings, a way to add a new record, and edit and deactivate on each row. That's how we add a new deal, a new lead or a new customer. A search box in the top bar finds any organization, contact or deal from any screen.
 
 ### Nothing is deleted
 
 No record is ever deleted. Instead, any record (organization, contact, deal or activity) can be made inactive, which takes it out of active use:
 
 - Deactivating asks first, and says what will happen to the records linked to it.
-- Making an organization inactive also makes all its contacts and deals inactive.
+- Making an organization inactive also makes all its contacts and its open deals inactive. Its won and lost deals stay active, so past revenue still counts on the dashboard.
 - Tables hide inactive records by default. A "Show inactive" toggle reveals them, greyed out, and any inactive record can be reactivated. It comes back exactly as it was, links included; reactivating an organization also brings back the contacts and deals that were deactivated along with it.
 - Inactive deals drop out of the pipeline board and every dashboard figure. Inactive activities drop out of timelines, recent activity and follow-ups.
 
@@ -65,7 +65,7 @@ The look follows Accountable's brand guidelines, which take priority over any ge
 1. Someone non-technical can start Accountable with the one documented command, open it in a browser and land on the dashboard, with sample data on every screen.
 2. Organizations, contacts (leads, qualified contacts and customers) and deals can each be added, found by searching, sorted, edited and made inactive from their tables, and every change is still there after a refresh and after a restart. Deactivating asks first. The reset command brings back the sample data.
 3. Contacts can be filtered by status, and each record's page shows the records it's linked to.
-4. Nothing can be deleted. Inactive records are hidden until "Show inactive" is turned on, and drop out of the pipeline and dashboard. Making an organization inactive makes its contacts and deals inactive too. Any inactive record can be reactivated and comes back exactly as it was, links included.
+4. Nothing can be deleted. Inactive records are hidden until "Show inactive" is turned on, and drop out of the pipeline and dashboard. Making an organization inactive makes its contacts and open deals inactive too, while its won and lost deals still count in the dashboard's history. Any inactive record can be reactivated and comes back exactly as it was, links included.
 5. Dragging a deal to another column on the pipeline changes its stage and its probability of close, and the deals list shows both. A card dropped anywhere in a column, including higher or lower in its own column, stays there after a refresh. The board's and the columns' totals and expected revenue change as soon as the card moves. A deal added in a column starts at that stage, and late deals stand out. Won and Lost are columns too.
 6. An activity or follow-up logged on a contact or deal appears in its timeline, newest first, and so does an entry for each change of stage. Follow-ups show on the dashboard as upcoming or overdue until they're marked done.
 7. The dashboard's figures match the data, and they reflect a deal marked won (whose main contact becomes a customer) or a new follow-up.
