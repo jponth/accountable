@@ -33,13 +33,14 @@ Browser                         Backend (FastAPI, port 8000)            Disk
   - `routers/` turn HTTP requests into calls and results into JSON. They hold no business logic.
   - `rules.py` holds every rule from the spec (stage probabilities, the cascade, stage changes, won to customer, card order) and runs each change in one transaction.
   - `db.py` defines the tables with SQLAlchemy Core. Reads for lists and the dashboard can go straight from a router to SQLAlchemy queries, since they change nothing.
+  - `queries.py` holds the definitions that reads share, written once as SQLAlchemy expressions: open deal, late deal, expected revenue, open follow-up, and which activities show. Routers import these and never write their own version, so every screen agrees on what "open" or "late" means.
 - **Frontend layers.** Each layer calls only the one below it:
   - `pages/` are the screens and own the URL.
   - `components/` are shared pieces that get their data through props.
-  - `api/` is the only code that calls `fetch`. Each record type has its query and mutation hooks there.
+  - `api/` is the only code that calls `fetch`. Each record type has its query and mutation hooks there. The TypeScript types are generated from the backend's OpenAPI schema, and every query key is defined in `api/keys.ts`.
 - **Where state lives.**
   - The database is the only source of truth.
-  - TanStack Query keeps a cache of what the server returned. After a change, the hook invalidates the lists that change affects (for example, a deal move refreshes deals, the pipeline and the dashboard), so screens never go stale.
+  - TanStack Query keeps a cache of what the server returned. After a change, the hook invalidates the lists that change affects (for example, a deal move refreshes deals, which the pipeline board reads too, and the dashboard), so screens never go stale.
   - Plain React state holds only what's on screen: form inputs, open dialogs, table sort and search.
 - **A change, end to end.** Dragging a card to Won: the board moves the card at once, the hook calls `POST /api/deals/{id}/move`, the router checks the body, `rules.py` sets stage, position, probability and close date, makes the main contact a customer and logs a stage-change activity, all in one transaction, and the hook refreshes the affected lists. If the call fails, the card goes back and an error shows.
 - **Startup.** The backend creates the tables and seeds the sample data if the database file is new. `npm run dev` starts both servers; the tests start their own copies on other ports with their own database.
@@ -56,12 +57,13 @@ backend/
     db.py               engine, table definitions (SQLAlchemy Core), create_all
     schemas.py          Pydantic models for requests and responses
     rules.py            business rules: stage probabilities, cascade, stage changes, won to customer
-    routers/            organizations, contacts, deals, activities, dashboard
+    queries.py          shared read definitions: open, late, expected revenue, follow-ups, visible activities
+    routers/            organizations, contacts, deals, activities, dashboard, search
     seed.py             sample data, run on a new database and by npm run seed
   tests/                pytest
 frontend/
   src/
-    api/                typed fetch client and TanStack Query hooks, one file per record type
+    api/                fetch client, generated types, query keys, TanStack Query hooks (one file per record type)
     pages/              one folder per screen: Dashboard, Organizations, Contacts, Deals, Pipeline
     components/         shared pieces: DataTable, RecordDialog, ConfirmDialog, Timeline, StageBadge
     lib/                formatting (money, dates, percentages) and the stage list
@@ -78,6 +80,7 @@ data/                   the SQLite file (git-ignored)
 - **Tables:** see Database below.
 - **Card order:** `position` is a float. A dropped card takes the midpoint of its new neighbors. If the gap gets too small (under 1e-6), the column is renumbered 1, 2, 3 and so on. A new card goes above the current top card.
 - **Business rules:** live in `rules.py`. Routers call them and never change linked records themselves. A move, a cascade or a stage change runs in one transaction, so it either happens completely or not at all.
+- **Growing past the MVP:** `rules.py` and `schemas.py` hold all four record types while there are only four. When new record types arrive, each becomes a package with one file per record (`rules/deals.py`, `schemas/deals.py` and so on). Not before.
 - **Validation:** Pydantic models check required fields, ranges (value at least 0, probability 0 to 100) and that an activity has a contact or a deal. A bad request gets a 422 with the field name, which the frontend shows beside that field.
 - **Today:** the server's local date. Late deals, overdue follow-ups, the dashboard's months and the sample data's dates all use it.
 - **Dashboard:** `GET /api/dashboard` works out every figure with SQL aggregates, in one response, so the page makes one request.
@@ -222,6 +225,8 @@ JSON over HTTP from FastAPI, under `/api`. Request and response bodies are the P
   - `styles/tokens.css` holds the brand's colors, fonts, radii and shadow as CSS variables, named as in the spec (`--page`, `--panel`, `--ink`, `--primary-text` and so on), so no color is written anywhere else.
   - Each component has its own CSS Module (`Component.module.css`), which Vite supports with no extra packages.
 - **Talking to the backend:** in development Vite proxies `/api` to the backend, so the browser sees one address and there's no CORS setup.
+- **Types from the backend:** `openapi-typescript` generates `api/schema.d.ts` from FastAPI's OpenAPI schema (`npm run gen:types`), and `api/types.ts` gives the generated types short names (`Deal`, `Contact` and so on). Nothing is copied from `schemas.py` by hand, so a backend field change shows up as a type error instead of a runtime bug.
+- **Query keys:** every TanStack Query key is defined in `api/keys.ts`, so a mutation in one file can invalidate another file's queries without repeating string literals.
 - **Pipeline moves:** the board updates at once (an optimistic update in TanStack Query), calls `POST /api/deals/{id}/move`, and on failure puts the card back and shows an error.
 - **Forms:** plain React state, one shared `RecordDialog` with a field component for each input type. Required fields are checked in the browser before saving, and the backend's 422 field errors are shown beside their fields.
 - **Formatting:** one place in `lib/` formats money (`$12,500`, `$85K`), percentages and dates, using `Intl` with `en-US`.
@@ -233,6 +238,7 @@ Commands are npm scripts in a `package.json` at the repo root, with `frontend/` 
 - `npm run dev` starts the backend (`uv run uvicorn` on port 8000, with reload) and the frontend (Vite on port 5173) together, using `concurrently`
 - `npm test` runs all the tests and fails if any test fails
 - `npm run seed` resets the database to the sample data
+- `npm run gen:types` regenerates the frontend's API types from the backend; `npm test` runs it first, so stale types fail the tests
 
 `docs/STATUS.md` says how to run the app. `README.md` is the course's own guide, so leave it as it is.
 
