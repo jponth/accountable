@@ -20,11 +20,37 @@ Each concern has the choice this spec makes. The design was approved with these 
 
 ## Requirements
 
+Each requirement has an ID (for example `RULE-03`) so tests, plans and status notes can point at it. IDs are stable: a new requirement takes the next number in its group, and a removed one leaves a gap rather than renumbering the rest.
+
+| Prefix | Group |
+|---|---|
+| REC | Records |
+| RULE | Rules |
+| APP | App shell and navigation |
+| DASH | Dashboard |
+| ORG | Organizations screen |
+| CON | Contacts screen |
+| DEAL | Deals screen |
+| PIPE | Pipeline screen |
+| SRCH | Global search |
+| TBL | Every table |
+| TL | Timelines |
+| FORM | Forms |
+| SEED | Sample data |
+| NFR | Non-functional |
+| FEEL | Feel |
+| TYPE | Typography |
+| COL | Colors |
+| SURF | Surfaces and shapes |
+| LAY | Layout |
+| LIB | Components and libraries |
+| STATE | States |
+
 ### Records
 
-Every record has `id`, `is_active` (default true), `created_at` and `updated_at`. Nothing is ever deleted.
+- **REC-01** Every record has `id`, `is_active` (default true), `created_at` and `updated_at`. Nothing is ever deleted.
 
-**Organization**
+**REC-02 Organization**
 
 | Field | Type | Required |
 |---|---|---|
@@ -33,7 +59,7 @@ Every record has `id`, `is_active` (default true), `created_at` and `updated_at`
 | industry | text | no |
 | notes | long text | no |
 
-**Contact**
+**REC-03 Contact**
 
 | Field | Type | Required |
 |---|---|---|
@@ -45,7 +71,7 @@ Every record has `id`, `is_active` (default true), `created_at` and `updated_at`
 | status | lead, qualified, customer | yes (default lead) |
 | deactivated_with_org_id | organization | set by the app |
 
-**Deal**
+**REC-04 Deal**
 
 | Field | Type | Required |
 |---|---|---|
@@ -59,9 +85,9 @@ Every record has `id`, `is_active` (default true), `created_at` and `updated_at`
 | position | number, order within its column | set by the app |
 | deactivated_with_org_id | organization | set by the app |
 
-When adding or editing a deal, the main-contact picker lists the chosen organization's contacts first.
+- **REC-05** When adding or editing a deal, the main-contact picker lists the chosen organization's contacts first.
 
-**Activity**
+**REC-06 Activity**
 
 | Field | Type | Required |
 |---|---|---|
@@ -75,89 +101,111 @@ When adding or editing a deal, the main-contact picker lists the chosen organiza
 
 ### Rules
 
-- **Stage probabilities:** New 10%, Qualified 25%, Proposal 50%, Negotiation 75%, Won 100%, Lost 0%. A new deal takes its stage's probability. When the stage changes, probability resets to the new stage's value. Editing probability by hand is allowed and lasts until the next stage change.
-- **Stage change:** writes a `stage_change` activity on the deal (and its main contact) reading "Moved from Proposal to Negotiation".
-- **Won:** the main contact's status becomes customer. Close date becomes today.
-- **Lost:** close date becomes today.
-- **Open deal:** any active deal not in Won or Lost.
-- **Late deal:** an open deal whose close date is before today.
-- **Expected revenue:** value times probability, per deal, summed.
-- **Follow-up:** an active activity with a follow-up date that isn't done. Overdue if the date is before today, upcoming otherwise.
-- **Pipeline order:** each deal has a position within its stage. Dropping a card sets its position between its new neighbors. A new deal goes to the top of its column.
+- **RULE-01** **Stage probabilities:** New 10%, Qualified 25%, Proposal 50%, Negotiation 75%, Won 100%, Lost 0%. A new deal takes its stage's probability. When the stage changes, probability resets to the new stage's value. Editing probability by hand is allowed and lasts until the next stage change.
+- **RULE-02** **Stage change:** writes a `stage_change` activity on the deal (and its main contact) reading "Moved from Proposal to Negotiation".
+- **RULE-03** **Won:** the main contact's status becomes customer. Close date becomes today.
+- **RULE-04** **Lost:** close date becomes today.
+- **RULE-05** **Open deal:** any active deal not in Won or Lost.
+- **RULE-06** **Late deal:** an open deal whose close date is before today.
+- **RULE-07** **Expected revenue:** value times probability, per deal, summed.
+- **RULE-08** **Follow-up:** an active activity with a follow-up date that isn't done. Overdue if the date is before today, upcoming otherwise.
+- **RULE-09** **Pipeline order:** each deal has a position within its stage. Dropping a card sets its position between its new neighbors. A new deal goes to the top of its column.
 - **Deactivating:**
-  - Asks first, and the confirmation says what else will happen ("This will also make 4 contacts and 3 deals inactive.").
-  - An organization: it, its active contacts and its open deals become inactive, and those contacts and deals get `deactivated_with_org_id`. Its Won and Lost deals stay active.
-  - A contact, deal or activity: only that record.
-  - Activities of an inactive contact or deal stay as they are but don't show anywhere, because their parent is hidden.
-- **Reactivating:** the record becomes active again with every field and link as it was. Reactivating an organization also reactivates the records carrying its `deactivated_with_org_id`, and clears that field.
-- **Inactive records are left out of:** default table views, pickers for new links, the pipeline board, every dashboard figure, timelines, recent activity and follow-ups.
+  - **RULE-10** Asks first, and the confirmation says what else will happen ("This will also make 4 contacts and 3 deals inactive.").
+  - **RULE-11** An organization: it, its active contacts and its open deals become inactive, and those contacts and deals get `deactivated_with_org_id`. Its Won and Lost deals stay active.
+  - **RULE-12** A contact, deal or activity: only that record.
+  - **RULE-13** Activities of an inactive contact or deal stay as they are but don't show anywhere, because their parent is hidden.
+- **RULE-14** **Reactivating:** the record becomes active again with every field and link as it was. Reactivating an organization also reactivates the records carrying its `deactivated_with_org_id`, and clears that field.
+- **RULE-15** **Inactive records are left out of:** default table views, pickers for new links, the pipeline board, every dashboard figure, timelines, recent activity and follow-ups.
 
 ### Screens
 
-The app has a top bar with the product name, the five sections (Dashboard, Organizations, Contacts, Deals, Pipeline), a global search box and a "New deal" button. The URL reflects the screen, so refresh and the back button work (`/`, `/organizations`, `/organizations/:id`, and so on).
+- **APP-01** The app has a top bar with the product name, the five sections (Dashboard, Organizations, Contacts, Deals, Pipeline), a global search box and a "New deal" button.
+- **APP-02** The URL reflects the screen, so refresh and the back button work (`/`, `/organizations`, `/organizations/:id`, and so on).
 
 **Dashboard** (`/`)
-- Heading: today's date, with a one-line summary beside it ("2 follow-ups overdue, 3 deals running late").
-- Four figure tiles in one strip:
-  - Revenue won this month, with the change against all of last month and a sparkline of the last 6 months.
-  - Open pipeline value, with the number of open deals and how many are late.
-  - Expected revenue.
-  - Deals won this month, with last month's count and a sparkline of the last 6 months.
-  - Open pipeline and expected revenue have no sparkline, because the app doesn't keep a history of past pipeline totals. Each shows a thin bar split by stage instead.
-- Line chart: revenue won per month, last 6 months including this one. The current month is drawn dashed and labelled "so far", because it isn't over.
-- Bar chart: deals won per month, last 6 months. The current month's bar is lighter, for the same reason.
-- Sales funnel: one step per open stage, showing the **value that has reached that stage**, meaning the value of open deals at that stage or a later open one. So the steps always shrink from New to Negotiation. Each step shows that value, the number of deals at that stage, and between steps the share carried forward (for example "80% →").
-- Follow-ups: overdue first, then upcoming. Each row shows a checkbox to mark it done, what to do, who it's with (linking to the contact or deal), the due date, and a tag such as "5 days overdue" or "in 2 days".
-- Recent activity: the latest 10 activities, including stage changes, each linking to its record.
+- **DASH-01** Heading: today's date, with a one-line summary beside it ("2 follow-ups overdue, 3 deals running late").
+- **DASH-02** Four figure tiles in one strip:
+  - **DASH-03** Revenue won this month, with the change against all of last month and a sparkline of the last 6 months.
+  - **DASH-04** Open pipeline value, with the number of open deals and how many are late.
+  - **DASH-05** Expected revenue.
+  - **DASH-06** Deals won this month, with last month's count and a sparkline of the last 6 months.
+  - **DASH-07** Open pipeline and expected revenue have no sparkline, because the app doesn't keep a history of past pipeline totals. Each shows a thin bar split by stage instead.
+- **DASH-08** Line chart: revenue won per month, last 6 months including this one. The current month is drawn dashed and labelled "so far", because it isn't over.
+- **DASH-09** Bar chart: deals won per month, last 6 months. The current month's bar is lighter, for the same reason.
+- **DASH-10** Sales funnel: one step per open stage, showing the **value that has reached that stage**, meaning the value of open deals at that stage or a later open one. So the steps always shrink from New to Negotiation. Each step shows that value, the number of deals at that stage, and between steps the share carried forward (for example "80% →").
+- **DASH-11** Follow-ups: overdue first, then upcoming. Each row shows a checkbox to mark it done, what to do, who it's with (linking to the contact or deal), the due date, and a tag such as "5 days overdue" or "in 2 days".
+- **DASH-12** Recent activity: the latest 10 activities, including stage changes, each linking to its record.
 
-**Organizations** (`/organizations`): table with name, industry, website, number of contacts, number of open deals, open pipeline value. Detail page: fields, contacts table, deals table, edit and deactivate.
+**Organizations** (`/organizations`)
+- **ORG-01** Table with name, industry, website, number of contacts, number of open deals, open pipeline value.
+- **ORG-02** Detail page: fields, contacts table, deals table, edit and deactivate.
 
-**Contacts** (`/contacts`): table with name, organization, job title, email, phone, status. Status filter (All, Lead, Qualified, Customer). Detail page: fields, organization link, their deals, timeline, "Log activity".
+**Contacts** (`/contacts`)
+- **CON-01** Table with name, organization, job title, email, phone, status.
+- **CON-02** Status filter (All, Lead, Qualified, Customer).
+- **CON-03** Detail page: fields, organization link, their deals, timeline, "Log activity".
 
-**Deals** (`/deals`): table with name, organization, main contact, stage, value, probability, expected revenue, close date. A late deal's close date shows in Raspberry with a "Late" badge. Detail page: fields, links, timeline, "Log activity".
+**Deals** (`/deals`)
+- **DEAL-01** Table with name, organization, main contact, stage, value, probability, expected revenue, close date.
+- **DEAL-02** A late deal's close date shows in Raspberry with a "Late" badge.
+- **DEAL-03** Detail page: fields, links, timeline, "Log activity".
 
-**Pipeline** (`/pipeline`): six columns. The board header shows the open deals' total value and expected revenue. Each column header shows its count, total value and expected revenue (for Won and Lost, the number of deals closed this month instead), and a bar under it whose length shows the column's value against the largest column. Cards show name, organization, value and close date; a late card is tinted pink and its date reads "Late, Nov 28". An "Add deal" row at the bottom of each column adds a deal at that stage. Totals update the moment a card drops; the save happens behind it, and the card goes back if the save fails.
+**Pipeline** (`/pipeline`)
+- **PIPE-01** Six columns.
+- **PIPE-02** The board header shows the open deals' total value and expected revenue.
+- **PIPE-03** Each column header shows its count, total value and expected revenue (for Won and Lost, the number of deals closed this month instead), and a bar under it whose length shows the column's value against the largest column.
+- **PIPE-04** Cards show name, organization, value and close date; a late card is tinted pink and its date reads "Late, Nov 28".
+- **PIPE-05** An "Add deal" row at the bottom of each column adds a deal at that stage.
+- **PIPE-06** Totals update the moment a card drops; the save happens behind it, and the card goes back if the save fails.
 
 **Global search** (top bar, on every screen):
-- Pressing `/` anywhere outside a text field puts the cursor in the box.
-- Typing two or more characters shows a dropdown of matching organizations, contacts and deals, grouped by type, with up to 5 of each. Matches are on name, plus email for contacts and organization name for deals.
-- Only active records are searched.
-- Arrow keys move through the results, Enter opens one, and Esc closes the dropdown.
-- When nothing matches, the dropdown says "No matches".
+- **SRCH-01** Pressing `/` anywhere outside a text field puts the cursor in the box.
+- **SRCH-02** Typing two or more characters shows a dropdown of matching organizations, contacts and deals, grouped by type, with up to 5 of each. Matches are on name, plus email for contacts and organization name for deals.
+- **SRCH-03** Only active records are searched.
+- **SRCH-04** Arrow keys move through the results, Enter opens one, and Esc closes the dropdown.
+- **SRCH-05** When nothing matches, the dropdown says "No matches".
 
 **Every table:**
-- A search box that matches any text column.
-- Columns sort by clicking the heading; a second click reverses the sort.
-- "New" button, plus Edit and Deactivate on each row.
-- "Show inactive" toggle.
-- Clicking a row opens its detail page.
+- **TBL-01** A search box that matches any text column.
+- **TBL-02** Columns sort by clicking the heading; a second click reverses the sort.
+- **TBL-03** "New" button, plus Edit and Deactivate on each row.
+- **TBL-04** "Show inactive" toggle.
+- **TBL-05** Clicking a row opens its detail page.
 
-**Timelines:** newest first. Each entry shows its type icon, description, date and time, and follow-up date if any. Note, call and email entries have Edit and Deactivate.
+**Timelines:**
+- **TL-01** Newest first.
+- **TL-02** Each entry shows its type icon, description, date and time, and follow-up date if any.
+- **TL-03** Note, call and email entries have Edit and Deactivate.
 
-**Forms:** add and edit open in a dialog, with required fields marked and errors shown next to the field. Esc closes the dialog. Saving shows a short confirmation ("Deal saved").
+**Forms:**
+- **FORM-01** Add and edit open in a dialog, with required fields marked and errors shown next to the field.
+- **FORM-02** Esc closes the dialog.
+- **FORM-03** Saving shows a short confirmation ("Deal saved").
 
 ### Sample data
 
-Seeded when the database is new, and by `npm run seed`. Dates are relative to the day it runs.
+- **SEED-01** Seeded when the database is new, and by `npm run seed`.
+- **SEED-02** Dates are relative to the day it runs.
 
-- About 15 organizations across at least 6 industries (software, manufacturing, healthcare, retail, logistics, finance, and so on), with plausible names and websites.
-- About 50 contacts at every status, most linked to an organization.
-- About 40 deals:
-  - Every stage has at least 3.
-  - Won deals are spread over the last 6 months, enough that both charts show a trend.
-  - Open deals have close dates over the next 3 months.
-  - At least 4 are late.
-  - Values range from $2,000 to $150,000.
-- About 150 activities across contacts and deals, including stage-change entries that match the deals' histories, about 5 overdue follow-ups and about 8 upcoming ones.
-- One inactive organization (with its contacts and open deals cascaded, and at least one won deal that stays active and in the charts), one inactive contact and one inactive deal.
+- **SEED-03** About 15 organizations across at least 6 industries (software, manufacturing, healthcare, retail, logistics, finance, and so on), with plausible names and websites.
+- **SEED-04** About 50 contacts at every status, most linked to an organization.
+- **SEED-05** About 40 deals:
+  - **SEED-06** Every stage has at least 3.
+  - **SEED-07** Won deals are spread over the last 6 months, enough that both charts show a trend.
+  - **SEED-08** Open deals have close dates over the next 3 months.
+  - **SEED-09** At least 4 are late.
+  - **SEED-10** Values range from $2,000 to $150,000.
+- **SEED-11** About 150 activities across contacts and deals, including stage-change entries that match the deals' histories, about 5 overdue follow-ups and about 8 upcoming ones.
+- **SEED-12** One inactive organization (with its contacts and open deals cascaded, and at least one won deal that stays active and in the charts), one inactive contact and one inactive deal.
 
 ### Non-functional
 
-- Runs with `npm run dev`; no internet needed after install.
-- Every screen loads, and every action responds, in under a second with the sample data.
-- Keyboard: every action can be done by keyboard, focus is always visible, dialogs trap focus and return it when closed, and pipeline cards can be moved by keyboard.
-- Text contrast is at least 4.5:1, or 3:1 for large text. Every control has a label.
-- No errors in the browser console.
+- **NFR-01** Runs with `npm run dev`; no internet needed after install.
+- **NFR-02** Every screen loads, and every action responds, in under a second with the sample data.
+- **NFR-03** Keyboard: every action can be done by keyboard, focus is always visible, dialogs trap focus and return it when closed, and pipeline cards can be moved by keyboard.
+- **NFR-04** Text contrast is at least 4.5:1, or 3:1 for large text. Every control has a label.
+- **NFR-05** No errors in the browser console.
 
 ## Design
 
@@ -174,11 +222,12 @@ From the C mockup, the global search box went into the MVP. Its "Late only" filt
 
 ### Feel
 
-Calm, confident, and focused on data, at a fairly dense, analyst-style density. Plenty of white space, numbers that are easy to scan, and color used for meaning (stage, status, alert) rather than decoration. Light mode only, laid out for screens 1280px wide and up, and still usable down to 1024px.
+- **FEEL-01** Calm, confident, and focused on data, at a fairly dense, analyst-style density. Plenty of white space, numbers that are easy to scan, and color used for meaning (stage, status, alert) rather than decoration. Light mode only, laid out for screens 1280px wide and up, and still usable down to 1024px.
 
 ### Typography
 
-Fonts are bundled with `@fontsource`.
+- **TYPE-01** Fonts are bundled with `@fontsource`.
+- **TYPE-02** Fonts and sizes follow this table:
 
 | Use | Font | Size / weight |
 |---|---|---|
@@ -191,9 +240,11 @@ Fonts are bundled with `@fontsource`.
 | Dashboard figure tiles | JetBrains Mono | 26px / 600 |
 | Empty-state line or the tagline under the logo | Instrument Serif | 18px italic |
 
-Money always shows its currency: `$12,500` in tables and cards, and `$1.2M` / `$85K` on chart axes and figure tiles, with the full amount in the tooltip.
+- **TYPE-03** Money always shows its currency: `$12,500` in tables and cards, and `$1.2M` / `$85K` on chart axes and figure tiles, with the full amount in the tooltip.
 
 ### Colors
+
+- **COL-01** Color tokens:
 
 | Token | Value | Use |
 |---|---|---|
@@ -214,48 +265,49 @@ Money always shows its currency: `$12,500` in tables and cards, and `$1.2M` / `$
 | `soft` | `#F5F8F9` | figure tiles inside the strip, pipeline cards, alternate table rows |
 | `late-tint` | `#FDECF0` | background of late pipeline cards |
 
-Contact status: Lead uses Cerulean, Qualified uses Marigold, and Customer uses Sea Green, each as a soft tinted pill with dark text in that color.
+- **COL-02** Contact status: Lead uses Cerulean, Qualified uses Marigold, and Customer uses Sea Green, each as a soft tinted pill with dark text in that color.
 
-Chart series follow the brand order: Sea Green, Marigold, Coral, Cerulean, Raspberry. The revenue line is Sea Green, with a light solid fill under it (no gradient). The deals-won bars are Cerulean. Sparklines use their tile's color: Sea Green for revenue, Midnight for deals won.
+- **COL-03** Chart series follow the brand order: Sea Green, Marigold, Coral, Cerulean, Raspberry.
+- **COL-04** The revenue line is Sea Green, with a light solid fill under it (no gradient). The deals-won bars are Cerulean. Sparklines use their tile's color: Sea Green for revenue, Midnight for deals won.
 
 ### Surfaces and shapes
 
-- Panels and cards: white, 12px rounded corners, no outline, a very soft shadow (`0 1px 2px rgba(7,59,76,0.06)`). No borders on just one edge anywhere, and no rule across the top of the page.
-- Table rows are separated by alternate `soft` row backgrounds with rounded ends, and a light hover, never by lines.
-- Buttons are 10px rounded. Primary is Sea Green with Midnight text; secondary is white with a Midnight label; Deactivate is Raspberry text inside a dialog.
-- Status pills are fully rounded with 12px text. Due-date tags are 6px rounded: overdue is solid Raspberry with white bold text, upcoming is a Marigold tint with `secondary-text`.
-- Gradients are not used.
+- **SURF-01** Panels and cards: white, 12px rounded corners, no outline, a very soft shadow (`0 1px 2px rgba(7,59,76,0.06)`). No borders on just one edge anywhere, and no rule across the top of the page.
+- **SURF-02** Table rows are separated by alternate `soft` row backgrounds with rounded ends, and a light hover, never by lines.
+- **SURF-03** Buttons are 10px rounded. Primary is Sea Green with Midnight text; secondary is white with a Midnight label; Deactivate is Raspberry text inside a dialog.
+- **SURF-04** Status pills are fully rounded with 12px text. Due-date tags are 6px rounded: overdue is solid Raspberry with white bold text, upcoming is a Marigold tint with `secondary-text`.
+- **SURF-05** Gradients are not used.
 
 ### Layout
 
-- **Top bar:** sits straight on the page background, with no panel behind it. From left to right:
+- **LAY-01** **Top bar:** sits straight on the page background, with no panel behind it. From left to right:
   - The wordmark "Accountable." in Midnight, with the full stop in `primary-text`.
   - The five sections as tabs inside one white rounded panel. The selected tab fills Midnight with white text.
   - The global search box (white, 280px, with a `/` key hint), pushed to the right.
   - The "New deal" button.
-- **Content:** max width 1440px, 32px side padding, 18px gap between panels.
-- **Dashboard:**
+- **LAY-02** **Content:** max width 1440px, 32px side padding, 18px gap between panels.
+- **LAY-03** **Dashboard:**
   - Row 1: the date heading on the left, the one-line summary on the right.
   - Row 2: one white panel holding the four figure tiles as `soft` blocks side by side.
   - Row 3: revenue line chart, deals-won bar chart and sales funnel, three across (about 1.4 : 1 : 1).
   - Row 4: follow-ups (about 1.3) beside recent activity (1), both as striped lists.
-- **List pages:** title on the left with the "New" button on the right. Below that, a panel holding the search box, filters, "Show inactive" toggle and the table.
-- **Detail pages:** a header panel with name, key facts and actions. Below that, two columns: details and linked records on the left (1/3), timeline on the right (2/3).
-- **Pipeline:** the open totals sit top right above the board. Six equal white columns scroll sideways below 1280px. Each column header has a small square in its stage color, the stage name, a count chip, value and expected figures, and the colored value bar. Cards are `soft` blocks with name and value on the first line, organization and date on the second. A card being dragged lifts with a shadow and a slight tilt.
+- **LAY-04** **List pages:** title on the left with the "New" button on the right. Below that, a panel holding the search box, filters, "Show inactive" toggle and the table.
+- **LAY-05** **Detail pages:** a header panel with name, key facts and actions. Below that, two columns: details and linked records on the left (1/3), timeline on the right (2/3).
+- **LAY-06** **Pipeline:** the open totals sit top right above the board. Six equal white columns scroll sideways below 1280px. Each column header has a small square in its stage color, the stage name, a count chip, value and expected figures, and the colored value bar. Cards are `soft` blocks with name and value on the first line, organization and date on the second. A card being dragged lifts with a shadow and a slight tilt.
 
 ### Components and libraries
 
-- React Router for screens, and TanStack Query for fetching data and refreshing it after changes.
-- TanStack Table for sorting and searching tables.
-- Recharts for the line chart, bar chart and sparklines. The funnel steps are plain divs, so they stay sharp and easy to style.
-- dnd-kit (core and sortable) for the pipeline, with its keyboard sensor.
-- Radix UI primitives for dialogs, menus, toggles and checkboxes, so focus handling and keyboard access come built in.
-- Sonner for the short save confirmations.
-- lucide-react icons: note, call and email types, nav items and row actions.
+- **LIB-01** React Router for screens, and TanStack Query for fetching data and refreshing it after changes.
+- **LIB-02** TanStack Table for sorting and searching tables.
+- **LIB-03** Recharts for the line chart, bar chart and sparklines. The funnel steps are plain divs, so they stay sharp and easy to style.
+- **LIB-04** dnd-kit (core and sortable) for the pipeline, with its keyboard sensor.
+- **LIB-05** Radix UI primitives for dialogs, menus, toggles and checkboxes, so focus handling and keyboard access come built in.
+- **LIB-06** Sonner for the short save confirmations.
+- **LIB-07** lucide-react icons: note, call and email types, nav items and row actions.
 
 ### States
 
-- **Loading:** grey skeleton blocks shaped like the content, never a spinner on its own.
-- **Empty:** a short line in Instrument Serif and a button to add the first record ("No deals at this stage yet").
-- **Error:** a plain message in a Raspberry-tinted panel with a "Try again" button.
-- **Inactive rows:** shown only with the toggle on. They have `ink-muted` text, an "Inactive" pill and a Reactivate action instead of Deactivate.
+- **STATE-01** **Loading:** grey skeleton blocks shaped like the content, never a spinner on its own.
+- **STATE-02** **Empty:** a short line in Instrument Serif and a button to add the first record ("No deals at this stage yet").
+- **STATE-03** **Error:** a plain message in a Raspberry-tinted panel with a "Try again" button.
+- **STATE-04** **Inactive rows:** shown only with the toggle on. They have `ink-muted` text, an "Inactive" pill and a Reactivate action instead of Deactivate.
