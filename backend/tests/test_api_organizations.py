@@ -35,6 +35,36 @@ def test_name_required(client, body):
     assert "name" in _fields(r)
 
 
+@pytest.mark.parametrize(
+    "typed, stored",
+    [
+        ("acme.com", "https://acme.com"),
+        ("www.acme.com/about", "https://www.acme.com/about"),
+        ("localhost:8080", "https://localhost:8080"),
+        ("http://acme.com", "http://acme.com"),
+        ("https://acme.com", "https://acme.com"),
+    ],
+)
+def test_website_gets_a_scheme(client, make, typed, stored):
+    """REC-02: a website without https:// still links out of the app."""
+    r = client.post("/api/organizations", json={"name": "Acme", "website": typed})
+    assert r.status_code == 201
+    assert r.json()["website"] == stored
+    org = make.org()
+    r = client.patch(f"/api/organizations/{org}", json={"website": typed})
+    assert r.json()["website"] == stored
+
+
+@pytest.mark.parametrize(
+    "website", ["javascript:alert(1)", "ftp://acme.com", "mailto:a@b.com", "acme dot com", "https://"]
+)
+def test_website_must_be_a_web_address(client, website):
+    """REC-02"""
+    r = client.post("/api/organizations", json={"name": "Acme", "website": website})
+    assert r.status_code == 422
+    assert "website" in _fields(r)
+
+
 def test_patch_cannot_clear_name(client, make):
     org = make.org()
     r = client.patch(f"/api/organizations/{org}", json={"name": None})

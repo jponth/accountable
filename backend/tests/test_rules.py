@@ -279,6 +279,27 @@ def test_activity_on_deal_links_main_contact(make):
     assert make.row(activities, activity)["contact_id"] == contact
 
 
+def test_activity_on_deal_skips_inactive_main_contact(make, engine):
+    """REC-06, RULE-15: an inactive main contact isn't linked, so the activity still shows."""
+    contact = make.contact()
+    deal = make.deal(contact_id=contact)
+    with engine.begin() as conn:
+        rules.deactivate(conn, contacts, contact)
+    activity = make.activity(deal_id=deal)
+    assert make.row(activities, activity)["contact_id"] is None
+
+
+def test_stage_change_skips_inactive_main_contact(make, engine):
+    """RULE-02, RULE-15"""
+    contact = make.contact()
+    deal = make.deal(contact_id=contact, stage="new")
+    with engine.begin() as conn:
+        rules.deactivate(conn, contacts, contact)
+    make.move(deal, "qualified")
+    [entry] = stage_changes(engine, deal)
+    assert entry["contact_id"] is None
+
+
 def test_activity_needs_contact_or_deal(engine):
     """REC-06"""
     with pytest.raises(rules.FieldError) as error, engine.begin() as conn:

@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
@@ -55,5 +55,19 @@ describe("FollowUps", () => {
     );
     await userEvent.setup().click(screen.getByRole("checkbox", { name: "Mark done: Task 2" }));
     expect(onDone).toHaveBeenCalledWith(2);
+    expect(screen.getByRole("checkbox", { name: "Mark done: Task 2" })).toBeChecked();
+  });
+
+  it("unticks the box when saving fails", async () => {
+    const onDone = vi.fn().mockRejectedValue(new Error("down"));
+    render(
+      <MemoryRouter>
+        <FollowUps followups={data} onDone={onDone} />
+      </MemoryRouter>,
+    );
+    const box = screen.getByRole("checkbox", { name: "Mark done: Task 1" });
+    await userEvent.setup().click(box);
+    expect(onDone).toHaveBeenCalledWith(1);
+    await waitFor(() => expect(box).not.toBeChecked());
   });
 });

@@ -64,6 +64,15 @@ def _stamp_new(values: dict[str, Any], at: datetime | None = None) -> dict[str, 
     return {**values, "created_at": stamp, "updated_at": stamp}
 
 
+def _active_contact_id(conn: Connection, contact_id: int | None) -> int | None:
+    """The contact's id if it's active, else None. Used when the app links a deal's main
+    contact to a new activity on its own: linking an inactive one would hide the activity."""
+    if contact_id is None:
+        return None
+    active = conn.execute(select(contacts.c.is_active).where(contacts.c.id == contact_id)).scalar()
+    return contact_id if active else None
+
+
 def _require(conn: Connection, table: Table, record_id: int | None, field: str, label: str):
     if record_id is None:
         return None
@@ -193,7 +202,7 @@ def apply_stage_change(
                 {
                     "type": "stage_change",
                     "deal_id": deal_id,
-                    "contact_id": deal["contact_id"],
+                    "contact_id": _active_contact_id(conn, deal["contact_id"]),
                     "description": (
                         f"Moved from {STAGE_LABEL[old_stage]} to {STAGE_LABEL[new_stage]}"
                     ),
@@ -397,8 +406,8 @@ def log_activity(conn: Connection, data: dict[str, Any], at: datetime | None = N
     _require(conn, contacts, values.get("contact_id"), "contact_id", "Contact")
     deal = _require(conn, deals, values.get("deal_id"), "deal_id", "Deal")
     if deal is not None and values.get("contact_id") is None:
-        # An activity logged on a deal also links the deal's main contact.
-        values["contact_id"] = deal["contact_id"]
+        # An activity logged on a deal also links the deal's main contact, if it's active.
+        values["contact_id"] = _active_contact_id(conn, deal["contact_id"])
     stamp = at or clock.now()
     if values.get("occurred_at") is None:
         values["occurred_at"] = stamp

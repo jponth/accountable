@@ -251,7 +251,7 @@ From the C mockup, the global search box went into the MVP. Its "Late only" filt
 | `page` | `#F0F4F5` | page background |
 | `panel` | `#FFFFFF` | panels, cards, tables, dialogs |
 | `ink` | `#073B4C` Midnight | text, selected nav tab (white text), Won stage |
-| `ink-muted` | `#5B7681` | secondary text, inactive rows (4.8:1 on white) |
+| `ink-muted` | `#4F6A75` | secondary text, inactive rows (at least 4.5:1 on white, `page`, `soft` and `late-tint`; the first choice, `#5B7681`, fell under 4.5:1 on the tinted backgrounds) |
 | `primary` | `#06D6A0` Sea Green, Midnight text | primary buttons, New stage |
 | `primary-text` | `#037A5B` | Sea Green as text on white (5.3:1) |
 | `secondary` | `#FFC145` Marigold, Midnight text | Qualified stage, upcoming follow-ups |
@@ -275,7 +275,7 @@ From the C mockup, the global search box went into the MVP. Its "Late only" filt
 - **SURF-01** Panels and cards: white, 12px rounded corners, no outline, a very soft shadow (`0 1px 2px rgba(7,59,76,0.06)`). No borders on just one edge anywhere, and no rule across the top of the page.
 - **SURF-02** Table rows are separated by alternate `soft` row backgrounds with rounded ends, and a light hover, never by lines.
 - **SURF-03** Buttons are 10px rounded. Primary is Sea Green with Midnight text; secondary is white with a Midnight label; Deactivate is Raspberry text inside a dialog.
-- **SURF-04** Status pills are fully rounded with 12px text. Due-date tags are 6px rounded: overdue is solid Raspberry with white bold text, upcoming is a Marigold tint with `secondary-text`.
+- **SURF-04** Status pills are fully rounded with 12px text. Due-date tags are 6px rounded: overdue (and the "Late" badge) is filled with `alert-text` with white bold text, because white on solid Raspberry fails contrast at this size (concern 3); upcoming is a Marigold tint with `secondary-text`.
 - **SURF-05** Gradients are not used.
 
 ### Layout

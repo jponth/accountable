@@ -25,6 +25,20 @@ def test_log_on_deal_links_main_contact(client, make):
     assert body["occurred_at"].startswith("2026-03-15")
 
 
+def test_deal_with_inactive_main_contact_keeps_its_timeline(client, make):
+    """RULE-13, RULE-15: a note and a stage change on an active deal still show on its timeline
+    when its main contact is inactive."""
+    contact = make.contact()
+    deal = make.deal(contact_id=contact)
+    client.post(f"/api/contacts/{contact}/deactivate")
+    r = client.post("/api/activities", json={"type": "note", "deal_id": deal, "description": "Hi"})
+    assert r.status_code == 201
+    assert r.json()["contact_id"] is None
+    client.post(f"/api/deals/{deal}/move", json={"stage": "qualified"})
+    timeline = client.get(f"/api/deals/{deal}").json()["timeline"]
+    assert [a["description"] for a in timeline] == ["Moved from New to Qualified", "Hi"]
+
+
 @pytest.mark.parametrize(
     "body, field",
     [

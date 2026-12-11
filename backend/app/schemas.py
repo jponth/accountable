@@ -44,7 +44,28 @@ def _optional(max_length: int | None = None):
     return Annotated[text | None, BeforeValidator(_blank_to_none)]
 
 
-Website = _optional(500)
+def _web_address(value: str | None) -> str | None:
+    """`acme.com` becomes `https://acme.com`, so the link leaves the app. Only http and https."""
+    if value is None:
+        return None
+    if " " in value:
+        raise ValueError("Enter a web address, such as acme.com")
+    scheme, sep, rest = value.partition("://")
+    if not sep:
+        if ":" in value.split("/")[0] and not value.split("/")[0].split(":")[-1].isdigit():
+            # Something like "javascript:..." or "mailto:...": not a web address.
+            raise ValueError("Enter a web address, such as acme.com")
+        return f"https://{value}"
+    if scheme.lower() not in ("http", "https") or not rest:
+        raise ValueError("Enter a web address, such as acme.com")
+    return value
+
+
+Website = Annotated[
+    Annotated[str, Field(max_length=500)] | None,
+    BeforeValidator(_blank_to_none),
+    AfterValidator(_web_address),
+]
 Industry = _optional(100)
 LongText = _optional()
 Phone = _optional(50)

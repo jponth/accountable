@@ -1,5 +1,6 @@
 import * as Checkbox from "@radix-ui/react-checkbox";
 import { Check } from "lucide-react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import type { FollowUp, FollowUps as FollowUpsData } from "../../api/types";
@@ -31,14 +32,28 @@ function Who({ item }: { item: FollowUp }) {
 
 /** Overdue first, then upcoming. Ticking the box marks it done. */
 export function FollowUps({ followups, onDone }: Props) {
+  // Ticked boxes, while saving and until the refreshed list drops the row. A failed save unticks it.
+  const [ticked, setTicked] = useState<Set<number>>(() => new Set());
   const items = [...followups.overdue, ...followups.upcoming];
   if (items.length === 0) return <p className={styles.none}>No follow-ups due</p>;
 
+  function setTick(id: number, on: boolean) {
+    setTicked((current) => {
+      const next = new Set(current);
+      if (on) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  }
+
   async function done(item: FollowUp) {
+    if (ticked.has(item.id)) return;
+    setTick(item.id, true);
     try {
       await onDone(item.id);
       toast.success("Follow-up done");
     } catch {
+      setTick(item.id, false);
       toast.error("Couldn't mark it done. Try again.");
     }
   }
@@ -47,7 +62,7 @@ export function FollowUps({ followups, onDone }: Props) {
     <ul className={styles.list} aria-label="Follow-ups">
       {items.map((item) => (
         <li key={item.id} className={`${styles.item} ${styles.followItem}`} data-testid={`followup-${item.id}`}>
-          <Checkbox.Root className={fieldStyles.checkbox} aria-label={`Mark done: ${item.description}`} onCheckedChange={(checked) => checked === true && done(item)}>
+          <Checkbox.Root className={fieldStyles.checkbox} aria-label={`Mark done: ${item.description}`} checked={ticked.has(item.id)} onCheckedChange={(checked) => checked === true && done(item)}>
             <Checkbox.Indicator>
               <Check size={12} strokeWidth={3} aria-hidden="true" />
             </Checkbox.Indicator>

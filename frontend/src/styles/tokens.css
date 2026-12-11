@@ -10,7 +10,7 @@
 
   /* Text */
   --ink: #073b4c;
-  --ink-muted: #4f6a75; /* spec says #5B7681, which drops under 4.5:1 on --page, --soft and --late-tint */
+  --ink-muted: #4f6a75;
   --on-dark: #ffffff;
 
   /* Brand */

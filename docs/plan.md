@@ -246,13 +246,14 @@ Each test gets its own temp database and a pinned `today()`.
   - deactivating an organization makes it, its active contacts and its open deals inactive with `deactivated_with_org_id`, and leaves won and lost deals active [RULE-11]
   - reactivating it brings back exactly those records and clears the field; a contact deactivated on its own before the cascade stays inactive [RULE-14]
   - deactivating and reactivating a contact, deal or activity touches only that record and keeps every field and link [RULE-12, RULE-14]
-  - an activity logged on a deal also links the deal's main contact [REC-06]
+  - an activity logged on a deal also links the deal's main contact, unless that contact is inactive; so does a stage change [REC-06, RULE-02, RULE-15]
   - a failure partway through a move or cascade leaves the database unchanged (transaction rolls back) [RULE-09, RULE-11]
 - `test_api_organizations.py`, `test_api_contacts.py`, `test_api_deals.py`, `test_api_activities.py`
   - lists hide inactive records unless `include_inactive=true` [RULE-15]
   - 422 with the field name for each missing required field, bad email, negative value, probability out of range [REC-02, REC-03, REC-04, REC-06]
   - 404 for unknown ids on get, patch, deactivate and reactivate
   - blank optional text is stored as `null`
+  - a website without a scheme gets `https://`; anything but an http or https address is a 422 [REC-02]
   - organization list counts and open pipeline value; contacts `?status=` filter; deals list `expected_revenue` and `is_late` [ORG-01, CON-02, DEAL-01, RULE-06, RULE-07]
   - detail responses include linked records and timelines newest first, without inactive activities or activities of inactive records [ORG-02, CON-03, DEAL-03, TL-01, RULE-13]
   - `stage_change` can't be created (422) or edited (409) [REC-06]
@@ -293,7 +294,8 @@ Each test gets its own temp database and a pinned `today()`.
 - `components/GlobalSearch.test.tsx`: `/` focuses the box but not while typing in another field; nothing below 2 characters; results grouped; arrows and Enter open a result; Esc closes; "No matches" [SRCH-01, SRCH-02, SRCH-04, SRCH-05]
 - `pages/Deals/DealForm.test.tsx`: changing the stage fills in its probability; the contact picker lists the chosen organization's contacts first [REC-05, RULE-01]
 - `pages/Dashboard/Funnel.test.tsx`: step widths and the share carried forward [DASH-10]
-- `pages/Dashboard/FollowUps.test.tsx`: overdue before upcoming, tags read "5 days overdue" and "in 2 days", ticking the box calls the mutation [DASH-11]
+- `pages/Dashboard/FollowUps.test.tsx`: overdue before upcoming, tags read "5 days overdue" and "in 2 days", ticking the box calls the mutation, and a failed save unticks it [DASH-11]
+- `pages/Deals/DealsPage.test.tsx`: skeleton blocks while loading, the empty line with a button to add the first deal, and an error panel whose "Try again" loads the page [STATE-01, STATE-02, STATE-03]
 
 ### End-to-end tests (Playwright, Google Chrome, `e2e/`)
 

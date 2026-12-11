@@ -10,9 +10,9 @@ When a requirement or test changes, update the bracketed IDs in `docs/plan.md` a
 ## Summary
 
 - 112 requirements
-- 84 proved by automated tests
+- 87 proved by automated tests
 - 25 checked by hand
-- 3 gaps: STATE-01, STATE-02, STATE-03 (built on every screen, checked by eye; no automated test)
+- 0 gaps
 
 ## REC: Records
 
@@ -226,7 +226,7 @@ When a requirement or test changes, update the bracketed IDs in `docs/plan.md` a
 
 | ID | Requirement | Phase | Proved by | Notes |
 |---|---|---|---|---|
-| STATE-01 | Loading: grey skeleton blocks shaped like the content, never a spinner on its... | 7 | **gap** | Phase 7 builds skeletons, but no test checks them |
-| STATE-02 | Empty: a short line in Instrument Serif and a button to add the first record... | 7 | **gap** | Phase 7 builds empty states, but no test checks them |
-| STATE-03 | Error: a plain message in a Raspberry-tinted panel with a "Try again" button | 7 | **gap** | Phase 7 builds error panels, but no test checks them |
+| STATE-01 | Loading: grey skeleton blocks shaped like the content, never a spinner on its... | 7 | `DealsPage.test.tsx` | tested on the Deals page; every screen uses the same skeleton components |
+| STATE-02 | Empty: a short line in Instrument Serif and a button to add the first record... | 7 | `DealsPage.test.tsx` | tested on the Deals page; every screen uses `EmptyState` |
+| STATE-03 | Error: a plain message in a Raspberry-tinted panel with a "Try again" button | 7 | `DealsPage.test.tsx` | tested on the Deals page; every screen uses `ErrorPanel` |
 | STATE-04 | Inactive rows: shown only with the toggle on | 3 | `DataTable.test.tsx`, `organizations.spec.ts` |  |

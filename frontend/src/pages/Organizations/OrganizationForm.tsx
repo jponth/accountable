@@ -6,7 +6,7 @@ import { RecordDialog, type Values, str, text } from "../../components/RecordDia
 const FIELDS: FieldDef[] = [
   { name: "name", label: "Name", type: "text", required: true, full: true },
   { name: "industry", label: "Industry", type: "text", placeholder: "Software, Retail..." },
-  { name: "website", label: "Website", type: "url", placeholder: "https://" },
+  { name: "website", label: "Website", type: "url", placeholder: "acme.com" },
   { name: "notes", label: "Notes", type: "textarea" },
 ];
 
