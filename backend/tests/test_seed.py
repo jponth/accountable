@@ -1,0 +1,153 @@
+from collections import Counter
+from datetime import date
+
+import pytest
+from sqlalchemy import select
+
+from backend.app import clock, db, rules, seed
+from backend.app.db import activities, contacts, deals, organizations
+
+
+def _rows(engine, table):
+    with engine.connect() as conn:
+        return [dict(r) for r in conn.execute(select(table).order_by(table.c.id)).mappings()]
+
+
+@pytest.fixture
+def seeded(engine):
+    seed.seed(engine)
+    return {t.name: _rows(engine, t) for t in (organizations, contacts, deals, activities)}
+
+
+def _open(d):
+    return d["is_active"] and d["stage"] in db.OPEN_STAGES
+
+
+def test_counts_and_spread(seeded):
+    """SEED-03, SEED-04, SEED-05, SEED-11"""
+    assert 13 <= len(seeded["organizations"]) <= 17
+    assert len({o["industry"] for o in seeded["organizations"]}) >= 6
+    assert all(o["website"].startswith("https://") for o in seeded["organizations"])
+    assert 45 <= len(seeded["contacts"]) <= 55
+    statuses = Counter(c["status"] for c in seeded["contacts"] if c["is_active"])
+    assert set(statuses) == {"lead", "qualified", "customer"}
+    linked = sum(1 for c in seeded["contacts"] if c["organization_id"])
+    assert linked / len(seeded["contacts"]) > 0.8
+    assert 35 <= len(seeded["deals"]) <= 45
+    assert 130 <= len(seeded["activities"]) <= 175
+    types = {a["type"] for a in seeded["activities"]}
+    assert types == {"note", "call", "email", "stage_change"}
+
+
+def test_deals_shape(seeded, pinned_today):
+    """SEED-06, SEED-07, SEED-08, SEED-09, SEED-10"""
+    active = [d for d in seeded["deals"] if d["is_active"]]
+    per_stage = Counter(d["stage"] for d in active)
+    assert all(per_stage[s] >= 3 for s in db.STAGES), per_stage
+    won_months = {
+        (d["close_date"].year, d["close_date"].month) for d in active if d["stage"] == "won"
+    }
+    assert len(won_months) >= 4
+    assert all(d["close_date"] <= pinned_today for d in active if d["stage"] == "won")
+    late = [d for d in active if _open(d) and d["close_date"] < pinned_today]
+    assert len(late) >= 4
+    upcoming = [d for d in active if _open(d) and d["close_date"] >= pinned_today]
+    assert all((d["close_date"] - pinned_today).days <= 92 for d in upcoming)
+    assert all(2000 <= d["value"] <= 150000 for d in seeded["deals"])
+    assert all(d["probability"] == rules.STAGE_PROBABILITY[d["stage"]] for d in seeded["deals"])
+
+
+def test_follow_ups(seeded, engine, pinned_today):
+    """SEED-11"""
+    from backend.app import queries
+
+    with engine.connect() as conn:
+        rows = conn.execute(queries.open_followups()).mappings().all()
+    overdue = [r for r in rows if r["follow_up_date"] < pinned_today]
+    upcoming = [r for r in rows if r["follow_up_date"] >= pinned_today]
+    assert 4 <= len(overdue) <= 7
+    assert 6 <= len(upcoming) <= 10
+
+
+def test_inactive_records(seeded):
+    """SEED-12"""
+    [org] = [o for o in seeded["organizations"] if not o["is_active"]]
+    cascaded_contacts = [c for c in seeded["contacts"] if c["deactivated_with_org_id"] == org["id"]]
+    cascaded_deals = [d for d in seeded["deals"] if d["deactivated_with_org_id"] == org["id"]]
+    assert cascaded_contacts and all(not c["is_active"] for c in cascaded_contacts)
+    assert cascaded_deals and all(d["stage"] in db.OPEN_STAGES for d in cascaded_deals)
+    assert any(
+        d["organization_id"] == org["id"] and d["stage"] == "won" and d["is_active"]
+        for d in seeded["deals"]
+    )
+    lone_contacts = [
+        c for c in seeded["contacts"] if not c["is_active"] and not c["deactivated_with_org_id"]
+    ]
+    lone_deals = [
+        d for d in seeded["deals"] if not d["is_active"] and not d["deactivated_with_org_id"]
+    ]
+    assert len(lone_contacts) == 1
+    assert len(lone_deals) == 1
+
+
+def test_stage_history_leads_to_current_stage(seeded):
+    """SEED-11"""
+    by_deal: dict[int, list[str]] = {}
+    for a in seeded["activities"]:
+        if a["type"] == "stage_change":
+            by_deal.setdefault(a["deal_id"], []).append(a["description"])
+    label = {v: k for k, v in rules.STAGE_LABEL.items()}
+    for deal in seeded["deals"]:
+        history = by_deal.get(deal["id"], [])
+        if deal["stage"] == "new":
+            assert history == []
+            continue
+        assert history, deal
+        stage = "new"
+        for entry in history:
+            frm, to = entry.removeprefix("Moved from ").split(" to ")
+            assert label[frm] == stage
+            stage = label[to]
+        assert stage == deal["stage"]
+
+
+def _without_timestamps(rows):
+    return [{k: v for k, v in r.items() if k not in ("created_at", "updated_at")} for r in rows]
+
+
+def test_seed_is_deterministic_and_reset_restores(engine):
+    """SEED-01"""
+    seed.reset(engine)
+    first = {t.name: _without_timestamps(_rows(engine, t)) for t in db.metadata.sorted_tables}
+    with engine.begin() as conn:
+        rules.create_organization(conn, {"name": "Changed"})
+        rules.update_contact(conn, 1, {"name": "Someone else"})
+    seed.reset(engine)
+    second = {t.name: _without_timestamps(_rows(engine, t)) for t in db.metadata.sorted_tables}
+    assert first == second
+
+
+@pytest.mark.parametrize("day", [date(2026, 3, 1), date(2026, 1, 31), date(2026, 12, 31)])
+def test_seed_works_on_awkward_days(engine, day):
+    """SEED-02: dates are relative to the day it runs, including the 1st and the 31st."""
+    clock.pin(day)
+    seed.reset(engine)
+    rows = _rows(engine, deals)
+    won = [d for d in rows if d["stage"] == "won" and d["is_active"]]
+    assert all(d["close_date"] <= day for d in won)
+    assert any(d["close_date"].month == day.month and d["close_date"].year == day.year for d in won)
+    created = [a["occurred_at"].date() for a in _rows(engine, activities)]
+    assert max(created) <= day
+
+
+def test_new_database_is_seeded_on_startup(db_file):
+    """SEED-01"""
+    from fastapi.testclient import TestClient
+
+    from backend.app.main import app
+
+    with TestClient(app) as client:
+        assert client.get("/api/health").status_code == 200
+    engine = db.get_engine()
+    assert not db.is_new_database(engine)
+    assert len(_rows(engine, organizations)) == 15

@@ -1,0 +1,279 @@
+.toolbar {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.totals {
+  margin-left: auto;
+  display: flex;
+  gap: 24px;
+}
+
+.total {
+  display: flex;
+  flex-direction: column;
+}
+
+.total b {
+  font: 600 18px var(--font-mono);
+}
+
+.scroller {
+  overflow-x: auto;
+  padding-bottom: 8px;
+}
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(196px, 1fr));
+  gap: 12px;
+  align-items: stretch;
+  min-width: 1240px;
+}
+
+.column {
+  background: var(--panel);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow);
+  padding: 12px 10px;
+  min-height: 560px;
+  display: flex;
+  flex-direction: column;
+}
+
+.columnOver {
+  box-shadow: var(--shadow), inset 0 0 0 2px var(--hover);
+}
+
+.head {
+  padding: 2px 4px 0;
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  margin: 0;
+  font-size: 13.5px;
+}
+
+.square {
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+  flex: none;
+}
+
+.count {
+  margin-left: auto;
+  font: 500 11px var(--font-mono);
+  background: var(--page);
+  border-radius: 6px;
+  padding: 1px 7px;
+}
+
+.vals {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-top: 8px;
+  gap: 4px;
+}
+
+.vals b {
+  display: block;
+  font: 600 13.5px var(--font-mono);
+}
+
+.barTrack {
+  height: 4px;
+  margin: 10px 4px;
+}
+
+.bar {
+  height: 4px;
+  border-radius: 999px;
+  min-width: 4px;
+  transition: width 200ms;
+}
+
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+  min-height: 60px;
+}
+
+.card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 8px;
+  padding: 10px;
+  border-radius: var(--radius-card);
+  background: var(--soft);
+  align-items: center;
+  touch-action: none;
+  cursor: grab;
+}
+
+.card.late {
+  background: var(--late-tint);
+}
+
+.card.placeholder {
+  opacity: 0.35;
+}
+
+.card.lifted {
+  background: var(--panel);
+  box-shadow: var(--shadow-lifted);
+  transform: rotate(1.5deg);
+  cursor: grabbing;
+}
+
+.title {
+  font-weight: 600;
+  font-size: 13px;
+  line-height: 1.25;
+  color: var(--ink);
+}
+
+.value {
+  font: 600 12.5px var(--font-mono);
+  text-align: right;
+}
+
+.org {
+  color: var(--ink-muted);
+  font-size: 11.5px;
+}
+
+.date {
+  font: 11px var(--font-mono);
+  color: var(--ink-muted);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.date.lateDate {
+  color: var(--alert-text);
+  font-weight: 600;
+}
+
+.tools {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.card:hover .tools,
+.card:focus-within .tools {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.tool {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.tool:hover {
+  background: var(--hover);
+}
+
+.handle {
+  cursor: grab;
+}
+
+.addRow {
+  all: unset;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--ink-muted);
+  font-weight: 500;
+  padding: 8px;
+  border-radius: var(--radius-card);
+  background: var(--page);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.addRow:hover {
+  color: var(--ink);
+  background: var(--hover);
+}
+
+.addRow:focus-visible {
+  box-shadow: var(--focus);
+}
+
+.emptyColumn {
+  font: italic 400 15px var(--font-serif);
+  color: var(--ink-muted);
+  text-align: center;
+  padding: 18px 6px 8px;
+}
+
+.menu {
+  min-width: 180px;
+  background: var(--panel);
+  border-radius: 10px;
+  box-shadow: var(--shadow-lifted);
+  padding: 5px;
+  z-index: 60;
+}
+
+.menuItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+  outline: none;
+  font-weight: 500;
+}
+
+.menuItem[data-highlighted] {
+  background: var(--hover);
+}
+
+.menuItem[data-disabled] {
+  color: var(--ink-muted);
+  cursor: default;
+}
+
+.menuLabel {
+  padding: 6px 10px 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.menuSep {
+  height: 1px;
+  background: var(--grid);
+  margin: 4px 2px;
+}

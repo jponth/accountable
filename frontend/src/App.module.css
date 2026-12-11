@@ -1,0 +1,17 @@
+.shell {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 18px 32px 48px;
+}
+
+.notFound {
+  padding: 48px 0;
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+
+.notFound p {
+  font: italic 400 18px var(--font-serif);
+  color: var(--ink-muted);
+}

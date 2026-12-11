@@ -1,0 +1,168 @@
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.search {
+  position: relative;
+  width: 280px;
+}
+
+.search svg {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--ink-muted);
+  pointer-events: none;
+}
+
+.search input {
+  padding-left: 32px;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.switchLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.switch {
+  all: unset;
+  width: 32px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--control);
+  position: relative;
+  cursor: pointer;
+  flex: none;
+}
+
+.switch[data-state="checked"] {
+  background: var(--primary-text);
+}
+
+.switch:focus-visible {
+  box-shadow: var(--focus);
+}
+
+.thumb {
+  display: block;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--panel);
+  transform: translateX(2px);
+  transition: transform 120ms;
+}
+
+.thumb[data-state="checked"] {
+  transform: translateX(16px);
+}
+
+.wrap {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.table th {
+  text-align: left;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-muted);
+  padding: 4px 10px 8px;
+  white-space: nowrap;
+}
+
+.table th.right,
+.table td.right {
+  text-align: right;
+}
+
+.sortButton {
+  all: unset;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+.sortButton:focus-visible {
+  box-shadow: var(--focus);
+}
+
+.sortButton:hover {
+  color: var(--ink);
+}
+
+.table td {
+  padding: 9px 10px;
+  vertical-align: middle;
+}
+
+.table tbody tr {
+  cursor: pointer;
+}
+
+.table tbody tr:nth-child(even) td {
+  background: var(--soft);
+}
+
+.table tbody tr:hover td {
+  background: var(--hover);
+}
+
+.table td:first-child {
+  border-radius: 8px 0 0 8px;
+}
+
+.table td:last-child {
+  border-radius: 0 8px 8px 0;
+}
+
+.inactiveRow td {
+  color: var(--ink-muted);
+}
+
+.primaryCell {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.inactiveRow .primaryCell {
+  color: var(--ink-muted);
+}
+
+.nameWrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.actions {
+  width: 1%;
+  white-space: nowrap;
+  text-align: right;
+}
+
+.noRows {
+  padding: 28px 10px;
+  text-align: center;
+  font: italic 400 18px var(--font-serif);
+  color: var(--ink-muted);
+}

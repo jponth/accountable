@@ -1,0 +1,29 @@
+.filter {
+  display: inline-flex;
+  background: var(--page);
+  border-radius: var(--radius-button);
+  padding: 3px;
+}
+
+.filterItem {
+  all: unset;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-weight: 500;
+  cursor: pointer;
+  color: var(--ink);
+}
+
+.filterItem:hover {
+  background: var(--hover);
+}
+
+.filterItem[data-state="on"] {
+  background: var(--panel);
+  font-weight: 600;
+  box-shadow: var(--shadow);
+}
+
+.filterItem:focus-visible {
+  box-shadow: var(--focus);
+}

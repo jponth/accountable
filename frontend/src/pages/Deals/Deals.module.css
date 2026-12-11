@@ -1,0 +1,11 @@
+.close {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.late {
+  color: var(--alert-text);
+  font-weight: 600;
+}

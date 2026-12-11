@@ -10,9 +10,9 @@ When a requirement or test changes, update the bracketed IDs in `docs/plan.md` a
 ## Summary
 
 - 112 requirements
-- 81 proved by automated tests
+- 84 proved by automated tests
 - 25 checked by hand
-- 6 gaps: FORM-03, SEED-02, SEED-08, STATE-01, STATE-02, STATE-03
+- 3 gaps: STATE-01, STATE-02, STATE-03 (built on every screen, checked by eye; no automated test)
 
 ## REC: Records
 
@@ -137,20 +137,20 @@ When a requirement or test changes, update the bracketed IDs in `docs/plan.md` a
 |---|---|---|---|---|
 | FORM-01 | Add and edit open in a dialog, with required fields marked and errors shown... | 3 | `RecordDialog.test.tsx`, `organizations.spec.ts` |  |
 | FORM-02 | Esc closes the dialog | 3 | `RecordDialog.test.tsx` |  |
-| FORM-03 | Saving shows a short confirmation ("Deal saved") | 3 | **gap** | no test checks the "Deal saved" toast |
+| FORM-03 | Saving shows a short confirmation ("Deal saved") | 3 | `organizations.spec.ts`, `deals.spec.ts`, `activities.spec.ts` | the e2e specs wait on the \"Organization saved\", \"Deal saved\" and \"Follow-up done\" toasts |
 
 ## SEED: Sample data
 
 | ID | Requirement | Phase | Proved by | Notes |
 |---|---|---|---|---|
 | SEED-01 | Seeded when the database is new, and by `npm run seed` | 1 | `test_seed.py`, `smoke.spec.ts` | "seeded when new" via the e2e fresh database; `npm run seed` via `test_seed.py` |
-| SEED-02 | Dates are relative to the day it runs | 1 | **gap** | tests pin `today()` but none checks that seed dates move with it |
+| SEED-02 | Dates are relative to the day it runs | 1 | `test_seed.py` | `test_seed_works_on_awkward_days` seeds on the 1st, the 31st and Dec 31 |
 | SEED-03 | About 15 organizations across at least 6 industries (software, manufacturing,... | 1 | `test_seed.py` |  |
 | SEED-04 | About 50 contacts at every status, most linked to an organization | 1 | `test_seed.py` |  |
 | SEED-05 | About 40 deals | 1 | `test_seed.py` |  |
 | SEED-06 | Every stage has at least 3 | 1 | `test_seed.py` |  |
 | SEED-07 | Won deals are spread over the last 6 months, enough that both charts show a... | 1 | `test_seed.py` |  |
-| SEED-08 | Open deals have close dates over the next 3 months | 1 | **gap** | no test checks open deals' close dates fall in the next 3 months |
+| SEED-08 | Open deals have close dates over the next 3 months | 1 | `test_seed.py` | `test_deals_shape` |
 | SEED-09 | At least 4 are late | 1 | `test_seed.py` |  |
 | SEED-10 | Values range from $2,000 to $150,000 | 1 | `test_seed.py` |  |
 | SEED-11 | About 150 activities across contacts and deals, including stage-change entries... | 1 | `test_seed.py` |  |

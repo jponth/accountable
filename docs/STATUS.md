@@ -1,22 +1,47 @@
 # Status
 
-## Current stage: Design (approved); Build not started
+## Current stage: Build done (Phases 0 to 7); hand-over walk-through (Phase 8) still to do
 
-Plan (done):
-- Intent refined (`docs/intent.md`): records are never deleted, only made inactive; stage probabilities set; won deals make their contact a customer; required fields, dashboard window, sample data size, and speed and keyboard-accessibility criteria added.
+## Run it
 
-Design (done, approved 2026-12-09):
-- Spec written (`docs/spec.md`): requirements, sample data and visual design, with concerns at the top. Concern 1 resolved: an organization's cascade reaches only its open deals. The other concerns are accepted as the spec describes.
-- Technical design in `docs/TECH_STACK.md`: architecture, folder layout, backend, database (tables, columns, types, foreign keys, constraints and indexes), API, frontend libraries, plain CSS with CSS variables and CSS Modules, plain React state for forms, ports, and how tests get their own database.
-- Three mockups of the dashboard and pipeline in `docs/mockups/` (A Calm, B Midnight sidebar, C Ledger), each with dashboard and pipeline screenshots. Open `<name>.html#dashboard` or `#pipeline` in a browser.
-- Mockup C (Ledger) chosen and recorded in `docs/spec.md`, with the design updated to match it. Added global search; defined the funnel as value that reached each stage.
-- Requirement IDs added to `docs/spec.md` (for example `RULE-03`, `DASH-10`, `PIPE-06`): 112 IDs in 21 groups, listed in a prefix table at the top of Requirements. Wording unchanged.
+- Install once: `npm install` (needs Node 24+, `uv`, and Google Chrome for the end-to-end tests)
+- Start: `npm run dev`, then open http://localhost:5173. The first start creates `data/accountable.db` with the sample data.
+- Reset to the sample data: `npm run seed`
+- Test everything: `npm test` (regenerates API types, then backend, frontend and end-to-end tests). The e2e run starts its own servers on ports 8001 and 5174 with its own database, so it works alongside `npm run dev`.
 
-Build (started):
-- Plan written (`docs/plan.md`): files that change, nine phases of work (scaffold, database and rules, API, frontend foundation, list and detail screens, pipeline, dashboard, search and polish, hand-over), decisions the spec left open, risks, and the unit and end-to-end tests.
-- Plan tagged with requirement IDs: a "Covers" line per phase and bracketed IDs on each test. `docs/trace_matrix.md` maps all 112 requirements to phases and tests: 81 proved by automated tests, 25 checked by hand (visual design, library choices), 6 gaps (FORM-03 save toast, SEED-02 and SEED-08 seed dates, STATE-01, STATE-02, STATE-03 loading, empty and error states). Gaps to be decided before Build.
-- Structure review: added `backend/app/queries.py` for read definitions several routers share (open, late, expected revenue, follow-ups, visible activities); frontend API types now generated from the OpenAPI schema (`npm run gen:types`, checked by `npm test`); query keys in `api/keys.ts`; dropped the non-existent "pipeline" query key; noted when to split `rules.py` and `schemas.py`. Spec IDs are listed one by one, never as ranges.
+## Done
 
-Next: build from `docs/plan.md`, once it has been reviewed.
+Plan (done): intent refined and approved.
 
-No code yet. Build, Test and Deploy have not started.
+Design (done, approved 2026-12-09): `docs/spec.md` (112 requirement IDs), `docs/TECH_STACK.md`, mockup C (Ledger) chosen.
+
+Build (done, 2026-12-10), following `docs/plan.md`:
+- Phase 0, scaffold: npm workspaces, uv project, Vite + React + TS, tokens and bundled fonts, `GET /api/health`.
+- Phase 1, database and rules: `db.py`, `clock.py`, `rules.py`, deterministic `seed.py` (15 organizations, 50 contacts, 43 deals, 161 activities).
+- Phase 2, API: every endpoint in TECH_STACK's API table, with shared read definitions in `queries.py`.
+- Phase 3, frontend foundation: API client, generated types, query keys, hooks, `lib/` (format, stages, pipeline), shared components.
+- Phase 4, Organizations, Contacts and Deals list and detail pages, with the cascade confirmation, Show inactive and Reactivate.
+- Phase 5, Pipeline: dnd-kit board with mouse and keyboard moves, a "Move to stage" menu, optimistic totals and rollback on failure.
+- Phase 6, Dashboard: figure strip, revenue line chart (dashed "so far" month), deals-won bars, funnel, follow-ups, recent activity.
+- Phase 7, global search (`/` to focus, arrows, Enter, Esc), skeletons, empty and error states, keyboard and axe passes.
+
+Tests (all passing in `npm test`): 121 backend (pytest), 39 frontend (Vitest), 40 end-to-end (Playwright, Chrome, includes axe on every screen). `docs/trace_matrix.md` updated: 84 requirements proved by automated tests, 25 checked by hand, 3 gaps (STATE-01, STATE-02, STATE-03, built but with no automated test).
+
+`npm test` verified on 2026-12-11: all 200 tests pass, exit 0; a deliberately failing test makes it exit 1. Documented in AGENTS.md under Testing.
+
+Mockup check (2026-12-11): dashboard and pipeline compared side by side with the C mockups in a real browser at 1440px. Fixed: pipeline columns now share one height, with "Add deal" directly under the last card; Follow-ups and Recent activity panels now share one height. Other differences are agreed in the spec or listed below (nav icons, LIB-07; stage bars on two tiles, DASH-07; funnel values above the steps).
+
+## Choices made during Build
+
+- `--ink-muted` is `#4F6A75`, not the spec's `#5B7681`. The spec value passes on white but falls under 4.5:1 on `--page`, `--soft` and `--late-tint`, and axe flagged it.
+- Overdue tags and "Late" badges use `alert-text` (`#B8213F`) as their fill with white text. Solid Raspberry with white text fails contrast at that size (spec concern 3).
+- Funnel values sit above each step in ink rather than inside it, because white on Cerulean at that size fails contrast.
+- TanStack Table is pinned to v8; v9 is a new API.
+- The pipeline's left and right arrow keys use a small column-to-column coordinate getter. dnd-kit's default getter misreads the tilted lifted card as being one pixel to the left and keeps it in the same column.
+- Vite 8 allows one dev server per project, so the e2e server runs with `--bypass-lock`.
+- After any change, the hooks refresh every record query (`api/invalidate.ts`) rather than a hand-picked list. With this little data it costs nothing and nothing goes stale.
+
+## Next
+
+- Phase 8 hand-over: walk through every section in a real browser against the mockups (success criterion 11).
+- Decide whether STATE-01, STATE-02 and STATE-03 need automated tests.

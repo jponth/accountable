@@ -1,0 +1,23 @@
+{
+  "name": "accountable",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "frontend"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n api,web \"uv run uvicorn backend.app.main:app --reload --reload-dir backend --port 8000\" \"npm run dev -w frontend\"",
+    "seed": "uv run python -m backend.app.seed",
+    "gen:types": "uv run python -m backend.app.main > frontend/openapi.json && openapi-typescript frontend/openapi.json -o frontend/src/api/schema.d.ts",
+    "test:backend": "uv run pytest",
+    "test:frontend": "npm run test -w frontend",
+    "test:e2e": "playwright test",
+    "test": "npm run gen:types && npm run test:backend && npm run test:frontend && npm run test:e2e"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.0",
+    "concurrently": "^10.1.0",
+    "openapi-typescript": "^7.13.0"
+  }
+}

@@ -1,0 +1,64 @@
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.item {
+  display: grid;
+  grid-template-columns: 30px 1fr auto;
+  gap: 12px;
+  align-items: start;
+  padding: 10px 10px;
+  border-radius: 9px;
+}
+
+.item:nth-child(even) {
+  background: var(--soft);
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--page);
+  color: var(--ink);
+}
+
+.stageIcon {
+  background: var(--primary-tint);
+  color: var(--primary-text);
+}
+
+.description {
+  font-weight: 600;
+  white-space: pre-wrap;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.followUp {
+  color: var(--secondary-text);
+  font-weight: 600;
+}
+
+.followUpDone {
+  color: var(--ink-muted);
+  text-decoration: line-through;
+}
+
+.actions {
+  display: flex;
+  gap: 2px;
+}
