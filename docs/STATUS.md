@@ -90,6 +90,11 @@ What the checks found, and the fixes (no rule was loosened):
 - Claude Code Stop hook (`.claude/hooks/check-on-stop.mjs`): runs `npm run check:quick` if the working tree has changes; on failure it blocks the stop with the last 80 lines of output. When `stop_hook_active` is set it lets the stop through, so it blocks at most once in a row
 - Claude Code PreToolUse hook (`.claude/hooks/protect-env.mjs`): blocks Edit, Write and NotebookEdit on any file named `.env`, and shell commands that redirect into, edit in place, move, copy or delete it. `.env.example` is allowed
 
+## CI added (2026-12-14, branch `harness`)
+
+- `.github/workflows/ci.yml`: one job, `check`, on every push to any branch. It installs gitleaks 8.30.1 and scans the history and working tree first, then installs Node 26 and uv (setup-uv v10.4.2, latest uv) and runs `npm run check`, using the runner's Google Chrome. On failure it uploads `playwright-report/` and `test-results/`. No secrets
+- `playwright.config.ts` adds an HTML reporter when `CI` is set, so there is a report to upload
+
 ## Next
 
 - Phase 8 hand-over: walk through every section in a real browser against the mockups (success criterion 11).

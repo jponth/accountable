@@ -39,6 +39,8 @@ Hooks:
 - Agent Stop hook (`.claude/hooks/check-on-stop.mjs`): when a turn ends with uncommitted changes, it runs `npm run check:quick` and sends any failure back to fix. It blocks once, then lets the turn end
 - Agent PreToolUse hook (`.claude/hooks/protect-env.mjs`): blocks any edit to `.env`
 
+CI (`.github/workflows/ci.yml`): on every push to any branch, one job named `check` runs gitleaks first, then `npm run check`. On failure it uploads the Playwright report
+
 ## Testing
 
 `npm test` runs every test. It regenerates the API types, then runs the backend unit tests (pytest), the frontend type check and unit tests (tsc + vitest), and the Playwright end-to-end tests, in that order. It stops at the first failure and exits non-zero, so it only passes when everything passes. Run a single layer with `npm run test:backend`, `npm run test:frontend` or `npm run test:e2e`

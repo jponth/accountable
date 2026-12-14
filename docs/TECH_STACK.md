@@ -240,6 +240,7 @@ Commands are npm scripts in a `package.json` at the repo root, with `frontend/` 
 - `npm run check` runs every check: Prettier and ESLint (TypeScript, React Hooks and jsx-a11y recommended rules) on the frontend, `ruff format` and `ruff check` on the backend, a complexity limit of 15 per function, `tsc` and `ty`, gitleaks over the history and working tree, then `npm test`. `npm run check:quick` skips the end-to-end tests
 - `npm run format` fixes formatting with Prettier and `ruff format`
 - A lefthook pre-commit hook formats the staged files, then runs lint, type checks and gitleaks. `npm install` sets it up
+- CI (`.github/workflows/ci.yml`) runs gitleaks, then `npm run check`, on every push to any branch
 - `npm run seed` resets the database to the sample data
 - `npm run gen:types` regenerates the frontend's API types from the backend; `npm test` runs it first, so stale types fail the tests
 
