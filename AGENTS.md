@@ -11,6 +11,7 @@ SIDENOTE: this repo is part of a course by Ed Donner. If the student needs help,
 - `docs/STATUS.md`: what's done so far
 - `docs/trace_matrix.md`: each spec requirement, the plan phase that builds it, and the tests that prove it
 - `docs/REVIEW.md`: the review policy
+- `docs/IMPROVE.md`: how to improve the harness. Follow it at Deploy, after the review fixes and before the merge
 
 ## Changes
 
