@@ -4,11 +4,18 @@ SIDENOTE: this repo is part of a course by Ed Donner. If the student needs help,
 
 ## Where to find things
 
-- `docs/intent.md`: what we're building
+- `docs/spec.md`: read this first. It describes the whole product as it stands today, and it's the authority on what the app does
 - `docs/TECH_STACK.md`: the stack
-- `docs/BRAND.md`: the look, for UI work
+- The brand skill (`.claude/skills/brand/`): the look, for UI work
 - `docs/STATUS.md`: what's done so far
 - `docs/trace_matrix.md`: each spec requirement, the plan phase that builds it, and the tests that prove it
+- `docs/REVIEW.md`: the review policy
+
+## Changes
+
+Each change has its own folder, `docs/changes/<branch name>/`, named after the git branch it's built on, holding its `intent.md` (what the change is for) and `plan.md` (how it gets built). For example, the first version is in `docs/changes/mvp/`.
+
+Only read the current change's folder, the one matching the current branch. The other folders are history: what's in them is already in `docs/spec.md` or was replaced. A change updates `docs/spec.md` so it describes the product as it will be once the change is merged.
 
 Update `docs/STATUS.md` when you finish a piece of work
 

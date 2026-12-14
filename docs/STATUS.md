@@ -15,7 +15,7 @@ Plan (done): intent refined and approved.
 
 Design (done, approved 2026-12-09): `docs/spec.md` (112 requirement IDs), `docs/TECH_STACK.md`, mockup C (Ledger) chosen.
 
-Build (done, 2026-12-10), following `docs/plan.md`:
+Build (done, 2026-12-10), following `docs/changes/mvp/plan.md`:
 - Phase 0, scaffold: npm workspaces, uv project, Vite + React + TS, tokens and bundled fonts, `GET /api/health`.
 - Phase 1, database and rules: `db.py`, `clock.py`, `rules.py`, deterministic `seed.py` (15 organizations, 50 contacts, 43 deals, 161 activities).
 - Phase 2, API: every endpoint in TECH_STACK's API table, with shared read definitions in `queries.py`.
@@ -60,6 +60,12 @@ Fixed (2026-12-11), `npm test` passes with exit 0:
 5. `DealsPage.test.tsx` covers STATE-01, STATE-02 and STATE-03.
 
 Open question: Won and Lost deals stay active when their organization is deactivated, but their main contact usually goes inactive with it. Under RULE-13 the deal's history then stops showing on its timeline. That follows the spec as written. Change RULE-13 if those timelines should stay visible.
+
+## Docs reorganized (2026-12-14, branch `harness`)
+
+- `intent.md` and `plan.md` moved to `docs/changes/mvp/`. Each future change gets its own `docs/changes/<branch name>/` folder.
+- `docs/spec.md` now describes the whole product and is the authority on it. It holds the problem statement, users, constraints and what's out of scope; the old "Concerns" are now "Decisions".
+- AGENTS.md says to read `docs/spec.md` first, and only the current change's folder. `docs/REVIEW.md` now flags code that `docs/spec.md` doesn't describe. No code changed.
 
 ## Next
 

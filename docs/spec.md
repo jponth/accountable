@@ -1,22 +1,49 @@
-# Spec: the Accountable MVP
+# Spec: Accountable
 
-Built from `docs/intent.md`, `docs/TECH_STACK.md` and the brand guidelines. The intent says what and why; this says exactly how it should behave and look. The API and the rest of the technical design are in `docs/TECH_STACK.md`.
+This is the description of Accountable as it stands today: what it does, how it behaves and how it looks. It is the authority on the product. The stack, the API and the rest of the technical design are in `docs/TECH_STACK.md`. Each change to the product has its own folder in `docs/changes/`, and a change brings this spec up to date as part of its work.
 
-## Concerns
+## Problem
 
-Each concern has the choice this spec makes. The design was approved with these choices, so they stand unless changed later.
+A small business keeps track of its customers and sales in spreadsheets, inboxes and people's heads. Nobody can see at a glance which companies we deal with, who our contacts are, what's in the sales pipeline, what happened last with a customer or what needs doing next.
 
-1. **Resolved: deactivating an organization no longer hides its revenue history.** The cascade reaches only its open deals. Its Won and Lost deals stay active and keep counting in the dashboard's monthly charts. Their organization shows as inactive wherever they appear. A won deal made inactive on its own still drops out of the figures, which is how you'd remove one entered by mistake.
-2. **Reactivating an organization needs to know which records went inactive with it.** Otherwise it can't tell a contact that was deactivated on its own from one that went with the organization. *This spec:* each contact and deal stores `deactivated_with_org_id`, set during the cascade and cleared when the record is reactivated.
-3. **Brand text colors fail contrast at small sizes.** White on Cerulean (3.96:1) and white on Raspberry (3.62:1) are below the 4.5:1 that success criterion 10 needs for normal text. *This spec:* those fills keep white text only at 18px bold or larger. Smaller badges and text use darker shades (see Colors).
-4. **Six stages, five brand colors.** *This spec:* the four open stages get the brand's series order (Sea Green, Marigold, Coral, Cerulean), Won is Midnight and Lost is a neutral grey. Raspberry stays free for "late" and "overdue". Won doesn't come out green, which some people may expect.
-5. **Drag-and-drop has to work by keyboard** (success criterion 10). *This spec:* uses dnd-kit with its keyboard sensor, and each card's menu also has "Move to stage".
-6. **Fonts with no internet.** Loading Google Fonts from the web breaks the "no internet connection" constraint. *This spec:* bundles the fonts locally with `@fontsource` packages.
-7. **Which records an activity belongs to.** The intent says "contact or deal". *This spec:* an activity has an optional contact and an optional deal, and needs at least one. An activity logged on a deal also links to the deal's main contact (if it has one), so it shows on both timelines.
-8. **Close date on Won and Lost.** The intent says "expected or actual close date". *This spec:* moving a deal to Won or Lost sets its close date to today. Moving it back to an open stage keeps that date, which can be edited.
+## Product
+
+Accountable is a business management system: a sales CRM that will grow into a full Business OS, including ERP. Today it is a complete sales CRM for one person, running on their own computer: a private Salesforce that does the everyday CRM essentials really well, and feels sharp, modern and professional.
+
+It has five sections: Dashboard, Organizations, Contacts, Deals and Pipeline. It keeps four kinds of record: organizations, contacts, deals and activities. Nothing is ever deleted; any record can be made inactive and reactivated later.
+
+### Users
+
+- One salesperson, using Accountable on their own computer every day.
+- It doubles as a course project and demo, so it has to work and look great with the sample data.
+- No other systems are involved.
+
+### Constraints
+
+- Built with the technology in `docs/TECH_STACK.md`.
+- Runs locally with one documented command on Mac, Linux and Windows, and needs no internet connection to use.
+- Every change is kept: it's still there after a browser refresh and after the app restarts.
+- One documented command resets the data to the sample data.
+
+### Not in the product
+
+Sign-in, user accounts or several users; a dark mode or a layout for phones; AI features; email, calendar or phone integrations; currencies other than US dollars; reports beyond the dashboard; tags or custom fields; changing the pipeline stages; importing or exporting data; permanently deleting records; choosing the dashboard's date range; making Accountable available beyond the computer it runs on.
+
+## Decisions
+
+Choices behind the requirements below, kept so the reasons aren't lost. Each stands until a change replaces it.
+
+1. **Deactivating an organization keeps its revenue history.** The cascade reaches only its open deals. Its Won and Lost deals stay active and keep counting in the dashboard's monthly charts, and their organization shows as inactive wherever they appear. A won deal made inactive on its own still drops out of the figures, which is how you'd remove one entered by mistake.
+2. **Reactivating an organization knows which records went inactive with it.** Each contact and deal stores `deactivated_with_org_id`, set during the cascade and cleared when the record is reactivated, so a contact deactivated on its own stays inactive.
+3. **Brand fills with white text only at large sizes.** White on Cerulean (3.96:1) and white on Raspberry (3.62:1) are below the 4.5:1 that NFR-04 needs for normal text. Those fills keep white text only at 18px bold or larger. Smaller badges and text use darker shades (see Colors).
+4. **Six stages, five brand colors.** The four open stages get the brand's series order (Sea Green, Marigold, Coral, Cerulean), Won is Midnight and Lost is a neutral grey. Raspberry stays free for "late" and "overdue". Won doesn't come out green, which some people may expect.
+5. **Drag-and-drop works by keyboard** (NFR-03). The pipeline uses dnd-kit with its keyboard sensor, and each card's menu also has "Move to stage".
+6. **Fonts are bundled.** Loading Google Fonts from the web would need an internet connection, so the fonts come from local `@fontsource` packages.
+7. **An activity belongs to a contact, a deal or both.** It has an optional contact and an optional deal, and needs at least one. An activity logged on a deal also links to the deal's main contact (if it has one and it's active), so it shows on both timelines.
+8. **Close date on Won and Lost.** Moving a deal to Won or Lost sets its close date to today. Moving it back to an open stage keeps that date, which can be edited.
 9. **The won-deal rule only goes one way.** Winning a deal makes its main contact a customer. Moving the deal out of Won leaves the contact a customer.
-10. **Stage-change entries.** These are made by the app, not typed by a person. *This spec:* they are activities of type `stage_change`. They show on timelines and in recent activity, can't be edited, and can be made inactive like any other activity.
-11. **Sample data dates.** For the 6-month charts and the overdue lists to look right on any day, sample dates are relative to the day the seed runs, not fixed calendar dates.
+10. **Stage-change entries are made by the app.** They are activities of type `stage_change`. They show on timelines and in recent activity, can't be edited, and can be made inactive like any other activity.
+11. **Sample dates are relative.** For the 6-month charts and the overdue lists to look right on any day, sample dates are relative to the day the seed runs, not fixed calendar dates.
 
 ## Requirements
 
@@ -211,14 +238,14 @@ Each requirement has an ID (for example `RULE-03`) so tests, plans and status no
 
 ### Chosen look: mockup C, Ledger
 
-Chosen from three mockups in `docs/mockups/` (A Calm, B Midnight sidebar, C Ledger). The screenshots `c-ledger-dashboard.png` and `c-ledger-pipeline.png` are the reference for Build, and this section follows them.
+Chosen from three mockups in `docs/mockups/` (A Calm, B Midnight sidebar, C Ledger). The screenshots `c-ledger-dashboard.png` and `c-ledger-pipeline.png` are the visual reference, and this section follows them.
 
 Why C:
 - It's the densest of the three. More of what matters fits on one screen without feeling crowded: the whole dashboard fits on a laptop with little scrolling, and pipeline cards are compact enough to show a full column.
 - The figure strip with sparklines, the funnel steps with the share carried between stages, and the "days overdue" tags each answer a question at a glance.
 - The serif date heading gives it some character while the rest stays businesslike.
 
-From the C mockup, the global search box went into the MVP. Its "Late only" filter and pipeline search box did not.
+From the C mockup, the global search box went into the product. Its "Late only" filter and pipeline search box did not.
 
 ### Feel
 
@@ -275,7 +302,7 @@ From the C mockup, the global search box went into the MVP. Its "Late only" filt
 - **SURF-01** Panels and cards: white, 12px rounded corners, no outline, a very soft shadow (`0 1px 2px rgba(7,59,76,0.06)`). No borders on just one edge anywhere, and no rule across the top of the page.
 - **SURF-02** Table rows are separated by alternate `soft` row backgrounds with rounded ends, and a light hover, never by lines.
 - **SURF-03** Buttons are 10px rounded. Primary is Sea Green with Midnight text; secondary is white with a Midnight label; Deactivate is Raspberry text inside a dialog.
-- **SURF-04** Status pills are fully rounded with 12px text. Due-date tags are 6px rounded: overdue (and the "Late" badge) is filled with `alert-text` with white bold text, because white on solid Raspberry fails contrast at this size (concern 3); upcoming is a Marigold tint with `secondary-text`.
+- **SURF-04** Status pills are fully rounded with 12px text. Due-date tags are 6px rounded: overdue (and the "Late" badge) is filled with `alert-text` with white bold text, because white on solid Raspberry fails contrast at this size (decision 3); upcoming is a Marigold tint with `secondary-text`.
 - **SURF-05** Gradients are not used.
 
 ### Layout

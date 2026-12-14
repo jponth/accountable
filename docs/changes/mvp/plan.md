@@ -1,6 +1,6 @@
 # Plan: building the Accountable MVP
 
-Built from `docs/intent.md`, `docs/spec.md` and `docs/TECH_STACK.md`. Those say what the app does and how it's built; this says which files to write, in what order, what could go wrong, and how we prove it works. Where this plan makes a choice the other docs leave open, it says so under "Decisions" in Order of work.
+Built from `docs/changes/mvp/intent.md`, `docs/spec.md` and `docs/TECH_STACK.md`. Those say what the app does and how it's built; this says which files to write, in what order, what could go wrong, and how we prove it works. Where this plan makes a choice the other docs leave open, it says so under "Decisions" in Order of work.
 
 The repo has no code yet. Everything below is new except `.gitignore` and `docs/STATUS.md`.
 
