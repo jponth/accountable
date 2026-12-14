@@ -4,6 +4,7 @@ import { BrowserRouter, Link, Route, Routes } from "react-router-dom";
 import { Toaster } from "sonner";
 import styles from "./App.module.css";
 import { TopBar } from "./components/TopBar";
+import { useTheme } from "./lib/useTheme";
 import { ContactDetailPage } from "./pages/Contacts/ContactDetailPage";
 import { ContactsPage } from "./pages/Contacts/ContactsPage";
 import { DashboardPage } from "./pages/Dashboard/DashboardPage";
@@ -31,7 +32,14 @@ function NotFound() {
   );
 }
 
+const toastStyle = {
+  fontFamily: "var(--font-sans)",
+  background: "var(--panel)",
+  color: "var(--ink)",
+};
+
 export function App() {
+  const { theme } = useTheme();
   return (
     <QueryClientProvider client={queryClient}>
       <Tooltip.Provider delayDuration={300}>
@@ -53,10 +61,7 @@ export function App() {
             </main>
           </div>
         </BrowserRouter>
-        <Toaster
-          position="bottom-right"
-          toastOptions={{ style: { fontFamily: "var(--font-sans)", color: "var(--ink)" } }}
-        />
+        <Toaster position="bottom-right" theme={theme} toastOptions={{ style: toastStyle }} />
       </Tooltip.Provider>
     </QueryClientProvider>
   );

@@ -3,7 +3,7 @@ import { Line, LineChart, ResponsiveContainer } from "recharts";
 import type { Dashboard, StageFigure } from "../../api/types";
 import { money, moneyShort, monthLabel } from "../../lib/format";
 import { stageInfo } from "../../lib/stages";
-import { chart } from "./chartTheme";
+import { useChartColors } from "./chartTheme";
 import styles from "./Dashboard.module.css";
 
 function Sparkline({ values, color, label }: { values: number[]; color: string; label: string }) {
@@ -97,6 +97,7 @@ function change(current: number, previous: number) {
 export function FigureStrip({ data }: { data: Dashboard }) {
   const lastMonth = monthLabel(data.monthly[data.monthly.length - 2].month);
   const revenueChange = change(data.revenue_this_month, data.revenue_last_month);
+  const colors = useChartColors();
   return (
     <section className={`panel ${styles.strip}`} aria-label="Key figures">
       <div className={styles.tile}>
@@ -119,7 +120,7 @@ export function FigureStrip({ data }: { data: Dashboard }) {
         </div>
         <Sparkline
           values={data.monthly.map((m) => m.revenue)}
-          color={chart.primary}
+          color={colors.primary}
           label="Revenue won, last 6 months"
         />
       </div>
@@ -165,7 +166,7 @@ export function FigureStrip({ data }: { data: Dashboard }) {
         </div>
         <Sparkline
           values={data.monthly.map((m) => m.deals_won)}
-          color={chart.ink}
+          color={colors.ink}
           label="Deals won, last 6 months"
         />
       </div>

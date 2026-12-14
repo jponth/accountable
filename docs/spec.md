@@ -291,7 +291,12 @@ From the C mockup, the global search box went into the product. Its "Late only" 
 | `ink` | `#073B4C` Midnight | `#CDD8DB` Sea Mist | text, selected nav tab fill, Won stage |
 | `ink-muted` | `#4F6A75` | `#93A9B1` | secondary text, inactive rows (at least 4.5:1 on `panel`, `page`, `soft`, `hover` and `late-tint` in its mode; the first light choice, `#5B7681`, fell under 4.5:1 on the tinted backgrounds) |
 | `on-strong` | `#FFFFFF` | `#071A21` | text on `ink` and `alert-text` fills: the selected nav tab, overdue and "Late" tags, checked checkboxes |
+| `on-bright` | `#073B4C` | same | text on Sea Green, Marigold, Coral and Lost fills: primary buttons, stage colors |
+| `on-deep` | `#FFFFFF` | same | text on Cerulean and Raspberry fills, at 18px bold and up (decision 3) |
+| `tooltip` | `#073B4C` | `#071A21` | chart and figure tooltips (on `panel` in dark mode, COL-07) |
+| `on-tooltip` | `#FFFFFF` | `#CDD8DB` | tooltip text |
 | `primary` | `#06D6A0` Sea Green, Midnight text | same | primary buttons, New stage |
+| `primary-hover` | `#05C793` | same | primary button hover |
 | `primary-text` | `#037A5B` (5.3:1 on white) | `#3DDBB0` (10.1:1 on `panel`) | Sea Green as text |
 | `primary-tint` | `#E3F9F2` | `#0E3A33` | Customer pill, note icons |
 | `secondary` | `#FFC145` Marigold, Midnight text | same | Qualified stage, upcoming follow-ups |

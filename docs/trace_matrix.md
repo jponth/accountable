@@ -1,17 +1,17 @@
 # Trace matrix
 
-Every requirement in `docs/spec.md`, the phase in `docs/changes/mvp/plan.md` that builds it, and what proves it. Test names are files from the plan's Proof section; the bracketed IDs on each test there are the source for this table.
+Every requirement in `docs/spec.md`, the plan phase that builds it, and what proves it. A plain phase number is a phase of `docs/changes/mvp/plan.md`; `dm N` is Phase N of `docs/changes/dark-mode/plan.md`. Test names are files from each plan's Proof section; the bracketed IDs on each test there are the source for this table.
 
 - **manual**: checked by eye or by code review, usually at hand-over (Phase 8).
 - **gap**: nothing proves it yet. Decide whether to add a test or check it by hand.
 
-When a requirement or test changes, update the bracketed IDs in `docs/changes/mvp/plan.md` and this table together.
+When a requirement or test changes, update the bracketed IDs in the plan that owns it and this table together.
 
 ## Summary
 
-- 112 requirements
-- 87 proved by automated tests
-- 25 checked by hand
+- 119 requirements
+- 97 proved by automated tests
+- 22 checked by hand
 - 0 gaps
 
 ## REC: Records
@@ -49,8 +49,12 @@ When a requirement or test changes, update the bracketed IDs in `docs/changes/mv
 
 | ID | Requirement | Phase | Proved by | Notes |
 |---|---|---|---|---|
-| APP-01 | The app has a top bar with the product name, the five sections (Dashboard,... | 3 | `smoke.spec.ts`, `deals.spec.ts`, `App.test.tsx` |  |
+| APP-01 | The app has a top bar with the product name, the five sections (Dashboard,... | 3, dm 2 | `smoke.spec.ts`, `deals.spec.ts`, `App.test.tsx` | `App.test.tsx` also proves the dark mode toggle sits after "New deal" |
 | APP-02 | The URL reflects the screen, so refresh and the back button work (`/`,... | 3 | `smoke.spec.ts`, `App.test.tsx`, `ContactsPage.test.tsx` |  |
+| APP-03 | The app has a light mode and a dark mode. Light mode is the default | dm 2 | `theme.spec.ts`, `theme.test.ts` | a stored value other than "dark", or blocked storage, means light |
+| APP-04 | The dark mode toggle is an icon button: a moon in light mode, a sun in dark mode | dm 2 | `theme.spec.ts`, `ThemeToggle.test.tsx` | label, mouse, Enter and Space, and switching without a reload |
+| APP-05 | The browser remembers the choice, with no flash of the other mode | dm 2 | `theme.spec.ts`, `theme.test.ts`, `ThemeToggle.test.tsx` | `theme.spec.ts` proves the no-flash part with the app's scripts blocked |
+| APP-06 | Everything follows the mode | dm 3, dm 4 | `theme.spec.ts`, `a11y.spec.ts` | every screen, dialog, menu and state also walked by eye in dark mode (dm 4) |
 
 ## DASH: Dashboard
 
@@ -163,14 +167,14 @@ When a requirement or test changes, update the bracketed IDs in `docs/changes/mv
 | NFR-01 | Runs with `npm run dev`; no internet needed after install | 0, 8 | `smoke.spec.ts` | the "no internet" part is checked by hand with the network off |
 | NFR-02 | Every screen loads, and every action responds, in under a second with the... | 2 | `test_speed.py`, `smoke.spec.ts` |  |
 | NFR-03 | Keyboard: every action can be done by keyboard, focus is always visible,... | 7 | `RecordDialog.test.tsx`, `pipeline.spec.ts`, `a11y.spec.ts`, `PipelinePage.test.tsx` |  |
-| NFR-04 | Text contrast is at least 4.5:1, or 3:1 for large text | 7 | `a11y.spec.ts` |  |
+| NFR-04 | Text contrast is at least 4.5:1, or 3:1 for large text | 7, dm 1 | `a11y.spec.ts`, `tokens.test.ts` | axe runs in both modes; `tokens.test.ts` checks every token pair in both modes, with four known light-mode `info-text` pairs listed (see STATUS) |
 | NFR-05 | No errors in the browser console | 7 | every e2e spec (console check in `fixtures.ts`) |  |
 
 ## FEEL: Feel
 
 | ID | Requirement | Phase | Proved by | Notes |
 |---|---|---|---|---|
-| FEEL-01 | Calm, confident, and focused on data, at a fairly dense, analyst-style density | 8 | manual | by eye at hand-over, against the C mockups |
+| FEEL-01 | Calm, confident, and focused on data, at a fairly dense, analyst-style density | 8, dm 4 | manual | by eye at hand-over, against the C mockups; dark mode by eye in dm 4 |
 
 ## TYPE: Typography
 
@@ -184,31 +188,34 @@ When a requirement or test changes, update the bracketed IDs in `docs/changes/mv
 
 | ID | Requirement | Phase | Proved by | Notes |
 |---|---|---|---|---|
-| COL-01 | Color tokens | 0 | manual | by eye; contrast part also covered by NFR-04 |
-| COL-02 | Contact status: Lead uses Cerulean, Qualified uses Marigold, and Customer uses... | 3 | manual | by eye at hand-over |
+| COL-01 | Color tokens | 0, dm 1 | `tokens.test.ts` | light and dark values match the spec table; no color outside `tokens.css`; light mode compared with the pre-dark-mode screenshots by eye |
+| COL-02 | Contact status: Lead uses Cerulean, Qualified uses Marigold, and Customer uses... | 3, dm 4 | manual | by eye at hand-over, and in dark mode in dm 4 |
 | COL-03 | Chart series follow the brand order: Sea Green, Marigold, Coral, Cerulean,... | 6 | manual | by eye at hand-over |
-| COL-04 | The revenue line is Sea Green, with a light solid fill under it (no gradient) | 6 | manual | by eye at hand-over |
+| COL-04 | The revenue line is Sea Green, with a light solid fill under it (no gradient) | 6, dm 3 | `chartTheme.test.ts`, `theme.spec.ts` | chart colors come from the tokens; the fill by eye |
+| COL-05 | Brand fills are the same in both modes, and so is the text on them | dm 1 | `tokens.test.ts` |  |
+| COL-06 | Shadows, focus ring and the dialog scrim are tokens too | dm 1 | `tokens.test.ts` | the focus ring color also in `a11y.spec.ts` |
+| COL-07 | In dark mode, charts keep their series colors | dm 3 | `theme.spec.ts`, `chartTheme.test.ts` | tooltips and the current month's bar by eye in dm 4 |
 
 ## SURF: Surfaces and shapes
 
 | ID | Requirement | Phase | Proved by | Notes |
 |---|---|---|---|---|
-| SURF-01 | Panels and cards: white, 12px rounded corners, no outline, a very soft shadow... | 0 | manual | by eye at hand-over |
+| SURF-01 | Panels and cards: white, 12px rounded corners, no outline, a very soft shadow... | 0, dm 4 | manual | by eye at hand-over, and in dark mode in dm 4 |
 | SURF-02 | Table rows are separated by alternate `soft` row backgrounds with rounded ends,... | 3 | manual | by eye at hand-over |
-| SURF-03 | Buttons are 10px rounded | 3 | manual | by eye at hand-over |
-| SURF-04 | Status pills are fully rounded with 12px text | 3 | manual | by eye at hand-over |
+| SURF-03 | Buttons are 10px rounded | 3, dm 4 | manual | by eye at hand-over, and in dark mode in dm 4 |
+| SURF-04 | Status pills are fully rounded with 12px text | 3, dm 4 | manual | by eye at hand-over, and in dark mode in dm 4 |
 | SURF-05 | Gradients are not used | 0 | manual | by eye, plus a search of the CSS for `gradient` |
 
 ## LAY: Layout
 
 | ID | Requirement | Phase | Proved by | Notes |
 |---|---|---|---|---|
-| LAY-01 | Top bar: sits straight on the page background, with no panel behind it | 0 | manual | by eye at hand-over |
+| LAY-01 | Top bar: sits straight on the page background, with no panel behind it | 0, dm 2 | `App.test.tsx` | the toggle's place by test; the rest by eye at hand-over |
 | LAY-02 | Content: max width 1440px, 32px side padding, 18px gap between panels | 0 | manual | by eye at hand-over |
-| LAY-03 | Dashboard | 6 | manual | by eye, against `c-ledger-dashboard.png` |
+| LAY-03 | Dashboard | 6, dm 4 | manual | by eye, against `c-ledger-dashboard.png`; dark mode in `docs/changes/dark-mode/dashboard-dark.png` |
 | LAY-04 | List pages: title on the left with the "New" button on the right | 4 | manual | by eye at hand-over |
 | LAY-05 | Detail pages: a header panel with name, key facts and actions | 4 | manual | by eye at hand-over |
-| LAY-06 | Pipeline: the open totals sit top right above the board | 5 | manual | by eye, against `c-ledger-pipeline.png` |
+| LAY-06 | Pipeline: the open totals sit top right above the board | 5, dm 4 | manual | by eye, against `c-ledger-pipeline.png`; dark mode, including a lifted card, in dm 4 |
 
 ## LIB: Components and libraries
 
@@ -226,7 +233,7 @@ When a requirement or test changes, update the bracketed IDs in `docs/changes/mv
 
 | ID | Requirement | Phase | Proved by | Notes |
 |---|---|---|---|---|
-| STATE-01 | Loading: grey skeleton blocks shaped like the content, never a spinner on its... | 7 | `DealsPage.test.tsx`, `DashboardPage.test.tsx`, `PipelinePage.test.tsx` | every screen uses the same skeleton components |
+| STATE-01 | Loading: grey skeleton blocks shaped like the content, never a spinner on its... | 7, dm 4 | `DealsPage.test.tsx`, `DashboardPage.test.tsx`, `PipelinePage.test.tsx` | every screen uses the same skeleton components; dark mode by eye in dm 4 |
 | STATE-02 | Empty: a short line in Instrument Serif and a button to add the first record... | 7 | `DealsPage.test.tsx`, `OrganizationsPage.test.tsx`, `ContactsPage.test.tsx` | every screen uses `EmptyState` |
-| STATE-03 | Error: a plain message in a Raspberry-tinted panel with a "Try again" button | 7 | `DealsPage.test.tsx`, `OrganizationsPage.test.tsx`, `OrganizationDetailPage.test.tsx`, `ContactsPage.test.tsx`, `ContactDetailPage.test.tsx`, `DealDetailPage.test.tsx`, `DashboardPage.test.tsx`, `PipelinePage.test.tsx` | every screen uses `ErrorPanel` |
+| STATE-03 | Error: a plain message in a Raspberry-tinted panel with a "Try again" button | 7, dm 4 | `DealsPage.test.tsx`, `OrganizationsPage.test.tsx`, `OrganizationDetailPage.test.tsx`, `ContactsPage.test.tsx`, `ContactDetailPage.test.tsx`, `DealDetailPage.test.tsx`, `DashboardPage.test.tsx`, `PipelinePage.test.tsx` | every screen uses `ErrorPanel`; dark mode by eye in dm 4 |
 | STATE-04 | Inactive rows: shown only with the toggle on | 3 | `DataTable.test.tsx`, `organizations.spec.ts`, `OrganizationsPage.test.tsx` |  |

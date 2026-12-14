@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { DealForm } from "../pages/Deals/DealForm";
 import { GlobalSearch } from "./GlobalSearch";
+import { ThemeToggle } from "./ThemeToggle";
 import styles from "./TopBar.module.css";
 
 const SECTIONS = [
@@ -39,6 +40,7 @@ export function TopBar() {
         <Plus size={15} aria-hidden="true" />
         New deal
       </button>
+      <ThemeToggle className={styles.themeToggle} />
       <DealForm
         open={newDeal}
         onOpenChange={setNewDeal}

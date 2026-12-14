@@ -53,7 +53,7 @@ textarea.textarea {
 .checkbox[data-state="checked"] {
   background: var(--primary-text);
   box-shadow: none;
-  color: var(--on-dark);
+  color: var(--on-strong);
 }
 
 .checkbox:focus-visible {

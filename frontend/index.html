@@ -1,6 +1,17 @@
 <!doctype html>
 <html lang="en">
   <head>
+    <script>
+      // Sets the remembered mode before anything draws, so light mode never flashes.
+      // The key matches THEME_STORAGE_KEY in src/lib/theme.ts.
+      try {
+        if (localStorage.getItem("accountable-theme") === "dark") {
+          document.documentElement.dataset.theme = "dark";
+        }
+      } catch {
+        // Storage is blocked: light mode
+      }
+    </script>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />

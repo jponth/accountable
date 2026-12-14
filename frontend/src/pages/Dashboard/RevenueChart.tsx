@@ -11,21 +11,22 @@ import {
 import type { MonthFigure } from "../../api/types";
 import { money, moneyShort, monthLabel } from "../../lib/format";
 import { ChartTooltip } from "./ChartTooltip";
-import { axisTick, chart } from "./chartTheme";
+import { type ChartColors, axisTick, useChartColors } from "./chartTheme";
 import styles from "./Dashboard.module.css";
 
 type TickProps = {
   months: MonthFigure[];
+  colors: ChartColors;
   x?: number;
   y?: number;
   payload?: { value: string; index: number };
 };
 
 /** A month label on the x axis, with "so far" under the current month. */
-function MonthTick({ months, x = 0, y = 0, payload }: TickProps) {
+function MonthTick({ months, colors, x = 0, y = 0, payload }: TickProps) {
   const m = months[payload?.index ?? 0];
   return (
-    <text x={x} y={y + 12} textAnchor="middle" style={axisTick} fill={chart.muted}>
+    <text x={x} y={y + 12} textAnchor="middle" style={axisTick(colors)} fill={colors.muted}>
       {monthLabel(m.month)}
       {m.is_current && (
         <tspan x={x} dy={12}>
@@ -38,6 +39,7 @@ function MonthTick({ months, x = 0, y = 0, payload }: TickProps) {
 
 /** Revenue won per month. The current month isn't over, so its segment is dashed and reads "so far". */
 export function RevenueChart({ months }: { months: MonthFigure[] }) {
+  const colors = useChartColors();
   const last = months.length - 1;
   const data = months.map((m, i) => ({
     month: m.month,
@@ -61,10 +63,10 @@ export function RevenueChart({ months }: { months: MonthFigure[] }) {
     >
       <ResponsiveContainer width="100%" height="100%">
         <ComposedChart data={data} margin={{ top: 10, right: 24, bottom: 8, left: 0 }}>
-          <CartesianGrid vertical={false} stroke={chart.grid} />
+          <CartesianGrid vertical={false} stroke={colors.grid} />
           <XAxis
             dataKey="month"
-            tick={<MonthTick months={months} />}
+            tick={<MonthTick months={months} colors={colors} />}
             tickLine={false}
             axisLine={false}
             interval={0}
@@ -73,18 +75,18 @@ export function RevenueChart({ months }: { months: MonthFigure[] }) {
           />
           <YAxis
             tickFormatter={(v: number) => moneyShort(v)}
-            tick={axisTick}
+            tick={axisTick(colors)}
             tickLine={false}
             axisLine={false}
             width={52}
             tickCount={3}
           />
-          <Tooltip content={<ChartTooltip format={money} />} cursor={{ stroke: chart.grid }} />
+          <Tooltip content={<ChartTooltip format={money} />} cursor={{ stroke: colors.grid }} />
           <Area
             type="linear"
             dataKey="revenue"
             stroke="none"
-            fill={chart.primary}
+            fill={colors.primary}
             fillOpacity={0.1}
             isAnimationActive={false}
             activeDot={false}
@@ -92,19 +94,19 @@ export function RevenueChart({ months }: { months: MonthFigure[] }) {
           <Line
             type="linear"
             dataKey="complete"
-            stroke={chart.primary}
+            stroke={colors.primary}
             strokeWidth={2.5}
-            dot={{ r: 3.5, fill: chart.primary, strokeWidth: 0 }}
+            dot={{ r: 3.5, fill: colors.primary, strokeWidth: 0 }}
             isAnimationActive={false}
             connectNulls={false}
           />
           <Line
             type="linear"
             dataKey="partial"
-            stroke={chart.primary}
+            stroke={colors.primary}
             strokeWidth={2.5}
             strokeDasharray="5 4"
-            dot={{ r: 3.5, fill: chart.primary, strokeWidth: 0 }}
+            dot={{ r: 3.5, fill: colors.primary, strokeWidth: 0 }}
             isAnimationActive={false}
             connectNulls={false}
           />

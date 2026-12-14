@@ -35,6 +35,15 @@ describe("App", () => {
     expect(await screen.findByTestId("summary")).toBeInTheDocument();
   });
 
+  it("puts the dark mode toggle at the end of the top bar, after New deal (APP-01, LAY-01)", () => {
+    renderAt("/");
+    const buttons = within(screen.getByRole("banner")).getAllByRole("button");
+    expect(buttons.slice(-2).map((b) => b.textContent || b.getAttribute("aria-label"))).toEqual([
+      "New deal",
+      "Switch to dark mode",
+    ]);
+  });
+
   it("moves between screens and changes the URL (APP-02)", async () => {
     const user = renderAt("/");
     await user.click(screen.getByRole("link", { name: "Contacts" }));

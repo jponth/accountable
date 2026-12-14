@@ -55,7 +55,7 @@
 .late,
 .overdue {
   background: var(--alert-text);
-  color: var(--on-dark);
+  color: var(--on-strong);
 }
 
 .upcoming {

@@ -1,5 +1,7 @@
 /* Every color, font, radius and shadow in the app. Nothing else writes a color. */
 :root {
+  color-scheme: light;
+
   /* Surfaces */
   --page: #f0f4f5;
   --panel: #ffffff;
@@ -7,14 +9,20 @@
   --hover: #eaf0f2;
   --late-tint: #fdecf0;
   --grid: #edf1f2;
+  --control: #b9c7cc;
 
   /* Text */
   --ink: #073b4c;
   --ink-muted: #4f6a75;
-  --on-dark: #ffffff;
+  --on-strong: #ffffff;
+  --on-bright: #073b4c;
+  --on-deep: #ffffff;
+  --tooltip: #073b4c;
+  --on-tooltip: #ffffff;
 
   /* Brand */
   --primary: #06d6a0;
+  --primary-hover: #05c793;
   --primary-text: #037a5b;
   --primary-tint: #e3f9f2;
   --secondary: #ffc145;
@@ -30,7 +38,6 @@
   --alert-text: #b8213f;
   --alert-tint: #fdecf0;
   --lost: #9aaab0;
-  --control: #b9c7cc;
 
   /* Fonts */
   --font-sans: "Instrument Sans", system-ui, sans-serif;
@@ -47,4 +54,40 @@
   --shadow-dialog: 0 20px 50px rgba(7, 59, 76, 0.22);
   --scrim: rgba(7, 59, 76, 0.32);
   --focus: 0 0 0 3px rgba(17, 138, 178, 0.45);
+}
+
+/* Dark mode: set by data-theme on <html>. Brand fills and the text on them stay the same. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --page: #04232e;
+  --panel: #071a21;
+  --soft: #0d252e;
+  --hover: #123039;
+  --late-tint: #3a1724;
+  --grid: #1a333c;
+  --control: #56737e;
+
+  --ink: #cdd8db;
+  --ink-muted: #93a9b1;
+  --on-strong: #071a21;
+  --tooltip: #071a21;
+  --on-tooltip: #cdd8db;
+
+  --primary-text: #3ddbb0;
+  --primary-tint: #0e3a33;
+  --secondary-text: #ffd27a;
+  --secondary-tint: #3a2e10;
+  --tertiary-tint: #3d2219;
+  --info-text: #5cb8da;
+  --info-strong: #7cc8e4;
+  --info-tint: #0e2e3d;
+  --alert-text: #ff7e9b;
+  --alert-tint: #3a1724;
+
+  /* Black instead of Midnight, so shadows and the scrim still show on the dark page */
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-lifted: 0 10px 24px rgba(0, 0, 0, 0.5);
+  --shadow-dialog: 0 20px 50px rgba(0, 0, 0, 0.6);
+  --scrim: rgba(0, 0, 0, 0.6);
 }

@@ -125,11 +125,12 @@ textarea {
 
 .btn-primary {
   background: var(--primary);
+  color: var(--on-bright);
   box-shadow: none;
 }
 
 .btn-primary:hover {
-  background: #05c793;
+  background: var(--primary-hover);
 }
 
 .btn-danger {

@@ -1,6 +1,6 @@
 # Status
 
-## Current stage: Build done (Phases 0 to 7); hand-over walk-through (Phase 8) still to do
+## Current stage: dark mode built on branch `dark-mode` (`docs/changes/dark-mode/plan.md`, Phases 0 to 5), not yet reviewed or merged
 
 ## Run it
 
@@ -95,7 +95,27 @@ What the checks found, and the fixes (no rule was loosened):
 - `.github/workflows/ci.yml`: one job, `check`, on every push to any branch. It installs gitleaks 8.30.1 and scans the history and working tree first, then installs Node 26 and uv (setup-uv v10.4.2, latest uv) and runs `npm run check`, using the runner's Google Chrome. On failure it uploads `playwright-report/` and `test-results/`. No secrets
 - `playwright.config.ts` adds an HTML reporter when `CI` is set, so there is a report to upload
 
+## Dark mode (2026-12-14, branch `dark-mode`)
+
+Built following `docs/changes/dark-mode/plan.md`, Phases 0 to 5:
+- Tokens: `tokens.css` has a `:root[data-theme="dark"]` block with every dark value from COL-01, black shadows and scrim, and `color-scheme: dark`. `--on-dark` is now `--on-strong`. New tokens `on-bright`, `on-deep`, `primary-hover`, `tooltip` and `on-tooltip`, all in the COL-01 table. No color is written outside `tokens.css`.
+- Mode: `lib/theme.ts` (key `accountable-theme`), `lib/useTheme.ts`, and an inline script at the top of `index.html` that sets `data-theme` before the page draws. `ThemeToggle` sits after "New deal" in the top bar.
+- Charts read their colors from the tokens through `useChartColors()` and read them again when the mode changes. The Sonner `Toaster` gets the mode, and toasts sit on `panel` with `ink` text.
+- Light mode compared pixel by pixel with screenshots taken before any change: identical apart from the top bar, where the search box and "New deal" move left to make room for the toggle.
+- Every screen, dialog, menu and state walked through in dark mode (Phase 4); nothing needed fixing beyond the tokens.
+- Screenshots: `docs/changes/dark-mode/` (dashboard and pipeline, light and dark).
+
+Tests: new `tokens.test.ts`, `theme.test.ts`, `ThemeToggle.test.tsx`, `chartTheme.test.ts`, `e2e/theme.spec.ts`, one more test in `App.test.tsx`, and axe in `a11y.spec.ts` now runs in both modes. `npm run check` passes: 134 backend, 145 frontend unit (92% statements, 86% branches), 52 end-to-end. `docs/trace_matrix.md` adds APP-03, APP-04, APP-05, APP-06, COL-05, COL-06, COL-07: 119 requirements, 97 proved by automated tests, 22 checked by hand.
+
+Choices made during Build:
+- Chart and figure tooltips were Midnight with white text, drawn from `ink` and `on-dark`. In dark mode that would have made them Sea Mist, but COL-07 asks for `panel` with `ink`. The new `tooltip` and `on-tooltip` tokens keep the light look and give COL-07 in dark.
+- `on-bright` also covers the Lost fill, which has Midnight text in both modes like Sea Green, Marigold and Coral.
+- Sonner keeps its own thin border color on toasts (a neutral grey in each mode). Changing it would change light mode slightly.
+
+Open question: light `info-text` (`#0E7A9E`, the link color) is under 4.5:1 on `page` (4.41), `hover` (4.25), `late-tint` (4.29) and `info-tint` (4.28). That was already the case before dark mode, and axe doesn't catch it because links rest on `panel` and `soft`, where they pass, and only sit on `hover` while a row is hovered. Fixing it means a darker light `info-text`, which changes light mode, so it is left for a decision. `tokens.test.ts` lists the four pairs by name, so any new shortfall still fails.
+
 ## Next
 
+- Review the `dark-mode` change, then decide on the light `info-text` contrast question above.
 - Phase 8 hand-over: walk through every section in a real browser against the mockups (success criterion 11).
 - Decide whether RULE-13 should keep a won or lost deal's timeline visible after its organization (and so its main contact) is deactivated (see the review above).

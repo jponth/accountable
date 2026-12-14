@@ -251,8 +251,8 @@
 }
 
 .tooltip {
-  background: var(--ink);
-  color: var(--on-dark);
+  background: var(--tooltip);
+  color: var(--on-tooltip);
   border-radius: 8px;
   padding: 6px 10px;
   font-size: 12px;
