@@ -26,7 +26,11 @@ export function DealDetailPage() {
   const [editing, setEditing] = useState(false);
   const [logging, setLogging] = useState(false);
   const [editActivity, setEditActivity] = useState<Activity | null>(null);
-  const deactivation = useDeactivation({ kind: "deal", describe: () => null, setActive: setActive.mutateAsync });
+  const deactivation = useDeactivation({
+    kind: "deal",
+    describe: () => null,
+    setActive: setActive.mutateAsync,
+  });
   const activityDeactivation = useDeactivation<Activity & { name: string }>({
     kind: "activity",
     describe: () => null,
@@ -34,7 +38,8 @@ export function DealDetailPage() {
   });
 
   if (deal.isPending) return <PanelSkeleton height={260} />;
-  if (deal.isError) return <ErrorPanel message="Couldn't load this deal." onRetry={() => deal.refetch()} />;
+  if (deal.isError)
+    return <ErrorPanel message="Couldn't load this deal." onRetry={() => deal.refetch()} />;
   const d = deal.data;
   const logButton = (
     <button type="button" className="btn btn-primary" onClick={() => setLogging(true)}>
@@ -67,7 +72,11 @@ export function DealDetailPage() {
                 <Pencil size={14} aria-hidden="true" />
                 Edit
               </button>
-              <button type="button" className="btn btn-danger" onClick={() => deactivation.request(d)}>
+              <button
+                type="button"
+                className="btn btn-danger"
+                onClick={() => deactivation.request(d)}
+              >
                 <Archive size={14} aria-hidden="true" />
                 Deactivate
               </button>
@@ -90,7 +99,12 @@ export function DealDetailPage() {
             <dt>Organization</dt>
             <dd>
               <Link to={`/organizations/${d.organization_id}`}>{d.organization_name}</Link>
-              {!d.organization_is_active && <> <InactivePill /></>}
+              {!d.organization_is_active && (
+                <>
+                  {" "}
+                  <InactivePill />
+                </>
+              )}
             </dd>
             <dt>Main contact</dt>
             <dd>
@@ -98,7 +112,12 @@ export function DealDetailPage() {
                 <>
                   <Link to={`/contacts/${d.contact_id}`}>{d.contact_name}</Link>{" "}
                   {d.contact_status && <StatusPill status={d.contact_status} />}
-                  {d.contact_is_active === false && <> <InactivePill /></>}
+                  {d.contact_is_active === false && (
+                    <>
+                      {" "}
+                      <InactivePill />
+                    </>
+                  )}
                 </>
               ) : (
                 <span className="muted">None</span>
@@ -113,7 +132,9 @@ export function DealDetailPage() {
             <dt>Probability</dt>
             <dd className="num">{percent(d.probability)}</dd>
             <dt>Close date</dt>
-            <dd>{d.close_date ? <CloseDate deal={d} /> : <span className="muted">Not set</span>}</dd>
+            <dd>
+              {d.close_date ? <CloseDate deal={d} /> : <span className="muted">Not set</span>}
+            </dd>
           </dl>
         </section>
         <section className="panel">
@@ -125,7 +146,12 @@ export function DealDetailPage() {
             activities={d.timeline}
             context="deal"
             onEdit={setEditActivity}
-            onDeactivate={(a) => activityDeactivation.request({ ...a, name: `This ${TYPE_LABEL[a.type].toLowerCase()}` })}
+            onDeactivate={(a) =>
+              activityDeactivation.request({
+                ...a,
+                name: `This ${TYPE_LABEL[a.type].toLowerCase()}`,
+              })
+            }
             emptyAction={d.is_active ? logButton : undefined}
           />
         </section>
@@ -133,7 +159,11 @@ export function DealDetailPage() {
 
       <DealForm open={editing} onOpenChange={setEditing} deal={d} />
       <ActivityDialog open={logging} onOpenChange={setLogging} dealId={d.id} />
-      <ActivityDialog open={editActivity !== null} onOpenChange={(o) => !o && setEditActivity(null)} activity={editActivity ?? undefined} />
+      <ActivityDialog
+        open={editActivity !== null}
+        onOpenChange={(o) => !o && setEditActivity(null)}
+        activity={editActivity ?? undefined}
+      />
       {deactivation.dialog}
       {activityDeactivation.dialog}
     </div>

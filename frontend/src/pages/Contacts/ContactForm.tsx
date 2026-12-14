@@ -16,9 +16,18 @@ export function ContactForm({ open, onOpenChange, contact, organizationId, onSav
   const organizations = useOrganizations(false);
   const save = useSaveContact();
 
-  const orgOptions: Option[] = (organizations.data ?? []).map((o) => ({ value: String(o.id), label: o.name }));
-  if (contact?.organization_id && !orgOptions.some((o) => o.value === String(contact.organization_id))) {
-    orgOptions.unshift({ value: String(contact.organization_id), label: `${contact.organization_name} (inactive)` });
+  const orgOptions: Option[] = (organizations.data ?? []).map((o) => ({
+    value: String(o.id),
+    label: o.name,
+  }));
+  if (
+    contact?.organization_id &&
+    !orgOptions.some((o) => o.value === String(contact.organization_id))
+  ) {
+    orgOptions.unshift({
+      value: String(contact.organization_id),
+      label: `${contact.organization_name} (inactive)`,
+    });
   }
 
   const fields: FieldDef[] = [
@@ -34,7 +43,13 @@ export function ContactForm({ open, onOpenChange, contact, organizationId, onSav
         { value: "customer", label: "Customer" },
       ],
     },
-    { name: "organization_id", label: "Organization", type: "record", options: orgOptions, placeholder: "No organization" },
+    {
+      name: "organization_id",
+      label: "Organization",
+      type: "record",
+      options: orgOptions,
+      placeholder: "No organization",
+    },
     { name: "job_title", label: "Job title", type: "text" },
     { name: "email", label: "Email", type: "email" },
     { name: "phone", label: "Phone", type: "text" },

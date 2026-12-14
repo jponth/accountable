@@ -1,7 +1,17 @@
 import styles from "./States.module.css";
 
-export function Skeleton({ width = "100%", height = 14, style }: { width?: number | string; height?: number | string; style?: React.CSSProperties }) {
-  return <span className={styles.skeleton} style={{ width, height, ...style }} aria-hidden="true" />;
+export function Skeleton({
+  width = "100%",
+  height = 14,
+  style,
+}: {
+  width?: number | string;
+  height?: number | string;
+  style?: React.CSSProperties;
+}) {
+  return (
+    <span className={styles.skeleton} style={{ width, height, ...style }} aria-hidden="true" />
+  );
 }
 
 /** Grey blocks shaped like a table while it loads. */

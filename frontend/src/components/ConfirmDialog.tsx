@@ -13,7 +13,14 @@ type Props = {
 };
 
 /** Asks before something happens, and says what else will happen. */
-export function ConfirmDialog({ open, onOpenChange, title, message, confirmLabel = "Deactivate", onConfirm }: Props) {
+export function ConfirmDialog({
+  open,
+  onOpenChange,
+  title,
+  message,
+  confirmLabel = "Deactivate",
+  onConfirm,
+}: Props) {
   const [busy, setBusy] = useState(false);
   const returnFocus = useReturnFocus(open);
 
@@ -31,7 +38,11 @@ export function ConfirmDialog({ open, onOpenChange, title, message, confirmLabel
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className={styles.overlay} />
-        <Dialog.Content onCloseAutoFocus={returnFocus} className={`${styles.content} ${styles.small}`} role="alertdialog">
+        <Dialog.Content
+          onCloseAutoFocus={returnFocus}
+          className={`${styles.content} ${styles.small}`}
+          role="alertdialog"
+        >
           <div className={styles.head}>
             <Dialog.Title className={styles.title}>{title}</Dialog.Title>
           </div>

@@ -18,7 +18,10 @@ export function DashboardPage() {
   const dashboard = useDashboard();
   const markDone = useMarkFollowUpDone();
 
-  if (dashboard.isError) return <ErrorPanel message="Couldn't load the dashboard." onRetry={() => dashboard.refetch()} />;
+  if (dashboard.isError)
+    return (
+      <ErrorPanel message="Couldn't load the dashboard." onRetry={() => dashboard.refetch()} />
+    );
 
   if (dashboard.isPending) {
     return (
@@ -53,7 +56,8 @@ export function DashboardPage() {
       <div className={styles.greet}>
         <h1 className={styles.date}>{longDate(d.today)}</h1>
         <p className={styles.summary} data-testid="summary">
-          {plural(overdue, "follow-up", "follow-ups")} overdue, {plural(late, "deal", "deals")} running late
+          {plural(overdue, "follow-up", "follow-ups")} overdue, {plural(late, "deal", "deals")}{" "}
+          running late
         </p>
       </div>
       <FigureStrip data={d} />

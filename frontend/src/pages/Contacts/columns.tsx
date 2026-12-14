@@ -4,8 +4,18 @@ import { STATUS_LABEL, StatusPill } from "../../components/StatusPill";
 
 export const contactColumns: Column<Contact>[] = [
   { accessorKey: "name", header: "Name", meta: { text: true } },
-  { accessorKey: "organization_name", header: "Organization", meta: { text: true }, cell: (c) => c.getValue() ?? "" },
-  { accessorKey: "job_title", header: "Job title", meta: { text: true }, cell: (c) => c.getValue() ?? "" },
+  {
+    accessorKey: "organization_name",
+    header: "Organization",
+    meta: { text: true },
+    cell: (c) => c.getValue() ?? "",
+  },
+  {
+    accessorKey: "job_title",
+    header: "Job title",
+    meta: { text: true },
+    cell: (c) => c.getValue() ?? "",
+  },
   {
     accessorKey: "email",
     header: "Email",
@@ -19,7 +29,12 @@ export const contactColumns: Column<Contact>[] = [
       ) : null;
     },
   },
-  { accessorKey: "phone", header: "Phone", meta: { text: true }, cell: (c) => <span className="num">{(c.getValue() as string | null) ?? ""}</span> },
+  {
+    accessorKey: "phone",
+    header: "Phone",
+    meta: { text: true },
+    cell: (c) => <span className="num">{(c.getValue() as string | null) ?? ""}</span>,
+  },
   {
     id: "status",
     accessorFn: (c) => STATUS_LABEL[c.status],

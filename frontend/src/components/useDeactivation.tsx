@@ -14,7 +14,12 @@ type Options<T extends Target> = {
 };
 
 /** Deactivating asks first and says what will happen. Reactivating happens at once. */
-export function useDeactivation<T extends Target>({ kind, describe, setActive, onDeactivated }: Options<T>) {
+export function useDeactivation<T extends Target>({
+  kind,
+  describe,
+  setActive,
+  onDeactivated,
+}: Options<T>) {
   const [target, setTarget] = useState<T | null>(null);
   const [message, setMessage] = useState<React.ReactNode>(null);
 
@@ -44,8 +49,8 @@ export function useDeactivation<T extends Target>({ kind, describe, setActive, o
       message={
         <>
           <p>
-            <strong>{target?.name}</strong> will be hidden from tables, the pipeline and the dashboard. Nothing is deleted, and you can reactivate
-            it from "Show inactive".
+            <strong>{target?.name}</strong> will be hidden from tables, the pipeline and the
+            dashboard. Nothing is deleted, and you can reactivate it from "Show inactive".
           </p>
           {message && <p>{message}</p>}
         </>

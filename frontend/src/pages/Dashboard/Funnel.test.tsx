@@ -13,7 +13,13 @@ const steps: FunnelStep[] = [
 describe("Funnel", () => {
   it("sizes each step against the first", () => {
     render(<Funnel steps={steps} />);
-    const height = (stage: string) => parseFloat(screen.getByTestId(`funnel-value-${stage}`).nextElementSibling!.getAttribute("style")!.match(/height: ([\d.]+)px/)![1]);
+    const height = (stage: string) =>
+      parseFloat(
+        screen
+          .getByTestId(`funnel-value-${stage}`)
+          .nextElementSibling!.getAttribute("style")!
+          .match(/height: ([\d.]+)px/)![1],
+      );
     expect(height("new")).toBe(150);
     expect(height("qualified")).toBe(120);
     expect(height("proposal")).toBe(58); // never smaller than the minimum
@@ -25,6 +31,10 @@ describe("Funnel", () => {
     expect(screen.getByTestId("carry-qualified")).toHaveTextContent("80%");
     expect(screen.getByTestId("carry-proposal")).toHaveTextContent("25%");
     expect(screen.queryByTestId("carry-new")).toBeNull();
-    expect(screen.getByRole("listitem", { name: /Qualified: \$80,000 reached this stage, 3 deals here, 80% of the stage before/ })).toBeInTheDocument();
+    expect(
+      screen.getByRole("listitem", {
+        name: /Qualified: \$80,000 reached this stage, 3 deals here, 80% of the stage before/,
+      }),
+    ).toBeInTheDocument();
   });
 });

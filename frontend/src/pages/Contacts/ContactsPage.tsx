@@ -24,12 +24,17 @@ const FILTERS: { value: "all" | ContactStatus; label: string }[] = [
 export function ContactsPage() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const status = (FILTERS.find((f) => f.value === params.get("status"))?.value ?? "all") as "all" | ContactStatus;
+  const status = (FILTERS.find((f) => f.value === params.get("status"))?.value ?? "all") as
+    "all" | ContactStatus;
   const contacts = useContacts(true);
   const setActive = useSetContactActive();
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<Contact | null>(null);
-  const deactivation = useDeactivation<Contact>({ kind: "contact", describe: () => null, setActive: setActive.mutateAsync });
+  const deactivation = useDeactivation<Contact>({
+    kind: "contact",
+    describe: () => null,
+    setActive: setActive.mutateAsync,
+  });
 
   const rows = (contacts.data ?? []).filter((c) => status === "all" || c.status === status);
 
@@ -84,8 +89,16 @@ export function ContactsPage() {
           />
         )}
       </section>
-      <ContactForm open={creating} onOpenChange={setCreating} onSaved={(c) => navigate(`/contacts/${c.id}`)} />
-      <ContactForm open={editing !== null} onOpenChange={(o) => !o && setEditing(null)} contact={editing ?? undefined} />
+      <ContactForm
+        open={creating}
+        onOpenChange={setCreating}
+        onSaved={(c) => navigate(`/contacts/${c.id}`)}
+      />
+      <ContactForm
+        open={editing !== null}
+        onOpenChange={(o) => !o && setEditing(null)}
+        contact={editing ?? undefined}
+      />
       {deactivation.dialog}
     </>
   );

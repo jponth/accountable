@@ -13,7 +13,8 @@ const empty = { organizations: [], contacts: [], deals: [] };
 
 function setup() {
   const fetchMock = mockFetch({
-    "/api/search": (url: URL) => (url.searchParams.get("q")?.toLowerCase().startsWith("ac") ? results : empty),
+    "/api/search": (url: URL) =>
+      url.searchParams.get("q")?.toLowerCase().startsWith("ac") ? results : empty,
   });
   renderWithClient(
     <>
@@ -21,7 +22,11 @@ function setup() {
       <input aria-label="Other field" />
     </>,
   );
-  return { user: userEvent.setup(), fetchMock, box: screen.getByRole("combobox", { name: "Search everything" }) };
+  return {
+    user: userEvent.setup(),
+    fetchMock,
+    box: screen.getByRole("combobox", { name: "Search everything" }),
+  };
 }
 
 describe("GlobalSearch", () => {
@@ -48,11 +53,18 @@ describe("GlobalSearch", () => {
     const { user, box } = setup();
     await user.type(box, "ac");
     const list = await screen.findByRole("listbox");
-    expect(within(list).getAllByRole("group").map((g) => g.getAttribute("aria-labelledby") && within(g).getAllByRole("option").length)).toEqual([1, 1, 1]);
+    expect(
+      within(list)
+        .getAllByRole("group")
+        .map((g) => g.getAttribute("aria-labelledby") && within(g).getAllByRole("option").length),
+    ).toEqual([1, 1, 1]);
     expect(within(list).getByRole("group", { name: "Contacts" })).toHaveTextContent("Ada Acme");
     expect(screen.getByRole("option", { name: /Retail/ })).toHaveAttribute("aria-selected", "true");
     await user.keyboard("{ArrowDown}{ArrowDown}");
-    expect(box).toHaveAttribute("aria-activedescendant", screen.getByRole("option", { name: /Acme rollout/ }).id);
+    expect(box).toHaveAttribute(
+      "aria-activedescendant",
+      screen.getByRole("option", { name: /Acme rollout/ }).id,
+    );
     await user.keyboard("{Enter}");
     expect(screen.getByTestId("location")).toHaveTextContent("/deals/3");
 

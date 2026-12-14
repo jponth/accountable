@@ -5,5 +5,9 @@ export function LateBadge() {
 }
 
 export function DueTag({ overdue, children }: { overdue: boolean; children: React.ReactNode }) {
-  return <span className={`${styles.tag} ${overdue ? styles.overdue : styles.upcoming}`}>{children}</span>;
+  return (
+    <span className={`${styles.tag} ${overdue ? styles.overdue : styles.upcoming}`}>
+      {children}
+    </span>
+  );
 }

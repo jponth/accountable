@@ -53,7 +53,10 @@ export function App() {
             </main>
           </div>
         </BrowserRouter>
-        <Toaster position="bottom-right" toastOptions={{ style: { fontFamily: "var(--font-sans)", color: "var(--ink)" } }} />
+        <Toaster
+          position="bottom-right"
+          toastOptions={{ style: { fontFamily: "var(--font-sans)", color: "var(--ink)" } }}
+        />
       </Tooltip.Provider>
     </QueryClientProvider>
   );

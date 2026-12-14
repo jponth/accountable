@@ -26,7 +26,11 @@ export function ContactDetailPage() {
   const [editing, setEditing] = useState(false);
   const [logging, setLogging] = useState(false);
   const [editActivity, setEditActivity] = useState<Activity | null>(null);
-  const deactivation = useDeactivation({ kind: "contact", describe: () => null, setActive: setActive.mutateAsync });
+  const deactivation = useDeactivation({
+    kind: "contact",
+    describe: () => null,
+    setActive: setActive.mutateAsync,
+  });
   const activityDeactivation = useDeactivation<Activity & { name: string }>({
     kind: "activity",
     describe: () => null,
@@ -34,7 +38,8 @@ export function ContactDetailPage() {
   });
 
   if (contact.isPending) return <PanelSkeleton height={260} />;
-  if (contact.isError) return <ErrorPanel message="Couldn't load this contact." onRetry={() => contact.refetch()} />;
+  if (contact.isError)
+    return <ErrorPanel message="Couldn't load this contact." onRetry={() => contact.refetch()} />;
   const c = contact.data;
   const logButton = (
     <button type="button" className="btn btn-primary" onClick={() => setLogging(true)}>
@@ -60,7 +65,12 @@ export function ContactDetailPage() {
                 c.organization_id ? (
                   <>
                     <Link to={`/organizations/${c.organization_id}`}>{c.organization_name}</Link>
-                    {c.organization_is_active === false && <> <InactivePill /></>}
+                    {c.organization_is_active === false && (
+                      <>
+                        {" "}
+                        <InactivePill />
+                      </>
+                    )}
                   </>
                 ) : (
                   "None"
@@ -68,7 +78,10 @@ export function ContactDetailPage() {
               }
             />
             <Fact label="Job title" value={c.job_title ?? "Not set"} />
-            <Fact label="Email" value={c.email ? <a href={`mailto:${c.email}`}>{c.email}</a> : "Not set"} />
+            <Fact
+              label="Email"
+              value={c.email ? <a href={`mailto:${c.email}`}>{c.email}</a> : "Not set"}
+            />
             <Fact label="Phone" value={c.phone ?? "Not set"} num={Boolean(c.phone)} />
           </div>
         </div>
@@ -79,7 +92,11 @@ export function ContactDetailPage() {
                 <Pencil size={14} aria-hidden="true" />
                 Edit
               </button>
-              <button type="button" className="btn btn-danger" onClick={() => deactivation.request(c)}>
+              <button
+                type="button"
+                className="btn btn-danger"
+                onClick={() => deactivation.request(c)}
+              >
                 <Archive size={14} aria-hidden="true" />
                 Deactivate
               </button>
@@ -108,10 +125,20 @@ export function ContactDetailPage() {
                   <li key={d.id}>
                     <div>
                       <Link to={`/deals/${d.id}`}>{d.name}</Link>
-                      {!d.is_active && <> <InactivePill /></>}
+                      {!d.is_active && (
+                        <>
+                          {" "}
+                          <InactivePill />
+                        </>
+                      )}
                       <div className={layout.linkSub}>
                         <span className="num">{money(d.value)}</span>
-                        {d.is_late && <> <LateBadge /></>}
+                        {d.is_late && (
+                          <>
+                            {" "}
+                            <LateBadge />
+                          </>
+                        )}
                       </div>
                     </div>
                     <StageBadge stage={d.stage} />
@@ -130,7 +157,12 @@ export function ContactDetailPage() {
             activities={c.timeline}
             context="contact"
             onEdit={setEditActivity}
-            onDeactivate={(a) => activityDeactivation.request({ ...a, name: `This ${TYPE_LABEL[a.type].toLowerCase()}` })}
+            onDeactivate={(a) =>
+              activityDeactivation.request({
+                ...a,
+                name: `This ${TYPE_LABEL[a.type].toLowerCase()}`,
+              })
+            }
             emptyAction={c.is_active ? logButton : undefined}
           />
         </section>
@@ -138,7 +170,11 @@ export function ContactDetailPage() {
 
       <ContactForm open={editing} onOpenChange={setEditing} contact={c} />
       <ActivityDialog open={logging} onOpenChange={setLogging} contactId={c.id} />
-      <ActivityDialog open={editActivity !== null} onOpenChange={(o) => !o && setEditActivity(null)} activity={editActivity ?? undefined} />
+      <ActivityDialog
+        open={editActivity !== null}
+        onOpenChange={(o) => !o && setEditActivity(null)}
+        activity={editActivity ?? undefined}
+      />
       {deactivation.dialog}
       {activityDeactivation.dialog}
     </div>

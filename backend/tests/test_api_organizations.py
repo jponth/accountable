@@ -56,7 +56,8 @@ def test_website_gets_a_scheme(client, make, typed, stored):
 
 
 @pytest.mark.parametrize(
-    "website", ["javascript:alert(1)", "ftp://acme.com", "mailto:a@b.com", "acme dot com", "https://"]
+    "website",
+    ["javascript:alert(1)", "ftp://acme.com", "mailto:a@b.com", "acme dot com", "https://"],
 )
 def test_website_must_be_a_web_address(client, website):
     """REC-02"""

@@ -15,7 +15,12 @@ import { OrganizationForm } from "./OrganizationForm";
 
 const columns: Column<Organization>[] = [
   { accessorKey: "name", header: "Name", meta: { text: true } },
-  { accessorKey: "industry", header: "Industry", meta: { text: true }, cell: (c) => c.getValue() ?? "" },
+  {
+    accessorKey: "industry",
+    header: "Industry",
+    meta: { text: true },
+    cell: (c) => c.getValue() ?? "",
+  },
   {
     accessorKey: "website",
     header: "Website",
@@ -31,7 +36,12 @@ const columns: Column<Organization>[] = [
   },
   { accessorKey: "contact_count", header: "Contacts", meta: { align: "right" } },
   { accessorKey: "open_deal_count", header: "Open deals", meta: { align: "right" } },
-  { accessorKey: "open_pipeline_value", header: "Open pipeline", meta: { align: "right" }, cell: (c) => money(c.getValue() as number) },
+  {
+    accessorKey: "open_pipeline_value",
+    header: "Open pipeline",
+    meta: { align: "right" },
+    cell: (c) => money(c.getValue() as number),
+  },
 ];
 
 export function OrganizationsPage() {
@@ -60,7 +70,10 @@ export function OrganizationsPage() {
         {organizations.isPending ? (
           <TableSkeleton />
         ) : organizations.isError ? (
-          <ErrorPanel message="Couldn't load organizations." onRetry={() => organizations.refetch()} />
+          <ErrorPanel
+            message="Couldn't load organizations."
+            onRetry={() => organizations.refetch()}
+          />
         ) : organizations.data.length === 0 ? (
           <EmptyState line="No organizations yet" action={newButton} />
         ) : (
@@ -76,8 +89,16 @@ export function OrganizationsPage() {
           />
         )}
       </section>
-      <OrganizationForm open={creating} onOpenChange={setCreating} onSaved={(o) => navigate(`/organizations/${o.id}`)} />
-      <OrganizationForm open={editing !== null} onOpenChange={(open) => !open && setEditing(null)} organization={editing ?? undefined} />
+      <OrganizationForm
+        open={creating}
+        onOpenChange={setCreating}
+        onSaved={(o) => navigate(`/organizations/${o.id}`)}
+      />
+      <OrganizationForm
+        open={editing !== null}
+        onOpenChange={(open) => !open && setEditing(null)}
+        organization={editing ?? undefined}
+      />
       {deactivation.dialog}
     </>
   );

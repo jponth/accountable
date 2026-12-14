@@ -7,6 +7,7 @@
 - Install once: `npm install` (needs Node 24+, `uv`, and Google Chrome for the end-to-end tests)
 - Start: `npm run dev`, then open http://localhost:5173. The first start creates `data/accountable.db` with the sample data.
 - Reset to the sample data: `npm run seed`
+- Check everything: `npm run check` (lint, type checks, secrets scan, then `npm test`); `npm run check:quick` skips the end-to-end tests; `npm run format` fixes formatting
 - Test everything: `npm test` (regenerates API types, then backend, frontend and end-to-end tests). The e2e run starts its own servers on ports 8001 and 5174 with its own database, so it works alongside `npm run dev`.
 
 ## Done
@@ -66,6 +67,22 @@ Open question: Won and Lost deals stay active when their organization is deactiv
 - `intent.md` and `plan.md` moved to `docs/changes/mvp/`. Each future change gets its own `docs/changes/<branch name>/` folder.
 - `docs/spec.md` now describes the whole product and is the authority on it. It holds the problem statement, users, constraints and what's out of scope; the old "Concerns" are now "Decisions".
 - AGENTS.md says to read `docs/spec.md` first, and only the current change's folder. `docs/REVIEW.md` now flags code that `docs/spec.md` doesn't describe. No code changed.
+
+## Checks added (2026-12-14, branch `harness`)
+
+`npm run check`, `npm run check:quick` and `npm run format`, documented in AGENTS.md. `npm run check` passes with exit 0: lint clean, `tsc` and `ty` clean, no leaks, 134 backend tests (98% coverage), 119 frontend unit tests (93% lines, 86% branches), 40 end-to-end tests.
+
+Config: `frontend/eslint.config.js`, `.prettierrc.json` (print width 100, matching ruff), `.prettierignore`, `.gitleaks.toml`, and ruff, coverage and ty settings in `pyproject.toml`. Frontend coverage counts every file in `src/` except tests, test helpers and `main.tsx`. Lint skips `course/`, `community_contributions/` and `docs/`; gitleaks scans everything.
+
+What the checks found, and the fixes (no rule was loosened):
+- Complexity over 15: `seed._seed` (34) split into a `_Seeder` class with one method per step; the seeded data is identical, row for row. `RecordDialog.validate` (18) and `DealForm` (18) split into small functions.
+- ty: inserts now return their id with `RETURNING` instead of `inserted_primary_key`, which can be None; two wrong return types in `rules.py`; `schemas._optional` built types at runtime, now plain `Annotated` aliases.
+- React Hooks: the revenue chart's month tick was a component created during render; now defined once.
+- jsx-a11y: the dashboard's figure tooltips were focusable `<span>`s, now buttons whose name starts with the visible figure ("$30K ($30,000)"), which also fixed an axe label-in-name issue. Search results can take focus from a screen reader, and Enter chooses one.
+- Prettier reformatted the frontend and e2e code once.
+- Frontend coverage was 44%. New unit tests for every screen (`App`, Organizations, Contacts, Deals, Dashboard, Pipeline including keyboard drag), the API client, and failure toasts. Shared typed fixtures in `src/test/fixtures.ts`. `docs/trace_matrix.md` lists them.
+
+`react-hooks/incompatible-library` is off (agreed with the user): it only matters with the React Compiler, which this project doesn't use. ESLint now fails on any warning.
 
 ## Next
 

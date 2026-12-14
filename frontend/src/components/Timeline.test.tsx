@@ -25,7 +25,10 @@ function activity(id: number, occurred_at: string, extra: Partial<Activity> = {}
 
 const activities = [
   activity(1, "2026-03-01T09:00:00"),
-  activity(2, "2026-03-10T15:30:00", { type: "stage_change", description: "Moved from New to Qualified" }),
+  activity(2, "2026-03-10T15:30:00", {
+    type: "stage_change",
+    description: "Moved from New to Qualified",
+  }),
   activity(3, "2026-03-05T11:00:00", { type: "call", follow_up_date: "2026-03-20" }),
 ];
 

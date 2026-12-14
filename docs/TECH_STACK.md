@@ -74,7 +74,7 @@ data/                   the SQLite file (git-ignored)
 
 ## Backend
 
-- **Dependencies:** `fastapi`, `uvicorn`, `sqlalchemy` (2.x, Core only), `pydantic`. Dev: `pytest`, `httpx` (for FastAPI's TestClient), `ruff`.
+- **Dependencies:** `fastapi`, `uvicorn`, `sqlalchemy` (2.x, Core only), `pydantic`. Dev: `pytest`, `pytest-cov`, `httpx` (for FastAPI's TestClient), `ruff`, `ty`.
 - **Database file:** `data/accountable.db` by default, or the path in `ACCOUNTABLE_DB_PATH`. Foreign keys are switched on for every connection (`PRAGMA foreign_keys=ON`).
 - **Schema:** created with `metadata.create_all` when the database is new. There are no migrations in the MVP; Alembic arrives with Supabase. Changing the schema during the MVP means running `npm run seed`.
 - **Tables:** see Database below.
@@ -236,7 +236,9 @@ JSON over HTTP from FastAPI, under `/api`. Request and response bodies are the P
 Commands are npm scripts in a `package.json` at the repo root, with `frontend/` as an npm workspace, so they work the same on Mac, Linux and Windows:
 
 - `npm run dev` starts the backend (`uv run uvicorn` on port 8000, with reload) and the frontend (Vite on port 5173) together, using `concurrently`
-- `npm test` runs all the tests and fails if any test fails
+- `npm test` runs all the tests and fails if any test fails or unit test coverage (backend or frontend) is under 80%
+- `npm run check` runs every check: Prettier and ESLint (TypeScript, React Hooks and jsx-a11y recommended rules) on the frontend, `ruff format` and `ruff check` on the backend, a complexity limit of 15 per function, `tsc` and `ty`, gitleaks over the history and working tree, then `npm test`. `npm run check:quick` skips the end-to-end tests
+- `npm run format` fixes formatting with Prettier and `ruff format`
 - `npm run seed` resets the database to the sample data
 - `npm run gen:types` regenerates the frontend's API types from the backend; `npm test` runs it first, so stale types fail the tests
 

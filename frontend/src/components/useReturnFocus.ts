@@ -7,7 +7,11 @@ import { useLayoutEffect, useRef } from "react";
 export function useReturnFocus(open: boolean) {
   const opener = useRef<HTMLElement | null>(null);
   useLayoutEffect(() => {
-    if (open && document.activeElement instanceof HTMLElement && document.activeElement !== document.body) {
+    if (
+      open &&
+      document.activeElement instanceof HTMLElement &&
+      document.activeElement !== document.body
+    ) {
       opener.current = document.activeElement;
     }
   }, [open]);

@@ -9,7 +9,14 @@
     "dev": "concurrently -k -n api,web \"uv run uvicorn backend.app.main:app --reload --reload-dir backend --port 8000\" \"npm run dev -w frontend\"",
     "seed": "uv run python -m backend.app.seed",
     "gen:types": "uv run python -m backend.app.main > frontend/openapi.json && openapi-typescript frontend/openapi.json -o frontend/src/api/schema.d.ts",
-    "test:backend": "uv run pytest",
+    "format": "prettier --write frontend e2e playwright.config.ts && uv run ruff format backend",
+    "lint": "prettier --check frontend e2e playwright.config.ts && npm run lint -w frontend && uv run ruff format --check backend && uv run ruff check backend",
+    "typecheck": "npm run typecheck -w frontend && uv run ty check backend",
+    "secrets": "gitleaks git --no-banner --redact . && gitleaks dir --no-banner --redact .",
+    "check:static": "npm run lint && npm run typecheck && npm run secrets",
+    "check:quick": "npm run check:static && npm run gen:types && npm run test:backend && npm run test:frontend",
+    "check": "npm run check:static && npm test",
+    "test:backend": "uv run pytest --cov --cov-report=term",
     "test:frontend": "npm run test -w frontend",
     "test:e2e": "playwright test",
     "test": "npm run gen:types && npm run test:backend && npm run test:frontend && npm run test:e2e"
@@ -18,6 +25,7 @@
     "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.66.0",
     "concurrently": "^10.1.0",
-    "openapi-typescript": "^7.13.0"
+    "openapi-typescript": "^7.13.0",
+    "prettier": "^3.10.3"
   }
 }

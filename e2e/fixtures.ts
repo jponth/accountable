@@ -58,7 +58,9 @@ export const test = base.extend<Fixtures>({
 export { expect };
 
 export function nav(page: Page, name: string) {
-  return page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name, exact: true });
+  return page
+    .getByRole("navigation", { name: "Sections" })
+    .getByRole("link", { name, exact: true });
 }
 
 /** A table row by the text of its first cell. */
@@ -67,11 +69,20 @@ export function row(page: Page, name: string) {
 }
 
 export function moneyText(value: number) {
-  return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(Math.round(value));
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 0,
+  }).format(Math.round(value));
 }
 
 export function moneyShortText(value: number) {
-  return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 1 }).format(Math.round(value));
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    notation: "compact",
+    maximumFractionDigits: 1,
+  }).format(Math.round(value));
 }
 
 /** Make an organization with records, through the API. */

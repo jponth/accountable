@@ -23,7 +23,12 @@ export function TopBar() {
       </Link>
       <nav className={styles.nav} aria-label="Sections">
         {SECTIONS.map(({ to, label, icon: Icon, end }) => (
-          <NavLink key={to} to={to} end={end} className={({ isActive }) => `${styles.tab} ${isActive ? styles.active : ""}`}>
+          <NavLink
+            key={to}
+            to={to}
+            end={end}
+            className={({ isActive }) => `${styles.tab} ${isActive ? styles.active : ""}`}
+          >
             <Icon size={15} aria-hidden="true" />
             {label}
           </NavLink>
@@ -34,7 +39,11 @@ export function TopBar() {
         <Plus size={15} aria-hidden="true" />
         New deal
       </button>
-      <DealForm open={newDeal} onOpenChange={setNewDeal} onSaved={(deal) => navigate(`/deals/${deal.id}`)} />
+      <DealForm
+        open={newDeal}
+        onOpenChange={setNewDeal}
+        onSaved={(deal) => navigate(`/deals/${deal.id}`)}
+      />
     </header>
   );
 }

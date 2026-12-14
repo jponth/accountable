@@ -29,7 +29,11 @@ export function PipelineColumn({ stage, deals, totals, maxValue, onAdd, onMoveTo
   const width = maxValue > 0 ? `${Math.max((totals.value / maxValue) * 100, 2)}%` : "2%";
 
   return (
-    <section className={`${styles.column} ${isOver ? styles.columnOver : ""}`} aria-labelledby={`${columnId(stage)}-name`} data-testid={columnId(stage)}>
+    <section
+      className={`${styles.column} ${isOver ? styles.columnOver : ""}`}
+      aria-labelledby={`${columnId(stage)}-name`}
+      data-testid={columnId(stage)}
+    >
       <div className={styles.head}>
         <h2 className={styles.name} id={`${columnId(stage)}-name`}>
           <span className={styles.square} style={{ background: info.color }} aria-hidden="true" />
@@ -68,7 +72,12 @@ export function PipelineColumn({ stage, deals, totals, maxValue, onAdd, onMoveTo
           ))}
           {deals.length === 0 && <p className={styles.emptyColumn}>No deals at this stage yet</p>}
           {/* Inside the drop area so it sits under the last card, as in the mockup, while the area still fills the column. */}
-          <button type="button" className={styles.addRow} onClick={() => onAdd(stage)} aria-label={`Add deal in ${info.label}`}>
+          <button
+            type="button"
+            className={styles.addRow}
+            onClick={() => onAdd(stage)}
+            aria-label={`Add deal in ${info.label}`}
+          >
             <Plus size={13} aria-hidden="true" />
             Add deal
           </button>

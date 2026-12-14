@@ -5,7 +5,17 @@ import styles from "./Fields.module.css";
 export type Option = { value: string; label: string };
 export type OptionGroup = { label: string; options: Option[] };
 
-export type FieldType = "text" | "email" | "url" | "textarea" | "select" | "number" | "date" | "datetime" | "checkbox" | "record";
+export type FieldType =
+  | "text"
+  | "email"
+  | "url"
+  | "textarea"
+  | "select"
+  | "number"
+  | "date"
+  | "datetime"
+  | "checkbox"
+  | "record";
 
 export type FieldDef = {
   name: string;
@@ -32,7 +42,12 @@ type Props = {
   onChange: (value: FieldValue) => void;
 };
 
-function Frame({ field, id, error, children }: Omit<Props, "value" | "onChange"> & { children: React.ReactNode }) {
+function Frame({
+  field,
+  id,
+  error,
+  children,
+}: Omit<Props, "value" | "onChange"> & { children: React.ReactNode }) {
   return (
     <div className={styles.field}>
       <label className={styles.label} htmlFor={id}>
@@ -117,7 +132,12 @@ export function SelectField(props: Props) {
   const { field } = props;
   return (
     <Frame {...props}>
-      <select {...common(props)} className="input" value={String(props.value)} onChange={(e) => props.onChange(e.target.value)}>
+      <select
+        {...common(props)}
+        className="input"
+        value={String(props.value)}
+        onChange={(e) => props.onChange(e.target.value)}
+      >
         {!field.required && <option value="">{field.placeholder ?? "None"}</option>}
         {field.required && field.placeholder && (
           <option value="" disabled>

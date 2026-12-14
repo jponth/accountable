@@ -21,7 +21,12 @@ export function CloseDate({ deal }: { deal: Pick<Deal, "close_date" | "is_late">
 export const dealColumns: Column<Deal>[] = [
   { accessorKey: "name", header: "Name", meta: { text: true } },
   { accessorKey: "organization_name", header: "Organization", meta: { text: true } },
-  { accessorKey: "contact_name", header: "Main contact", meta: { text: true }, cell: (c) => c.getValue() ?? "" },
+  {
+    accessorKey: "contact_name",
+    header: "Main contact",
+    meta: { text: true },
+    cell: (c) => c.getValue() ?? "",
+  },
   {
     id: "stage",
     accessorFn: (d) => stageInfo(d.stage).label,
@@ -30,9 +35,24 @@ export const dealColumns: Column<Deal>[] = [
     sortingFn: (a, b) => stageOrder[a.original.stage] - stageOrder[b.original.stage],
     cell: ({ row }) => <StageBadge stage={row.original.stage} />,
   },
-  { accessorKey: "value", header: "Value", meta: { align: "right" }, cell: (c) => money(c.getValue() as number) },
-  { accessorKey: "probability", header: "Probability", meta: { align: "right" }, cell: (c) => percent(c.getValue() as number) },
-  { accessorKey: "expected_revenue", header: "Expected", meta: { align: "right" }, cell: (c) => money(c.getValue() as number) },
+  {
+    accessorKey: "value",
+    header: "Value",
+    meta: { align: "right" },
+    cell: (c) => money(c.getValue() as number),
+  },
+  {
+    accessorKey: "probability",
+    header: "Probability",
+    meta: { align: "right" },
+    cell: (c) => percent(c.getValue() as number),
+  },
+  {
+    accessorKey: "expected_revenue",
+    header: "Expected",
+    meta: { align: "right" },
+    cell: (c) => money(c.getValue() as number),
+  },
   {
     accessorKey: "close_date",
     header: "Close date",

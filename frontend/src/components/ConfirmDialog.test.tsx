@@ -17,7 +17,9 @@ describe("ConfirmDialog", () => {
         onConfirm={onConfirm}
       />,
     );
-    expect(screen.getByRole("alertdialog")).toHaveAccessibleDescription("This will also make 4 contacts and 3 deals inactive.");
+    expect(screen.getByRole("alertdialog")).toHaveAccessibleDescription(
+      "This will also make 4 contacts and 3 deals inactive.",
+    );
     await user.click(screen.getByRole("button", { name: "Cancel" }));
     expect(onConfirm).not.toHaveBeenCalled();
     expect(onOpenChange).toHaveBeenCalledWith(false);
@@ -27,7 +29,15 @@ describe("ConfirmDialog", () => {
     const onConfirm = vi.fn().mockResolvedValue(undefined);
     const onOpenChange = vi.fn();
     const user = userEvent.setup();
-    render(<ConfirmDialog open onOpenChange={onOpenChange} title="Deactivate?" message="Sure?" onConfirm={onConfirm} />);
+    render(
+      <ConfirmDialog
+        open
+        onOpenChange={onOpenChange}
+        title="Deactivate?"
+        message="Sure?"
+        onConfirm={onConfirm}
+      />,
+    );
     await user.click(screen.getByRole("button", { name: "Deactivate" }));
     expect(onConfirm).toHaveBeenCalled();
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));

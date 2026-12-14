@@ -13,7 +13,8 @@ import type {
 export function useOrganizations(includeInactive = false) {
   return useQuery({
     queryKey: keys.organizations.list(includeInactive),
-    queryFn: () => api<Organization[]>(`/organizations${query({ include_inactive: includeInactive })}`),
+    queryFn: () =>
+      api<Organization[]>(`/organizations${query({ include_inactive: includeInactive })}`),
   });
 }
 
@@ -43,7 +44,9 @@ export function useSetOrganizationActive() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: ({ id, active }: { id: number; active: boolean }) =>
-      api<Organization>(`/organizations/${id}/${active ? "reactivate" : "deactivate"}`, { method: "POST" }),
+      api<Organization>(`/organizations/${id}/${active ? "reactivate" : "deactivate"}`, {
+        method: "POST",
+      }),
     onSuccess: () => invalidateRecords(client),
   });
 }

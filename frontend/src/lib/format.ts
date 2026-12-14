@@ -43,9 +43,17 @@ function parseDateTime(iso: string): Date {
   return date;
 }
 
-const dateFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" });
+const dateFormat = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+});
 const shortDateFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
-const longDateFormat = new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric" });
+const longDateFormat = new Intl.DateTimeFormat("en-US", {
+  weekday: "long",
+  month: "long",
+  day: "numeric",
+});
 const monthFormat = new Intl.DateTimeFormat("en-US", { month: "short" });
 
 export function date(iso: string | null | undefined): string {

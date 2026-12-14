@@ -12,18 +12,24 @@ test("/ focuses the search box from any screen", async ({ page }) => {
   }
 });
 
-test("finds an organization, a contact by email and a deal by its organization's name", async ({ page }) => {
+test("finds an organization, a contact by email and a deal by its organization's name", async ({
+  page,
+}) => {
   // SRCH-02, SRCH-04
   await page.goto("/");
   const box = page.getByRole("combobox", { name: "Search everything" });
   const results = page.getByRole("listbox", { name: "Search results" });
 
   await box.fill("cobalt");
-  await expect(results.getByRole("group", { name: "Organizations" })).toContainText("Cobalt Freight");
+  await expect(results.getByRole("group", { name: "Organizations" })).toContainText(
+    "Cobalt Freight",
+  );
   await expect(results.getByRole("group", { name: "Deals" })).toContainText("Cobalt Freight");
 
   await box.fill("@keystonefab.com");
-  await expect(results.getByRole("group", { name: "Contacts" }).getByRole("option").first()).toBeVisible();
+  await expect(
+    results.getByRole("group", { name: "Contacts" }).getByRole("option").first(),
+  ).toBeVisible();
 
   await box.fill("cobalt");
   await expect(results.getByRole("group", { name: "Organizations" })).toBeVisible();

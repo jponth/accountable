@@ -39,7 +39,9 @@ describe("DealForm", () => {
     await waitFor(() => expect(screen.getByRole("option", { name: "Acme" })).toBeInTheDocument());
     await user.selectOptions(screen.getByLabelText(/Organization/), "1");
     const picker = screen.getByLabelText(/Main contact/);
-    await waitFor(() => expect(within(picker).getByRole("group", { name: "At Acme" })).toBeInTheDocument());
+    await waitFor(() =>
+      expect(within(picker).getByRole("group", { name: "At Acme" })).toBeInTheDocument(),
+    );
     const names = within(picker)
       .getAllByRole("option")
       .map((o) => o.textContent);

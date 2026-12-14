@@ -32,7 +32,14 @@ function setup(props: Partial<React.ComponentProps<typeof DataTable<Row>>> = {})
           path="*"
           element={
             <>
-              <DataTable data={rows} columns={columns} label="things" hrefFor={(r) => `/things/${r.id}`} {...handlers} {...props} />
+              <DataTable
+                data={rows}
+                columns={columns}
+                label="things"
+                hrefFor={(r) => `/things/${r.id}`}
+                {...handlers}
+                {...props}
+              />
               <Where />
             </>
           }

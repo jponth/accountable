@@ -58,7 +58,9 @@ describe("RecordDialog", () => {
   });
 
   it("puts a server 422 message beside the right field", async () => {
-    const onSubmit = vi.fn().mockRejectedValue(new ApiError(422, "bad", { email: "value is not a valid email address" }));
+    const onSubmit = vi
+      .fn()
+      .mockRejectedValue(new ApiError(422, "bad", { email: "value is not a valid email address" }));
     const { user } = await openForm(onSubmit);
     await user.type(screen.getByLabelText(/Name/), "Acme");
     await user.type(screen.getByLabelText(/Value/), "1");

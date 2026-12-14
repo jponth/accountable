@@ -15,7 +15,10 @@ export const TYPE_LABEL: Record<ActivityType, string> = {
 export function ActivityIcon({ type }: { type: ActivityType }) {
   const Icon = { note: StickyNote, call: Phone, email: Mail, stage_change: ArrowRight }[type];
   return (
-    <span className={`${styles.icon} ${type === "stage_change" ? styles.stageIcon : ""}`} title={TYPE_LABEL[type]}>
+    <span
+      className={`${styles.icon} ${type === "stage_change" ? styles.stageIcon : ""}`}
+      title={TYPE_LABEL[type]}
+    >
       <Icon size={14} aria-hidden="true" />
       <span className="visually-hidden">{TYPE_LABEL[type]}</span>
     </span>
@@ -33,7 +36,9 @@ type Props = {
 
 /** Newest first, whatever order the activities arrive in. */
 export function Timeline({ activities, context, onEdit, onDeactivate, emptyAction }: Props) {
-  const sorted = [...activities].sort((a, b) => b.occurred_at.localeCompare(a.occurred_at) || b.id - a.id);
+  const sorted = [...activities].sort(
+    (a, b) => b.occurred_at.localeCompare(a.occurred_at) || b.id - a.id,
+  );
   if (sorted.length === 0) return <EmptyState line="Nothing logged yet" action={emptyAction} />;
   return (
     <ol className={styles.list} aria-label="Timeline">
@@ -60,7 +65,13 @@ export function Timeline({ activities, context, onEdit, onDeactivate, emptyActio
           </div>
           {activity.type !== "stage_change" ? (
             <div className={styles.actions}>
-              <button type="button" className="icon-btn" aria-label={`Edit ${TYPE_LABEL[activity.type].toLowerCase()}: ${activity.description}`} title="Edit" onClick={() => onEdit(activity)}>
+              <button
+                type="button"
+                className="icon-btn"
+                aria-label={`Edit ${TYPE_LABEL[activity.type].toLowerCase()}: ${activity.description}`}
+                title="Edit"
+                onClick={() => onEdit(activity)}
+              >
                 <Pencil size={14} aria-hidden="true" />
               </button>
               <button

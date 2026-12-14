@@ -1,6 +1,11 @@
 import { expect, makeOrg, test, unique } from "./fixtures";
 
-async function logActivity(page: import("@playwright/test").Page, type: string, description: string, followUp?: string) {
+async function logActivity(
+  page: import("@playwright/test").Page,
+  type: string,
+  description: string,
+  followUp?: string,
+) {
   await page.getByRole("button", { name: "Log activity" }).first().click();
   const dialog = page.getByRole("dialog", { name: "Log activity" });
   await dialog.getByLabel("Type").selectOption(type);
@@ -13,8 +18,16 @@ async function logActivity(page: import("@playwright/test").Page, type: string, 
 test("log a note, call and email on a contact and on a deal", async ({ page, api }) => {
   // REC-06, CON-03, DEAL-03, TL-01
   const org = await makeOrg(api);
-  const contact = await api.post("/contacts", { name: unique("Timeline Person"), organization_id: org.id });
-  const deal = await api.post("/deals", { name: unique("Timeline Deal"), organization_id: org.id, contact_id: contact.id, value: 100 });
+  const contact = await api.post("/contacts", {
+    name: unique("Timeline Person"),
+    organization_id: org.id,
+  });
+  const deal = await api.post("/deals", {
+    name: unique("Timeline Deal"),
+    organization_id: org.id,
+    contact_id: contact.id,
+    value: 100,
+  });
 
   await page.goto(`/contacts/${contact.id}`);
   const timeline = page.getByRole("list", { name: "Timeline" });
@@ -45,7 +58,10 @@ test("a follow-up shows on the dashboard until it's ticked done", async ({ page,
   const today = await api.get("/dashboard").then((d) => d.today);
   await logActivity(page, "call", task, today);
   await page.goto("/");
-  const item = page.getByRole("list", { name: "Follow-ups" }).getByRole("listitem").filter({ hasText: task });
+  const item = page
+    .getByRole("list", { name: "Follow-ups" })
+    .getByRole("listitem")
+    .filter({ hasText: task });
   await expect(item).toContainText("today");
   await expect(item.getByRole("link", { name: contact.name })).toBeVisible();
   await item.getByRole("checkbox", { name: `Mark done: ${task}` }).click();
@@ -53,11 +69,18 @@ test("a follow-up shows on the dashboard until it's ticked done", async ({ page,
   await expect(item).toHaveCount(0);
 });
 
-test("edit an activity; deactivate it and it leaves the timeline and recent activity", async ({ page, api }) => {
+test("edit an activity; deactivate it and it leaves the timeline and recent activity", async ({
+  page,
+  api,
+}) => {
   // TL-03, RULE-12, RULE-15
   const contact = await api.post("/contacts", { name: unique("Edit Person") });
   const text = unique("Original text");
-  const activity = await api.post("/activities", { type: "note", contact_id: contact.id, description: text });
+  const activity = await api.post("/activities", {
+    type: "note",
+    contact_id: contact.id,
+    description: text,
+  });
   const edited = unique("Edited text");
   await page.goto(`/contacts/${contact.id}`);
   const timeline = page.getByRole("list", { name: "Timeline" });
@@ -74,5 +97,7 @@ test("edit an activity; deactivate it and it leaves the timeline and recent acti
   await expect(page.getByText("Nothing logged yet")).toBeVisible();
   await page.goto("/");
   await expect(page.getByRole("list", { name: "Recent activity" })).not.toContainText(edited);
-  expect((await api.get(`/activities?contact_id=${contact.id}&include_inactive=true`))[0].id).toBe(activity.id);
+  expect((await api.get(`/activities?contact_id=${contact.id}&include_inactive=true`))[0].id).toBe(
+    activity.id,
+  );
 });

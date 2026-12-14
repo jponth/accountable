@@ -5,10 +5,20 @@ const card = (page: Page, name: string) => page.locator(`[data-deal-name="${name
 const column = (page: Page, stage: string) => page.getByTestId(`column-${stage}`);
 const columnCards = (page: Page, stage: string) => column(page, stage).locator("[data-deal-name]");
 
-async function drag(page: Page, source: Locator, target: Locator, position: "top" | "middle" | "below" = "middle") {
+async function drag(
+  page: Page,
+  source: Locator,
+  target: Locator,
+  position: "top" | "middle" | "below" = "middle",
+) {
   const from = (await source.boundingBox())!;
   const to = (await target.boundingBox())!;
-  const y = position === "top" ? to.y + 4 : position === "below" ? to.y + to.height + 4 : to.y + to.height / 2;
+  const y =
+    position === "top"
+      ? to.y + 4
+      : position === "below"
+        ? to.y + to.height + 4
+        : to.y + to.height / 2;
   await page.mouse.move(from.x + 20, from.y + from.height / 2);
   await page.mouse.down();
   await page.mouse.move(from.x + 30, from.y + from.height / 2 + 10, { steps: 5 });
@@ -19,8 +29,18 @@ async function drag(page: Page, source: Locator, target: Locator, position: "top
 
 async function setup(api: Api, stage = "proposal", value = 10000) {
   const org = await makeOrg(api);
-  const contact = await api.post("/contacts", { name: unique("Pipe Person"), organization_id: org.id, status: "qualified" });
-  const deal = await api.post("/deals", { name: unique("Pipe Deal"), organization_id: org.id, contact_id: contact.id, value, stage });
+  const contact = await api.post("/contacts", {
+    name: unique("Pipe Person"),
+    organization_id: org.id,
+    status: "qualified",
+  });
+  const deal = await api.post("/deals", {
+    name: unique("Pipe Deal"),
+    organization_id: org.id,
+    contact_id: contact.id,
+    value,
+    stage,
+  });
   return { org, contact, deal };
 }
 
@@ -28,11 +48,16 @@ test("six columns including Won and Lost", async ({ page }) => {
   // PIPE-01
   await page.goto("/pipeline");
   for (const name of ["New", "Qualified", "Proposal", "Negotiation", "Won", "Lost"]) {
-    await expect(page.getByRole("heading", { name: new RegExp(`^${name}`), level: 2 })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: new RegExp(`^${name}`), level: 2 }),
+    ).toBeVisible();
   }
 });
 
-test("drag a card to another column: totals change, the table and timeline follow", async ({ page, api }) => {
+test("drag a card to another column: totals change, the table and timeline follow", async ({
+  page,
+  api,
+}) => {
   // PIPE-02, PIPE-03, PIPE-06, RULE-01, RULE-02
   const { deal } = await setup(api, "proposal", 20000);
   await page.goto("/pipeline");
@@ -43,7 +68,9 @@ test("drag a card to another column: totals change, the table and timeline follo
 
   await drag(page, card(page, deal.name), columnCards(page, "negotiation").first(), "top");
   await expect(columnCards(page, "negotiation")).toHaveCount(negotiationCount + 1);
-  await expect(column(page, "negotiation").getByRole("heading")).toContainText(String(negotiationCount + 1));
+  await expect(column(page, "negotiation").getByRole("heading")).toContainText(
+    String(negotiationCount + 1),
+  );
   // 20,000 at 50% becomes 20,000 at 75%: expected revenue rises by 5,000 at once.
   await expect(boardExpected).toHaveText(moneyText(before.expected_revenue + 5000));
 
@@ -52,20 +79,40 @@ test("drag a card to another column: totals change, the table and timeline follo
   await expect(r).toContainText("Negotiation");
   await expect(r).toContainText("75%");
   await page.goto(`/deals/${deal.id}`);
-  await expect(page.getByRole("list", { name: "Timeline" })).toContainText("Moved from Proposal to Negotiation");
+  await expect(page.getByRole("list", { name: "Timeline" })).toContainText(
+    "Moved from Proposal to Negotiation",
+  );
 });
 
-test("drag a card higher in its own column; after a refresh it's still there", async ({ page, api }) => {
+test("drag a card higher in its own column; after a refresh it's still there", async ({
+  page,
+  api,
+}) => {
   // RULE-09
   const org = await makeOrg(api);
-  const lower = await api.post("/deals", { name: unique("Order Low"), organization_id: org.id, value: 100, stage: "lost" });
-  const upper = await api.post("/deals", { name: unique("Order High"), organization_id: org.id, value: 100, stage: "lost" });
+  const lower = await api.post("/deals", {
+    name: unique("Order Low"),
+    organization_id: org.id,
+    value: 100,
+    stage: "lost",
+  });
+  const upper = await api.post("/deals", {
+    name: unique("Order High"),
+    organization_id: org.id,
+    value: 100,
+    stage: "lost",
+  });
   await page.goto("/pipeline");
-  const names = () => columnCards(page, "lost").evaluateAll((els) => els.map((e) => e.getAttribute("data-deal-name")));
+  const names = () =>
+    columnCards(page, "lost").evaluateAll((els) =>
+      els.map((e) => e.getAttribute("data-deal-name")),
+    );
   expect((await names()).slice(0, 2)).toEqual([upper.name, lower.name]);
   await drag(page, card(page, lower.name), card(page, upper.name), "top");
   await expect.poll(async () => (await names()).slice(0, 2)).toEqual([lower.name, upper.name]);
-  await expect.poll(async () => (await api.get(`/deals/${lower.id}`)).position).toBeLessThan((await api.get(`/deals/${upper.id}`)).position);
+  await expect
+    .poll(async () => (await api.get(`/deals/${lower.id}`)).position)
+    .toBeLessThan((await api.get(`/deals/${upper.id}`)).position);
   await page.reload();
   await expect.poll(async () => (await names()).slice(0, 2)).toEqual([lower.name, upper.name]);
 });
@@ -93,7 +140,10 @@ test("move a card by keyboard, and by the Move to stage menu", async ({ page, ap
   await expect.poll(async () => (await api.get(`/deals/${deal.id}`)).stage).toBe("lost");
 });
 
-test("drag a deal to Won: its contact becomes a customer and revenue this month rises", async ({ page, api }) => {
+test("drag a deal to Won: its contact becomes a customer and revenue this month rises", async ({
+  page,
+  api,
+}) => {
   // RULE-03, DASH-03
   const { deal, contact } = await setup(api, "negotiation", 4321);
   const before = await api.get("/dashboard");
@@ -125,7 +175,13 @@ test('"Add deal" in a column creates a deal at that stage', async ({ page, api }
 test("late cards are tinted and read Late, <date>", async ({ page, api }) => {
   // PIPE-04
   const org = await makeOrg(api);
-  const deal = await api.post("/deals", { name: unique("Late Card"), organization_id: org.id, value: 100, stage: "qualified", close_date: "2020-11-28" });
+  const deal = await api.post("/deals", {
+    name: unique("Late Card"),
+    organization_id: org.id,
+    value: 100,
+    stage: "qualified",
+    close_date: "2020-11-28",
+  });
   await page.goto("/pipeline");
   const c = card(page, deal.name);
   await expect(c).toContainText("Late, Nov 28");
@@ -138,10 +194,14 @@ test.describe("when the save fails", () => {
   test("the card goes back and an error shows", async ({ page, api }) => {
     // PIPE-06
     const { deal } = await setup(api, "proposal", 100);
-    await page.route("**/api/deals/*/move", (route) => route.fulfill({ status: 500, body: JSON.stringify({ detail: "Server error" }) }));
+    await page.route("**/api/deals/*/move", (route) =>
+      route.fulfill({ status: 500, body: JSON.stringify({ detail: "Server error" }) }),
+    );
     await page.goto("/pipeline");
     await drag(page, card(page, deal.name), columnCards(page, "negotiation").first(), "top");
-    await expect(page.getByText("Couldn't move the deal, so it's back where it was.")).toBeVisible();
+    await expect(
+      page.getByText("Couldn't move the deal, so it's back where it was."),
+    ).toBeVisible();
     await expect(column(page, "proposal").locator(`[data-deal-name="${deal.name}"]`)).toBeVisible();
     expect((await api.get(`/deals/${deal.id}`)).stage).toBe("proposal");
   });

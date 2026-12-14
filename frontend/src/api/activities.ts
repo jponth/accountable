@@ -18,7 +18,9 @@ export function useSetActivityActive() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: ({ id, active }: { id: number; active: boolean }) =>
-      api<Activity>(`/activities/${id}/${active ? "reactivate" : "deactivate"}`, { method: "POST" }),
+      api<Activity>(`/activities/${id}/${active ? "reactivate" : "deactivate"}`, {
+        method: "POST",
+      }),
     onSuccess: () => invalidateRecords(client),
   });
 }

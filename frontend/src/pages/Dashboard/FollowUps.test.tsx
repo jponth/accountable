@@ -38,12 +38,22 @@ describe("FollowUps", () => {
       </MemoryRouter>,
     );
     const rows = screen.getAllByRole("listitem");
-    expect(rows.map((r) => within(r).getByText(/Task/).textContent)).toEqual(["Task 1", "Task 2", "Task 3"]);
+    expect(rows.map((r) => within(r).getByText(/Task/).textContent)).toEqual([
+      "Task 1",
+      "Task 2",
+      "Task 3",
+    ]);
     expect(within(rows[0]).getByText("5 days overdue")).toBeInTheDocument();
     expect(within(rows[1]).getByText("in 2 days")).toBeInTheDocument();
     expect(within(rows[2]).getByText("today")).toBeInTheDocument();
-    expect(within(rows[0]).getByRole("link", { name: "Ada" })).toHaveAttribute("href", "/contacts/1");
-    expect(within(rows[0]).getByRole("link", { name: "Big deal" })).toHaveAttribute("href", "/deals/2");
+    expect(within(rows[0]).getByRole("link", { name: "Ada" })).toHaveAttribute(
+      "href",
+      "/contacts/1",
+    );
+    expect(within(rows[0]).getByRole("link", { name: "Big deal" })).toHaveAttribute(
+      "href",
+      "/deals/2",
+    );
   });
 
   it("calls the mutation when ticked", async () => {

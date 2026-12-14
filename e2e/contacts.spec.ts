@@ -18,7 +18,10 @@ test("status filter shows only that status, and survives a refresh", async ({ pa
     expect(new Set(statuses)).toEqual(new Set([label]));
   }
   await page.reload();
-  await expect(filter.getByRole("radio", { name: "Customer" })).toHaveAttribute("aria-checked", "true");
+  await expect(filter.getByRole("radio", { name: "Customer" })).toHaveAttribute(
+    "aria-checked",
+    "true",
+  );
   const customers = (await api.get("/contacts?status=customer")).length;
   await expect(table.getByRole("row")).toHaveCount(customers + 1);
   await filter.getByRole("radio", { name: "All" }).click();
@@ -65,8 +68,16 @@ test("add a lead, edit it, deactivate and reactivate it", async ({ page }) => {
 test("detail page shows the organization link and the contact's deals", async ({ page, api }) => {
   // CON-03, TBL-05
   const org = await makeOrg(api);
-  const contact = await api.post("/contacts", { name: unique("Detail Person"), organization_id: org.id });
-  const deal = await api.post("/deals", { name: unique("Detail Deal"), organization_id: org.id, contact_id: contact.id, value: 2500 });
+  const contact = await api.post("/contacts", {
+    name: unique("Detail Person"),
+    organization_id: org.id,
+  });
+  const deal = await api.post("/deals", {
+    name: unique("Detail Deal"),
+    organization_id: org.id,
+    contact_id: contact.id,
+    value: 2500,
+  });
   await page.goto("/contacts");
   await row(page, contact.name).locator("td").nth(2).click();
   await expect(page).toHaveURL(new RegExp(`/contacts/${contact.id}$`));

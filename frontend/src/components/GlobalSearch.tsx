@@ -51,7 +51,12 @@ export function GlobalSearch() {
     const list: { label: string; results: Result[] }[] = [
       {
         label: "Organizations",
-        results: data.organizations.map((o) => ({ key: `o${o.id}`, href: `/organizations/${o.id}`, name: o.name, meta: o.industry ?? "Organization" })),
+        results: data.organizations.map((o) => ({
+          key: `o${o.id}`,
+          href: `/organizations/${o.id}`,
+          name: o.name,
+          meta: o.industry ?? "Organization",
+        })),
       },
       {
         label: "Contacts",
@@ -64,7 +69,12 @@ export function GlobalSearch() {
       },
       {
         label: "Deals",
-        results: data.deals.map((d) => ({ key: `d${d.id}`, href: `/deals/${d.id}`, name: d.name, meta: `${d.organization_name}, ${stageInfo(d.stage).label}` })),
+        results: data.deals.map((d) => ({
+          key: `d${d.id}`,
+          href: `/deals/${d.id}`,
+          name: d.name,
+          meta: `${d.organization_name}, ${stageInfo(d.stage).label}`,
+        })),
       },
     ];
     return list.filter((g) => g.results.length > 0);
@@ -145,8 +155,17 @@ export function GlobalSearch() {
         <div className={styles.dropdown}>
           <div id={listId} role="listbox" aria-label="Search results">
             {groups.map((group) => (
-              <div key={group.label} role="group" aria-labelledby={`${listId}-${group.label}`} className={styles.group}>
-                <div id={`${listId}-${group.label}`} className={styles.groupLabel} role="presentation">
+              <div
+                key={group.label}
+                role="group"
+                aria-labelledby={`${listId}-${group.label}`}
+                className={styles.group}
+              >
+                <div
+                  id={`${listId}-${group.label}`}
+                  className={styles.groupLabel}
+                  role="presentation"
+                >
                   {group.label}
                 </div>
                 {group.results.map((result) => {
@@ -160,8 +179,13 @@ export function GlobalSearch() {
                       aria-selected={i === activeIndex}
                       className={styles.option}
                       onMouseDown={(e) => e.preventDefault()}
+                      tabIndex={-1}
                       onMouseEnter={() => setActive(i)}
                       onClick={() => choose(result)}
+                      onKeyDown={(e) => {
+                        // Focus normally stays in the input; this covers a screen reader's cursor
+                        if (e.key === "Enter") choose(result);
+                      }}
                     >
                       <span className={styles.optionName}>{result.name}</span>
                       <span className={styles.optionMeta}>{result.meta}</span>

@@ -22,6 +22,17 @@ Update `docs/STATUS.md` when you finish a piece of work
 
 When referencing spec IDs (in plans, tests, status notes or the trace matrix), list each one individually, e.g. `RULE-01, RULE-02, RULE-03`. Never use ranges like `RULE-01 to RULE-03`, so a plain search finds every ID
 
+## Checks
+
+Run `npm run check` from the repo root before calling any work done. It runs, stopping at the first failure:
+
+- Lint: Prettier and ESLint (recommended TypeScript, React Hooks and jsx-a11y rules) on the frontend, `ruff format` and `ruff check` on the backend, with a cyclomatic complexity limit of 15 per function on both. ESLint fails on warnings too
+- Type checks: `tsc` for the frontend, `ty` for the backend
+- Secrets: gitleaks over the git history and the working tree (the git-ignored `.env` is allowed)
+- `npm test`, which fails if unit test coverage of the backend or the frontend is under 80%
+
+`npm run check:quick` does the same without the end-to-end tests. `npm run format` fixes formatting. Don't loosen a rule to make a check pass: fix the code, or ask first.
+
 ## Testing
 
-Run `npm test` from the repo root before calling any work done. It regenerates the API types, then runs the backend unit tests (pytest), the frontend type check and unit tests (tsc + vitest), and the Playwright end-to-end tests, in that order. It stops at the first failure and exits non-zero, so it only passes when everything passes. Run a single layer with `npm run test:backend`, `npm run test:frontend` or `npm run test:e2e`
+`npm test` runs every test. It regenerates the API types, then runs the backend unit tests (pytest), the frontend type check and unit tests (tsc + vitest), and the Playwright end-to-end tests, in that order. It stops at the first failure and exits non-zero, so it only passes when everything passes. Run a single layer with `npm run test:backend`, `npm run test:frontend` or `npm run test:e2e`

@@ -39,9 +39,7 @@ Name = Annotated[str, BeforeValidator(_strip), AfterValidator(_not_blank), Field
 RequiredText = Annotated[str, BeforeValidator(_strip), AfterValidator(_not_blank)]
 
 
-def _optional(max_length: int | None = None):
-    text = Annotated[str, Field(max_length=max_length)] if max_length else str
-    return Annotated[text | None, BeforeValidator(_blank_to_none)]
+_BlankIsNone = BeforeValidator(_blank_to_none)
 
 
 def _web_address(value: str | None) -> str | None:
@@ -66,10 +64,10 @@ Website = Annotated[
     BeforeValidator(_blank_to_none),
     AfterValidator(_web_address),
 ]
-Industry = _optional(100)
-LongText = _optional()
-Phone = _optional(50)
-JobTitle = _optional(100)
+Industry = Annotated[Annotated[str, Field(max_length=100)] | None, _BlankIsNone]
+LongText = Annotated[str | None, _BlankIsNone]
+Phone = Annotated[Annotated[str, Field(max_length=50)] | None, _BlankIsNone]
+JobTitle = Annotated[Annotated[str, Field(max_length=100)] | None, _BlankIsNone]
 Email = Annotated[EmailStr | None, BeforeValidator(_blank_to_none)]
 Value = Annotated[int, Field(ge=0)]
 Probability = Annotated[int, Field(ge=0, le=100)]

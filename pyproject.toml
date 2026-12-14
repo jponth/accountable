@@ -14,18 +14,29 @@ dependencies = [
 [tool.pytest.ini_options]
 testpaths = ["backend/tests"]
 
+[tool.coverage.run]
+source = ["backend/app"]
+
+[tool.coverage.report]
+fail_under = 80
+
 [tool.ruff]
 line-length = 100
 target-version = "py312"
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "B", "UP"]
+select = ["E", "F", "I", "B", "UP", "C901"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 15
 
 [dependency-groups]
 dev = [
     "httpx2>=2.18.1",
     "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
     "ruff>=0.17.7",
+    "ty>=1.4.0",
 ]
 
 [tool.ruff.lint.flake8-bugbear]

@@ -37,71 +37,71 @@ When a requirement or test changes, update the bracketed IDs in `docs/changes/mv
 | RULE-06 | Late deal: an open deal whose close date is before today | 1, 2 | `test_api_*.py`, `test_dashboard.py`, `deals.spec.ts` |  |
 | RULE-07 | Expected revenue: value times probability, per deal, summed | 1, 2 | `test_api_*.py`, `test_dashboard.py`, `deals.spec.ts` |  |
 | RULE-08 | Follow-up: an active activity with a follow-up date that isn't done | 1, 2 | `test_dashboard.py`, `activities.spec.ts` |  |
-| RULE-09 | Pipeline order: each deal has a position within its stage | 1, 5 | `test_rules.py`, `pipeline.test.ts`, `deals.spec.ts`, `pipeline.spec.ts` |  |
-| RULE-10 | Asks first, and the confirmation says what else will happen ("This will also... | 1, 4 | `test_rules.py`, `ConfirmDialog.test.tsx`, `organizations.spec.ts` |  |
+| RULE-09 | Pipeline order: each deal has a position within its stage | 1, 5 | `test_rules.py`, `pipeline.test.ts`, `deals.spec.ts`, `pipeline.spec.ts`, `PipelinePage.test.tsx` |  |
+| RULE-10 | Asks first, and the confirmation says what else will happen ("This will also... | 1, 4 | `test_rules.py`, `ConfirmDialog.test.tsx`, `organizations.spec.ts`, `OrganizationsPage.test.tsx`, `DealDetailPage.test.tsx` |  |
 | RULE-11 | An organization: it, its active contacts and its open deals become inactive,... | 1 | `test_rules.py`, `test_dashboard.py`, `organizations.spec.ts` |  |
-| RULE-12 | A contact, deal or activity: only that record | 1 | `test_rules.py`, `contacts.spec.ts`, `activities.spec.ts` |  |
+| RULE-12 | A contact, deal or activity: only that record | 1 | `test_rules.py`, `contacts.spec.ts`, `activities.spec.ts`, `OrganizationDetailPage.test.tsx`, `ContactDetailPage.test.tsx`, `DealDetailPage.test.tsx` |  |
 | RULE-13 | Activities of an inactive contact or deal stay as they are but don't show... | 1, 2 | `test_api_*.py` |  |
-| RULE-14 | Reactivating: the record becomes active again with every field and link as it... | 1, 4 | `test_rules.py`, `organizations.spec.ts`, `contacts.spec.ts` |  |
+| RULE-14 | Reactivating: the record becomes active again with every field and link as it... | 1, 4 | `test_rules.py`, `organizations.spec.ts`, `contacts.spec.ts`, `OrganizationsPage.test.tsx`, `OrganizationDetailPage.test.tsx`, `ContactDetailPage.test.tsx`, `DealDetailPage.test.tsx` |  |
 | RULE-15 | Inactive records are left out of: default table views, pickers for new links,... | 2 | `test_api_*.py`, `test_dashboard.py`, `organizations.spec.ts`, `activities.spec.ts` |  |
 
 ## APP: App shell and navigation
 
 | ID | Requirement | Phase | Proved by | Notes |
 |---|---|---|---|---|
-| APP-01 | The app has a top bar with the product name, the five sections (Dashboard,... | 3 | `smoke.spec.ts`, `deals.spec.ts` |  |
-| APP-02 | The URL reflects the screen, so refresh and the back button work (`/`,... | 3 | `smoke.spec.ts` |  |
+| APP-01 | The app has a top bar with the product name, the five sections (Dashboard,... | 3 | `smoke.spec.ts`, `deals.spec.ts`, `App.test.tsx` |  |
+| APP-02 | The URL reflects the screen, so refresh and the back button work (`/`,... | 3 | `smoke.spec.ts`, `App.test.tsx`, `ContactsPage.test.tsx` |  |
 
 ## DASH: Dashboard
 
 | ID | Requirement | Phase | Proved by | Notes |
 |---|---|---|---|---|
-| DASH-01 | Heading: today's date, with a one-line summary beside it ("2 follow-ups... | 2, 6 | `test_dashboard.py` | summary counts only; the date heading is checked by eye |
-| DASH-02 | Four figure tiles in one strip | 6 | `dashboard.spec.ts` |  |
-| DASH-03 | Revenue won this month, with the change against all of last month and a... | 2, 6 | `test_dashboard.py`, `pipeline.spec.ts`, `dashboard.spec.ts` |  |
-| DASH-04 | Open pipeline value, with the number of open deals and how many are late | 2, 6 | `test_dashboard.py`, `dashboard.spec.ts` |  |
-| DASH-05 | Expected revenue | 2, 6 | `test_dashboard.py`, `dashboard.spec.ts` |  |
-| DASH-06 | Deals won this month, with last month's count and a sparkline of the last 6... | 2, 6 | `test_dashboard.py`, `dashboard.spec.ts` |  |
+| DASH-01 | Heading: today's date, with a one-line summary beside it ("2 follow-ups... | 2, 6 | `test_dashboard.py`, `DashboardPage.test.tsx` | summary counts only; the date heading is checked by eye |
+| DASH-02 | Four figure tiles in one strip | 6 | `dashboard.spec.ts`, `DashboardPage.test.tsx` |  |
+| DASH-03 | Revenue won this month, with the change against all of last month and a... | 2, 6 | `test_dashboard.py`, `pipeline.spec.ts`, `dashboard.spec.ts`, `DashboardPage.test.tsx` |  |
+| DASH-04 | Open pipeline value, with the number of open deals and how many are late | 2, 6 | `test_dashboard.py`, `dashboard.spec.ts`, `DashboardPage.test.tsx` |  |
+| DASH-05 | Expected revenue | 2, 6 | `test_dashboard.py`, `dashboard.spec.ts`, `DashboardPage.test.tsx` |  |
+| DASH-06 | Deals won this month, with last month's count and a sparkline of the last 6... | 2, 6 | `test_dashboard.py`, `dashboard.spec.ts`, `DashboardPage.test.tsx` |  |
 | DASH-07 | Open pipeline and expected revenue have no sparkline, because the app doesn't... | 6 | manual | by eye; the e2e checks the tiles exist but not which have sparklines |
-| DASH-08 | Line chart: revenue won per month, last 6 months including this one | 2, 6 | `test_dashboard.py`, `dashboard.spec.ts` |  |
-| DASH-09 | Bar chart: deals won per month, last 6 months | 2, 6 | `test_dashboard.py`, `dashboard.spec.ts` |  |
+| DASH-08 | Line chart: revenue won per month, last 6 months including this one | 2, 6 | `test_dashboard.py`, `dashboard.spec.ts`, `DashboardPage.test.tsx` |  |
+| DASH-09 | Bar chart: deals won per month, last 6 months | 2, 6 | `test_dashboard.py`, `dashboard.spec.ts`, `DashboardPage.test.tsx` |  |
 | DASH-10 | Sales funnel: one step per open stage, showing the value that has reached that... | 2, 6 | `test_dashboard.py`, `Funnel.test.tsx`, `dashboard.spec.ts` |  |
 | DASH-11 | Follow-ups: overdue first, then upcoming | 2, 6 | `test_dashboard.py`, `format.test.ts`, `FollowUps.test.tsx`, `activities.spec.ts`, `dashboard.spec.ts` |  |
-| DASH-12 | Recent activity: the latest 10 activities, including stage changes, each... | 2, 6 | `test_dashboard.py`, `dashboard.spec.ts` |  |
+| DASH-12 | Recent activity: the latest 10 activities, including stage changes, each... | 2, 6 | `test_dashboard.py`, `dashboard.spec.ts`, `DashboardPage.test.tsx` |  |
 
 ## ORG: Organizations screen
 
 | ID | Requirement | Phase | Proved by | Notes |
 |---|---|---|---|---|
-| ORG-01 | Table with name, industry, website, number of contacts, number of open deals,... | 2, 4 | `test_api_*.py`, `organizations.spec.ts` |  |
-| ORG-02 | Detail page: fields, contacts table, deals table, edit and deactivate | 4 | `test_api_*.py` |  |
+| ORG-01 | Table with name, industry, website, number of contacts, number of open deals,... | 2, 4 | `test_api_*.py`, `organizations.spec.ts`, `OrganizationsPage.test.tsx` |  |
+| ORG-02 | Detail page: fields, contacts table, deals table, edit and deactivate | 4 | `test_api_*.py`, `OrganizationDetailPage.test.tsx` |  |
 
 ## CON: Contacts screen
 
 | ID | Requirement | Phase | Proved by | Notes |
 |---|---|---|---|---|
-| CON-01 | Table with name, organization, job title, email, phone, status | 4 | `contacts.spec.ts` |  |
-| CON-02 | Status filter (All, Lead, Qualified, Customer) | 2, 4 | `test_api_*.py`, `contacts.spec.ts` |  |
-| CON-03 | Detail page: fields, organization link, their deals, timeline, "Log activity" | 4 | `test_api_*.py`, `contacts.spec.ts`, `activities.spec.ts` |  |
+| CON-01 | Table with name, organization, job title, email, phone, status | 4 | `contacts.spec.ts`, `ContactsPage.test.tsx` |  |
+| CON-02 | Status filter (All, Lead, Qualified, Customer) | 2, 4 | `test_api_*.py`, `contacts.spec.ts`, `ContactsPage.test.tsx` |  |
+| CON-03 | Detail page: fields, organization link, their deals, timeline, "Log activity" | 4 | `test_api_*.py`, `contacts.spec.ts`, `activities.spec.ts`, `ContactDetailPage.test.tsx` |  |
 
 ## DEAL: Deals screen
 
 | ID | Requirement | Phase | Proved by | Notes |
 |---|---|---|---|---|
-| DEAL-01 | Table with name, organization, main contact, stage, value, probability,... | 2, 4 | `test_api_*.py`, `deals.spec.ts` |  |
-| DEAL-02 | A late deal's close date shows in Raspberry with a "Late" badge | 2, 4 | `deals.spec.ts` |  |
-| DEAL-03 | Detail page: fields, links, timeline, "Log activity" | 4 | `test_api_*.py`, `deals.spec.ts`, `activities.spec.ts` |  |
+| DEAL-01 | Table with name, organization, main contact, stage, value, probability,... | 2, 4 | `test_api_*.py`, `deals.spec.ts`, `DealsPage.test.tsx` |  |
+| DEAL-02 | A late deal's close date shows in Raspberry with a "Late" badge | 2, 4 | `deals.spec.ts`, `DealDetailPage.test.tsx`, `DealsPage.test.tsx` |  |
+| DEAL-03 | Detail page: fields, links, timeline, "Log activity" | 4 | `test_api_*.py`, `deals.spec.ts`, `activities.spec.ts`, `DealDetailPage.test.tsx` |  |
 
 ## PIPE: Pipeline screen
 
 | ID | Requirement | Phase | Proved by | Notes |
 |---|---|---|---|---|
-| PIPE-01 | Six columns | 5 | `stages.test.ts`, `pipeline.spec.ts` |  |
-| PIPE-02 | The board header shows the open deals' total value and expected revenue | 5 | `pipeline.test.ts`, `pipeline.spec.ts` |  |
-| PIPE-03 | Each column header shows its count, total value and expected revenue (for Won... | 5 | `pipeline.test.ts`, `pipeline.spec.ts` |  |
-| PIPE-04 | Cards show name, organization, value and close date; a late card is tinted pink... | 5 | `pipeline.spec.ts` |  |
-| PIPE-05 | An "Add deal" row at the bottom of each column adds a deal at that stage | 5 | `pipeline.spec.ts` |  |
-| PIPE-06 | Totals update the moment a card drops; the save happens behind it, and the card... | 5 | `pipeline.spec.ts` |  |
+| PIPE-01 | Six columns | 5 | `stages.test.ts`, `pipeline.spec.ts`, `PipelinePage.test.tsx` |  |
+| PIPE-02 | The board header shows the open deals' total value and expected revenue | 5 | `pipeline.test.ts`, `pipeline.spec.ts`, `PipelinePage.test.tsx` |  |
+| PIPE-03 | Each column header shows its count, total value and expected revenue (for Won... | 5 | `pipeline.test.ts`, `pipeline.spec.ts`, `PipelinePage.test.tsx` |  |
+| PIPE-04 | Cards show name, organization, value and close date; a late card is tinted pink... | 5 | `pipeline.spec.ts`, `PipelinePage.test.tsx` |  |
+| PIPE-05 | An "Add deal" row at the bottom of each column adds a deal at that stage | 5 | `pipeline.spec.ts`, `PipelinePage.test.tsx` |  |
+| PIPE-06 | Totals update the moment a card drops; the save happens behind it, and the card... | 5 | `pipeline.spec.ts`, `PipelinePage.test.tsx` |  |
 
 ## SRCH: Global search
 
@@ -118,8 +118,8 @@ When a requirement or test changes, update the bracketed IDs in `docs/changes/mv
 | ID | Requirement | Phase | Proved by | Notes |
 |---|---|---|---|---|
 | TBL-01 | A search box that matches any text column | 3 | `DataTable.test.tsx`, `organizations.spec.ts` |  |
-| TBL-02 | Columns sort by clicking the heading; a second click reverses the sort | 3 | `DataTable.test.tsx`, `organizations.spec.ts` |  |
-| TBL-03 | "New" button, plus Edit and Deactivate on each row | 3 | `organizations.spec.ts`, `contacts.spec.ts` |  |
+| TBL-02 | Columns sort by clicking the heading; a second click reverses the sort | 3 | `DataTable.test.tsx`, `organizations.spec.ts`, `DealsPage.test.tsx` |  |
+| TBL-03 | "New" button, plus Edit and Deactivate on each row | 3 | `organizations.spec.ts`, `contacts.spec.ts`, `OrganizationsPage.test.tsx`, `ContactsPage.test.tsx`, `DealsPage.test.tsx` |  |
 | TBL-04 | "Show inactive" toggle | 3 | `DataTable.test.tsx`, `organizations.spec.ts` |  |
 | TBL-05 | Clicking a row opens its detail page | 3 | `DataTable.test.tsx`, `contacts.spec.ts` |  |
 
@@ -129,7 +129,7 @@ When a requirement or test changes, update the bracketed IDs in `docs/changes/mv
 |---|---|---|---|---|
 | TL-01 | Newest first | 3 | `test_api_*.py`, `Timeline.test.tsx`, `activities.spec.ts` |  |
 | TL-02 | Each entry shows its type icon, description, date and time, and follow-up date... | 3 | `Timeline.test.tsx` |  |
-| TL-03 | Note, call and email entries have Edit and Deactivate | 3 | `Timeline.test.tsx`, `activities.spec.ts` |  |
+| TL-03 | Note, call and email entries have Edit and Deactivate | 3 | `Timeline.test.tsx`, `activities.spec.ts`, `ContactDetailPage.test.tsx` |  |
 
 ## FORM: Forms
 
@@ -137,7 +137,7 @@ When a requirement or test changes, update the bracketed IDs in `docs/changes/mv
 |---|---|---|---|---|
 | FORM-01 | Add and edit open in a dialog, with required fields marked and errors shown... | 3 | `RecordDialog.test.tsx`, `organizations.spec.ts` |  |
 | FORM-02 | Esc closes the dialog | 3 | `RecordDialog.test.tsx` |  |
-| FORM-03 | Saving shows a short confirmation ("Deal saved") | 3 | `organizations.spec.ts`, `deals.spec.ts`, `activities.spec.ts` | the e2e specs wait on the \"Organization saved\", \"Deal saved\" and \"Follow-up done\" toasts |
+| FORM-03 | Saving shows a short confirmation ("Deal saved") | 3 | `organizations.spec.ts`, `deals.spec.ts`, `activities.spec.ts`, `OrganizationsPage.test.tsx`, `ContactDetailPage.test.tsx`, `DealsPage.test.tsx` | the e2e specs wait on the \"Organization saved\", \"Deal saved\" and \"Follow-up done\" toasts |
 
 ## SEED: Sample data
 
@@ -162,7 +162,7 @@ When a requirement or test changes, update the bracketed IDs in `docs/changes/mv
 |---|---|---|---|---|
 | NFR-01 | Runs with `npm run dev`; no internet needed after install | 0, 8 | `smoke.spec.ts` | the "no internet" part is checked by hand with the network off |
 | NFR-02 | Every screen loads, and every action responds, in under a second with the... | 2 | `test_speed.py`, `smoke.spec.ts` |  |
-| NFR-03 | Keyboard: every action can be done by keyboard, focus is always visible,... | 7 | `RecordDialog.test.tsx`, `pipeline.spec.ts`, `a11y.spec.ts` |  |
+| NFR-03 | Keyboard: every action can be done by keyboard, focus is always visible,... | 7 | `RecordDialog.test.tsx`, `pipeline.spec.ts`, `a11y.spec.ts`, `PipelinePage.test.tsx` |  |
 | NFR-04 | Text contrast is at least 4.5:1, or 3:1 for large text | 7 | `a11y.spec.ts` |  |
 | NFR-05 | No errors in the browser console | 7 | every e2e spec (console check in `fixtures.ts`) |  |
 
@@ -226,7 +226,7 @@ When a requirement or test changes, update the bracketed IDs in `docs/changes/mv
 
 | ID | Requirement | Phase | Proved by | Notes |
 |---|---|---|---|---|
-| STATE-01 | Loading: grey skeleton blocks shaped like the content, never a spinner on its... | 7 | `DealsPage.test.tsx` | tested on the Deals page; every screen uses the same skeleton components |
-| STATE-02 | Empty: a short line in Instrument Serif and a button to add the first record... | 7 | `DealsPage.test.tsx` | tested on the Deals page; every screen uses `EmptyState` |
-| STATE-03 | Error: a plain message in a Raspberry-tinted panel with a "Try again" button | 7 | `DealsPage.test.tsx` | tested on the Deals page; every screen uses `ErrorPanel` |
-| STATE-04 | Inactive rows: shown only with the toggle on | 3 | `DataTable.test.tsx`, `organizations.spec.ts` |  |
+| STATE-01 | Loading: grey skeleton blocks shaped like the content, never a spinner on its... | 7 | `DealsPage.test.tsx`, `DashboardPage.test.tsx`, `PipelinePage.test.tsx` | every screen uses the same skeleton components |
+| STATE-02 | Empty: a short line in Instrument Serif and a button to add the first record... | 7 | `DealsPage.test.tsx`, `OrganizationsPage.test.tsx`, `ContactsPage.test.tsx` | every screen uses `EmptyState` |
+| STATE-03 | Error: a plain message in a Raspberry-tinted panel with a "Try again" button | 7 | `DealsPage.test.tsx`, `OrganizationsPage.test.tsx`, `OrganizationDetailPage.test.tsx`, `ContactsPage.test.tsx`, `ContactDetailPage.test.tsx`, `DealDetailPage.test.tsx`, `DashboardPage.test.tsx`, `PipelinePage.test.tsx` | every screen uses `ErrorPanel` |
+| STATE-04 | Inactive rows: shown only with the toggle on | 3 | `DataTable.test.tsx`, `organizations.spec.ts`, `OrganizationsPage.test.tsx` |  |

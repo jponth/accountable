@@ -34,7 +34,10 @@ function parseError(status: number, body: unknown): ApiError {
   return new ApiError(status, `Request failed (${status})`);
 }
 
-export async function api<T>(path: string, options: { method?: string; body?: unknown } = {}): Promise<T> {
+export async function api<T>(
+  path: string,
+  options: { method?: string; body?: unknown } = {},
+): Promise<T> {
   let response: Response;
   try {
     response = await fetch(`/api${path}`, {
@@ -51,10 +54,13 @@ export async function api<T>(path: string, options: { method?: string; body?: un
   return body as T;
 }
 
-export function query(params: Record<string, string | number | boolean | null | undefined>): string {
+export function query(
+  params: Record<string, string | number | boolean | null | undefined>,
+): string {
   const search = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
-    if (value !== undefined && value !== null && value !== "" && value !== false) search.set(key, String(value));
+    if (value !== undefined && value !== null && value !== "" && value !== false)
+      search.set(key, String(value));
   }
   const text = search.toString();
   return text ? `?${text}` : "";

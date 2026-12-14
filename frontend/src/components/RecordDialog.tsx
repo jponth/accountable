@@ -33,7 +33,9 @@ export function RecordDialog(props: Props) {
           onCloseAutoFocus={returnFocus}
           onOpenAutoFocus={(event) => {
             // Start in the first field, not on the Close button.
-            const first = (event.currentTarget as HTMLElement | null)?.querySelector<HTMLElement>("form input, form select, form textarea");
+            const first = (event.currentTarget as HTMLElement | null)?.querySelector<HTMLElement>(
+              "form input, form select, form textarea",
+            );
             if (first) {
               event.preventDefault();
               first.focus();
@@ -49,29 +51,46 @@ export function RecordDialog(props: Props) {
   );
 }
 
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 function validate(fields: FieldDef[], values: Values): Record<string, string> {
   const errors: Record<string, string> = {};
   for (const field of fields) {
-    const value = values[field.name];
-    const text = typeof value === "string" ? value.trim() : value;
-    if (field.required && (text === "" || text === undefined)) {
-      errors[field.name] = `${field.label} is required`;
-      continue;
-    }
-    if (field.type === "number" && text !== "" && text !== undefined) {
-      const n = Number(text);
-      if (!Number.isInteger(n)) errors[field.name] = "Enter a whole number";
-      else if (field.min !== undefined && n < field.min) errors[field.name] = `Must be ${field.min} or more`;
-      else if (field.max !== undefined && n > field.max) errors[field.name] = `Must be ${field.max} or less`;
-    }
-    if (field.type === "email" && typeof text === "string" && text && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text)) {
-      errors[field.name] = "Enter a valid email address";
-    }
+    const error = fieldError(field, values[field.name]);
+    if (error) errors[field.name] = error;
   }
   return errors;
 }
 
-function RecordForm({ onOpenChange, title, fields, initialValues, onValuesChange, onSubmit, submitLabel = "Save", successMessage }: Props) {
+function fieldError(field: FieldDef, value: FieldValue | undefined): string | undefined {
+  const text = typeof value === "string" ? value.trim() : value;
+  if (text === "" || text === undefined) {
+    return field.required ? `${field.label} is required` : undefined;
+  }
+  if (field.type === "number") return numberError(field, Number(text));
+  if (field.type === "email" && typeof text === "string" && !EMAIL_PATTERN.test(text)) {
+    return "Enter a valid email address";
+  }
+  return undefined;
+}
+
+function numberError(field: FieldDef, n: number): string | undefined {
+  if (!Number.isInteger(n)) return "Enter a whole number";
+  if (field.min !== undefined && n < field.min) return `Must be ${field.min} or more`;
+  if (field.max !== undefined && n > field.max) return `Must be ${field.max} or less`;
+  return undefined;
+}
+
+function RecordForm({
+  onOpenChange,
+  title,
+  fields,
+  initialValues,
+  onValuesChange,
+  onSubmit,
+  submitLabel = "Save",
+  successMessage,
+}: Props) {
   const formId = useId();
   const [values, setValues] = useState<Values>(initialValues);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -105,7 +124,9 @@ function RecordForm({ onOpenChange, title, fields, initialValues, onValuesChange
     } catch (error) {
       if (error instanceof ApiError && Object.keys(error.fieldErrors).length) {
         const known = fieldList.map((f) => f.name);
-        const mine = Object.fromEntries(Object.entries(error.fieldErrors).filter(([k]) => known.includes(k)));
+        const mine = Object.fromEntries(
+          Object.entries(error.fieldErrors).filter(([k]) => known.includes(k)),
+        );
         setErrors(mine);
         const other = Object.entries(error.fieldErrors).filter(([k]) => !known.includes(k));
         setFormError(other.length ? other.map(([, v]) => v).join(". ") : null);
@@ -132,7 +153,10 @@ function RecordForm({ onOpenChange, title, fields, initialValues, onValuesChange
           </p>
         )}
         {fieldList.map((field) => (
-          <div key={field.name} className={field.full || field.type === "textarea" ? styles.full : undefined}>
+          <div
+            key={field.name}
+            className={field.full || field.type === "textarea" ? styles.full : undefined}
+          >
             <Field
               field={field}
               id={`${formId}-${field.name}`}
@@ -164,4 +188,5 @@ export const int = (v: FieldValue | undefined): number | null => {
   const s = text(v);
   return s === null ? null : Number(s);
 };
-export const str = (v: string | number | null | undefined): string => (v === null || v === undefined ? "" : String(v));
+export const str = (v: string | number | null | undefined): string =>
+  v === null || v === undefined ? "" : String(v);

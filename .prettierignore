@@ -1,0 +1,17 @@
+# Prettier covers the app's own code; course material and generated files stay as they are
+community_contributions/
+course/
+docs/
+assets/
+data/
+node_modules/
+.venv/
+test-results/
+playwright-report/
+frontend/dist/
+frontend/coverage/
+frontend/openapi.json
+frontend/src/api/schema.d.ts
+package-lock.json
+.claude/
+.playwright-mcp/

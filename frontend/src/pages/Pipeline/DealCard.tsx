@@ -21,7 +21,11 @@ export function CardBody({ deal }: { deal: Deal }) {
       <span className={styles.value}>{money(deal.value)}</span>
       <span className={styles.org}>{deal.organization_name}</span>
       <span className={`${styles.date} ${deal.is_late ? styles.lateDate : ""}`}>
-        {deal.close_date ? (deal.is_late ? `Late, ${shortDate(deal.close_date)}` : shortDate(deal.close_date)) : ""}
+        {deal.close_date
+          ? deal.is_late
+            ? `Late, ${shortDate(deal.close_date)}`
+            : shortDate(deal.close_date)
+          : ""}
       </span>
     </>
   );
@@ -38,7 +42,15 @@ export function DealCardOverlay({ deal }: { deal: Deal }) {
 
 export function DealCard({ deal, onMoveTo, onEdit }: CardProps) {
   const navigate = useNavigate();
-  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    setActivatorNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({
     id: deal.id,
     data: { stage: deal.stage },
   });
@@ -50,7 +62,9 @@ export function DealCard({ deal, onMoveTo, onEdit }: CardProps) {
       data-deal-name={deal.name}
       className={`${styles.card} ${deal.is_late ? styles.late : ""} ${isDragging ? styles.placeholder : ""}`}
       style={{ transform: CSS.Translate.toString(transform), transition }}
-      onPointerDown={listeners?.onPointerDown as React.PointerEventHandler<HTMLDivElement> | undefined}
+      onPointerDown={
+        listeners?.onPointerDown as React.PointerEventHandler<HTMLDivElement> | undefined
+      }
     >
       <Link
         to={`/deals/${deal.id}`}
@@ -64,7 +78,11 @@ export function DealCard({ deal, onMoveTo, onEdit }: CardProps) {
       <span className={styles.value}>{money(deal.value)}</span>
       <span className={styles.org}>{deal.organization_name}</span>
       <span className={`${styles.date} ${deal.is_late ? styles.lateDate : ""}`}>
-        {deal.close_date ? (deal.is_late ? `Late, ${shortDate(deal.close_date)}` : shortDate(deal.close_date)) : ""}
+        {deal.close_date
+          ? deal.is_late
+            ? `Late, ${shortDate(deal.close_date)}`
+            : shortDate(deal.close_date)
+          : ""}
       </span>
       <div className={styles.tools} onPointerDown={(e) => e.stopPropagation()}>
         <button
@@ -74,7 +92,9 @@ export function DealCard({ deal, onMoveTo, onEdit }: CardProps) {
           {...attributes}
           aria-roledescription="draggable deal"
           aria-label={`Move ${deal.name}. Press space to pick up, arrow keys to move, space to drop.`}
-          onKeyDown={listeners?.onKeyDown as React.KeyboardEventHandler<HTMLButtonElement> | undefined}
+          onKeyDown={
+            listeners?.onKeyDown as React.KeyboardEventHandler<HTMLButtonElement> | undefined
+          }
         >
           <GripVertical size={14} aria-hidden="true" />
         </button>
@@ -97,7 +117,11 @@ export function DealCard({ deal, onMoveTo, onEdit }: CardProps) {
               <Menu.Separator className={styles.menuSep} />
               <Menu.Label className={styles.menuLabel}>Move to stage</Menu.Label>
               {STAGES.filter((s) => s.key !== deal.stage).map((s) => (
-                <Menu.Item key={s.key} className={styles.menuItem} onSelect={() => onMoveTo?.(deal, s.key)}>
+                <Menu.Item
+                  key={s.key}
+                  className={styles.menuItem}
+                  onSelect={() => onMoveTo?.(deal, s.key)}
+                >
                   <ArrowRight size={14} aria-hidden="true" />
                   {s.label}
                 </Menu.Item>

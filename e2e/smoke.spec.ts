@@ -5,11 +5,17 @@ test("/ opens the dashboard with sample data", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(/day, /);
   await expect(page.getByTestId("tile-pipeline")).not.toHaveText("$0");
-  await expect(page.getByRole("list", { name: "Follow-ups" }).getByRole("listitem").first()).toBeVisible();
-  await expect(page.getByRole("list", { name: "Recent activity" }).getByRole("listitem")).toHaveCount(10);
+  await expect(
+    page.getByRole("list", { name: "Follow-ups" }).getByRole("listitem").first(),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("list", { name: "Recent activity" }).getByRole("listitem"),
+  ).toHaveCount(10);
 });
 
-test("every section and a detail page of each kind loads with data in under a second", async ({ page }) => {
+test("every section and a detail page of each kind loads with data in under a second", async ({
+  page,
+}) => {
   // APP-01, NFR-02
   await page.goto("/");
   await expect(page.getByTestId("summary")).toBeVisible();
@@ -35,7 +41,12 @@ test("every section and a detail page of each kind loads with data in under a se
       () => expect(page.getByRole("table", { name: table }).getByRole("row").nth(1)).toBeVisible(),
     );
     expect(ms, `${section} list`).toBeLessThan(1000);
-    const first = page.getByRole("table", { name: table }).getByRole("row").nth(1).getByRole("link").first();
+    const first = page
+      .getByRole("table", { name: table })
+      .getByRole("row")
+      .nth(1)
+      .getByRole("link")
+      .first();
     const detail = await timed(
       () => first.click(),
       () => expect(page.getByRole("heading", { level: 1 })).toBeVisible(),
@@ -59,7 +70,13 @@ test("refresh and the back button keep the current screen", async ({ page }) => 
   await page.goto("/");
   await nav(page, "Contacts").click();
   await expect(page).toHaveURL(/\/contacts$/);
-  await page.getByRole("table", { name: "contacts" }).getByRole("row").nth(1).getByRole("link").first().click();
+  await page
+    .getByRole("table", { name: "contacts" })
+    .getByRole("row")
+    .nth(1)
+    .getByRole("link")
+    .first()
+    .click();
   await expect(page).toHaveURL(/\/contacts\/\d+$/);
   await expect(page.getByRole("heading", { level: 1 })).not.toHaveText("Contacts");
   const name = await page.getByRole("heading", { level: 1 }).textContent();

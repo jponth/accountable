@@ -36,9 +36,22 @@ export function ActivityDialog({ open, onOpenChange, activity, contactId, dealId
       ],
     },
     { name: "occurred_at", label: "When", type: "datetime", required: true },
-    { name: "description", label: "Description", type: "textarea", required: true, placeholder: "What happened, or what needs doing" },
-    { name: "follow_up_date", label: "Follow-up date", type: "date", hint: "Shows on the dashboard until it's done" },
-    ...(editing ? [{ name: "follow_up_done", label: "Follow-up done", type: "checkbox" as const }] : []),
+    {
+      name: "description",
+      label: "Description",
+      type: "textarea",
+      required: true,
+      placeholder: "What happened, or what needs doing",
+    },
+    {
+      name: "follow_up_date",
+      label: "Follow-up date",
+      type: "date",
+      hint: "Shows on the dashboard until it's done",
+    },
+    ...(editing
+      ? [{ name: "follow_up_done", label: "Follow-up done", type: "checkbox" as const }]
+      : []),
   ];
 
   const initialValues: Values = activity
@@ -62,7 +75,12 @@ export function ActivityDialog({ open, onOpenChange, activity, contactId, dealId
       const body: ActivityUpdate = { ...common, follow_up_done: values.follow_up_done === true };
       return save.mutateAsync({ id: activity.id, body });
     }
-    const body: ActivityCreate = { ...common, contact_id: contactId ?? null, deal_id: dealId ?? null, follow_up_done: false };
+    const body: ActivityCreate = {
+      ...common,
+      contact_id: contactId ?? null,
+      deal_id: dealId ?? null,
+      follow_up_done: false,
+    };
     return save.mutateAsync({ body });
   }
 

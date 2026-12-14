@@ -23,7 +23,13 @@ import type { Deal, Stage } from "../../api/types";
 import { ErrorPanel } from "../../components/ErrorPanel";
 import { Skeleton } from "../../components/Skeleton";
 import { localToday, money } from "../../lib/format";
-import { type Move, boardTotals, columnTotals, groupByStage, neighborsAt } from "../../lib/pipeline";
+import {
+  type Move,
+  boardTotals,
+  columnTotals,
+  groupByStage,
+  neighborsAt,
+} from "../../lib/pipeline";
 import { STAGES, stageInfo } from "../../lib/stages";
 import { DealForm } from "../Deals/DealForm";
 import { DealCardOverlay } from "./DealCard";
@@ -47,13 +53,17 @@ const collision: CollisionDetection = (args) => {
  * so it would treat cards in the same column as "to the right".
  */
 const coordinateGetter: KeyboardCoordinateGetter = (event, args) => {
-  if (event.code !== "ArrowRight" && event.code !== "ArrowLeft") return sortableKeyboardCoordinates(event, args);
+  if (event.code !== "ArrowRight" && event.code !== "ArrowLeft")
+    return sortableKeyboardCoordinates(event, args);
   event.preventDefault();
   const { active, collisionRect, droppableRects, droppableContainers } = args.context;
   if (!active || !collisionRect) return undefined;
   const direction = event.code === "ArrowRight" ? 1 : -1;
   const centerX = collisionRect.left + collisionRect.width / 2;
-  let best: { distance: number; rect: { left: number; top: number; width: number; bottom: number } } | null = null;
+  let best: {
+    distance: number;
+    rect: { left: number; top: number; width: number; bottom: number };
+  } | null = null;
   for (const entry of droppableContainers.getEnabled()) {
     if (!stageOfColumn(entry.id)) continue;
     const rect = droppableRects.get(entry.id);
@@ -94,7 +104,7 @@ export function PipelinePage() {
   const items = dragItems ?? serverItems;
 
   const findStage = (id: string | number, from: Items = items): Stage | null =>
-    stageOfColumn(id) ?? (STAGES.find((s) => from[s.key].includes(Number(id)))?.key ?? null);
+    stageOfColumn(id) ?? STAGES.find((s) => from[s.key].includes(Number(id)))?.key ?? null;
 
   function submitMove(next: Move) {
     move.mutate(next, {
@@ -139,9 +149,13 @@ export function PipelinePage() {
     let column = dragItems[stage];
     const overIndex = column.indexOf(Number(over.id));
     const activeIndex = column.indexOf(Number(active.id));
-    if (overIndex >= 0 && overIndex !== activeIndex) column = arrayMove(column, activeIndex, overIndex);
+    if (overIndex >= 0 && overIndex !== activeIndex)
+      column = arrayMove(column, activeIndex, overIndex);
     const finalIndex = column.indexOf(Number(active.id));
-    const others = column.filter((id) => id !== deal.id).map((id) => byId.get(id)!).filter(Boolean);
+    const others = column
+      .filter((id) => id !== deal.id)
+      .map((id) => byId.get(id)!)
+      .filter(Boolean);
     const { beforeId, afterId } = neighborsAt(others, finalIndex);
 
     const original = board[deal.stage].map((d) => d.id);
@@ -158,19 +172,29 @@ export function PipelinePage() {
     submitMove({ dealId: deal.id, stage, beforeId: null, afterId: board[stage][0]?.id ?? null });
   }
 
-  const nameOf = (id: string | number | undefined) => (id === undefined ? "" : (byId.get(Number(id))?.name ?? stageInfo(stageOfColumn(id) ?? "new").label));
+  const nameOf = (id: string | number | undefined) =>
+    id === undefined
+      ? ""
+      : (byId.get(Number(id))?.name ?? stageInfo(stageOfColumn(id) ?? "new").label);
   const placeOf = (id: string | number) => {
     const stage = findStage(id);
     return stage ? stageInfo(stage).label : "";
   };
   const announcements: Announcements = {
     onDragStart: ({ active }) => `Picked up ${nameOf(active.id)}.`,
-    onDragOver: ({ active, over }) => (over ? `${nameOf(active.id)} is over ${placeOf(over.id)}.` : `${nameOf(active.id)} is no longer over a column.`),
-    onDragEnd: ({ active, over }) => (over ? `${nameOf(active.id)} dropped in ${placeOf(over.id)}.` : `${nameOf(active.id)} dropped.`),
+    onDragOver: ({ active, over }) =>
+      over
+        ? `${nameOf(active.id)} is over ${placeOf(over.id)}.`
+        : `${nameOf(active.id)} is no longer over a column.`,
+    onDragEnd: ({ active, over }) =>
+      over
+        ? `${nameOf(active.id)} dropped in ${placeOf(over.id)}.`
+        : `${nameOf(active.id)} dropped.`,
     onDragCancel: ({ active }) => `Moving ${nameOf(active.id)} was cancelled.`,
   };
 
-  if (deals.isError) return <ErrorPanel message="Couldn't load the pipeline." onRetry={() => deals.refetch()} />;
+  if (deals.isError)
+    return <ErrorPanel message="Couldn't load the pipeline." onRetry={() => deals.refetch()} />;
 
   const totals = boardTotals(list);
   const columns = STAGES.map((s) => {
@@ -188,11 +212,19 @@ export function PipelinePage() {
         <div className={styles.totals}>
           <div className={styles.total}>
             <span className="small muted">Open pipeline</span>
-            {deals.isPending ? <Skeleton width={120} height={22} /> : <b data-testid="board-value">{money(totals.value)}</b>}
+            {deals.isPending ? (
+              <Skeleton width={120} height={22} />
+            ) : (
+              <b data-testid="board-value">{money(totals.value)}</b>
+            )}
           </div>
           <div className={styles.total}>
             <span className="small muted">Expected revenue</span>
-            {deals.isPending ? <Skeleton width={120} height={22} /> : <b data-testid="board-expected">{money(totals.expected)}</b>}
+            {deals.isPending ? (
+              <Skeleton width={120} height={22} />
+            ) : (
+              <b data-testid="board-expected">{money(totals.expected)}</b>
+            )}
           </div>
         </div>
       </div>
@@ -224,7 +256,8 @@ export function PipelinePage() {
             accessibility={{
               announcements,
               screenReaderInstructions: {
-                draggable: "To pick up a deal, press space. Use the arrow keys to move it, space to drop it, or escape to cancel.",
+                draggable:
+                  "To pick up a deal, press space. Use the arrow keys to move it, space to drop it, or escape to cancel.",
               },
             }}
           >
@@ -242,13 +275,22 @@ export function PipelinePage() {
                 />
               ))}
             </div>
-            <DragOverlay dropAnimation={null}>{active ? <DealCardOverlay deal={active} /> : null}</DragOverlay>
+            <DragOverlay dropAnimation={null}>
+              {active ? <DealCardOverlay deal={active} /> : null}
+            </DragOverlay>
           </DndContext>
         </div>
       )}
-      <DealForm open={addStage !== null} onOpenChange={(o) => !o && setAddStage(null)} fixedStage={addStage ?? undefined} />
-      <DealForm open={editing !== null} onOpenChange={(o) => !o && setEditing(null)} deal={editing ?? undefined} />
+      <DealForm
+        open={addStage !== null}
+        onOpenChange={(o) => !o && setAddStage(null)}
+        fixedStage={addStage ?? undefined}
+      />
+      <DealForm
+        open={editing !== null}
+        onOpenChange={(o) => !o && setEditing(null)}
+        deal={editing ?? undefined}
+      />
     </>
   );
 }
-

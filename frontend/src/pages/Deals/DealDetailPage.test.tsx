@@ -1,0 +1,121 @@
+import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { Route, Routes } from "react-router-dom";
+import { Toaster } from "sonner";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { DealDetail } from "../../api/types";
+import { activity, dealDetail } from "../../test/fixtures";
+import { mockFetch, renderWithClient } from "../../test/render";
+import { DealDetailPage } from "./DealDetailPage";
+
+function renderPage(deal: DealDetail | undefined) {
+  const fetchMock = mockFetch({
+    ...(deal && { "/api/deals/100": deal }),
+    "/api/organizations": [],
+    "/api/contacts": [],
+    "/api/activities": activity({ id: 2000 }),
+    "/api/deals/100/deactivate": deal,
+  });
+  renderWithClient(
+    <>
+      <Routes>
+        <Route path="/deals/:id" element={<DealDetailPage />} />
+      </Routes>
+      <Toaster />
+    </>,
+    { path: "/deals/100" },
+  );
+  return { user: userEvent.setup(), fetchMock };
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe("DealDetailPage", () => {
+  it("shows the deal's figures, links and timeline (DEAL-03)", async () => {
+    renderPage(dealDetail());
+    expect(await screen.findByRole("heading", { name: "Acme platform" })).toBeInTheDocument();
+    const details = screen
+      .getByRole("heading", { name: "Details" })
+      .closest("section") as HTMLElement;
+    expect(within(details).getByRole("link", { name: "Acme" })).toHaveAttribute(
+      "href",
+      "/organizations/1",
+    );
+    expect(within(details).getByRole("link", { name: "Ada Lovelace" })).toHaveAttribute(
+      "href",
+      "/contacts/10",
+    );
+    expect(screen.getByText("Qualified")).toBeInTheDocument();
+    expect(screen.getAllByText("$12,500").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("50%").length).toBeGreaterThan(0);
+    expect(screen.getByText("$6,250")).toBeInTheDocument();
+    const timeline = screen.getByRole("list", { name: "Timeline" });
+    expect(within(timeline).getByText("Talked through pricing")).toBeInTheDocument();
+  });
+
+  it("marks a late close date with a Late badge (DEAL-02)", async () => {
+    renderPage(dealDetail({ is_late: true }));
+    await screen.findByRole("heading", { name: "Acme platform" });
+    expect(screen.getAllByText("Late").length).toBeGreaterThan(0);
+  });
+
+  it("shows inactive links and missing values plainly", async () => {
+    renderPage(
+      dealDetail({
+        organization_is_active: false,
+        contact_id: null,
+        contact_name: null,
+        contact_status: null,
+        close_date: null,
+      }),
+    );
+    await screen.findByRole("heading", { name: "Acme platform" });
+    expect(screen.getByText("Inactive")).toBeInTheDocument();
+    expect(screen.getByText("None")).toBeInTheDocument();
+    expect(screen.getAllByText("Not set")).toHaveLength(2);
+  });
+
+  it("logs an activity on this deal (DEAL-03)", async () => {
+    const { user, fetchMock } = renderPage(dealDetail());
+    await user.click(await screen.findByRole("button", { name: "Log activity" }));
+    const dialog = await screen.findByRole("dialog", { name: "Log activity" });
+    await user.type(within(dialog).getByLabelText(/Description/), "Sent the contract");
+    await user.click(within(dialog).getByRole("button", { name: "Log activity" }));
+    expect(await screen.findByText("Activity logged")).toBeInTheDocument();
+    const [, init] = fetchMock.mock.calls.find(([, i]) => i?.method === "POST")!;
+    expect(JSON.parse(String(init?.body))).toMatchObject({
+      type: "note",
+      deal_id: 100,
+      contact_id: null,
+    });
+  });
+
+  it("deactivates the deal after asking (RULE-10, RULE-12)", async () => {
+    const { user } = renderPage(dealDetail());
+    await user.click(await screen.findByRole("button", { name: "Deactivate" }));
+    const dialog = await screen.findByRole("alertdialog", { name: "Deactivate this deal?" });
+    await user.click(within(dialog).getByRole("button", { name: "Deactivate" }));
+    expect(await screen.findByText("Acme platform is now inactive")).toBeInTheDocument();
+  });
+
+  it("opens the edit dialog with the deal's values", async () => {
+    const { user } = renderPage(dealDetail());
+    await user.click(await screen.findByRole("button", { name: "Edit" }));
+    const dialog = await screen.findByRole("dialog", { name: "Edit deal" });
+    expect(within(dialog).getByLabelText(/Deal name/)).toHaveValue("Acme platform");
+  });
+
+  it("offers only Reactivate when the deal is inactive (RULE-14)", async () => {
+    renderPage(dealDetail({ is_active: false }));
+    await screen.findByRole("heading", { name: "Acme platform" });
+    expect(screen.getByRole("button", { name: "Reactivate" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Log activity" })).not.toBeInTheDocument();
+  });
+
+  it("shows an error panel when it can't load (STATE-03)", async () => {
+    renderPage(undefined);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't load this deal.");
+  });
+});

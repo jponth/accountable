@@ -58,6 +58,15 @@
   border-radius: 4px;
 }
 
+/* A figure with a tooltip is a button so it can take focus; it still looks like plain text */
+.figureButton {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  cursor: default;
+}
+
 .tileNote {
   font-size: 12px;
   font-weight: 500;

@@ -18,7 +18,11 @@ export function DealsPage() {
   const setActive = useSetDealActive();
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<Deal | null>(null);
-  const deactivation = useDeactivation<Deal>({ kind: "deal", describe: () => null, setActive: setActive.mutateAsync });
+  const deactivation = useDeactivation<Deal>({
+    kind: "deal",
+    describe: () => null,
+    setActive: setActive.mutateAsync,
+  });
 
   const newButton = (
     <button type="button" className="btn btn-primary" onClick={() => setCreating(true)}>
@@ -50,8 +54,16 @@ export function DealsPage() {
           />
         )}
       </section>
-      <DealForm open={creating} onOpenChange={setCreating} onSaved={(d) => navigate(`/deals/${d.id}`)} />
-      <DealForm open={editing !== null} onOpenChange={(o) => !o && setEditing(null)} deal={editing ?? undefined} />
+      <DealForm
+        open={creating}
+        onOpenChange={setCreating}
+        onSaved={(d) => navigate(`/deals/${d.id}`)}
+      />
+      <DealForm
+        open={editing !== null}
+        onOpenChange={(o) => !o && setEditing(null)}
+        deal={editing ?? undefined}
+      />
       {deactivation.dialog}
     </>
   );

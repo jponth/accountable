@@ -13,12 +13,18 @@ export type Move = {
   afterId: number | null;
 };
 
-export type ColumnTotals = { count: number; value: number; expected: number; closedThisMonth: number };
+export type ColumnTotals = {
+  count: number;
+  value: number;
+  expected: number;
+  closedThisMonth: number;
+};
 
 export function groupByStage(deals: Deal[]): Board {
   const board = Object.fromEntries(STAGES.map((s) => [s.key, [] as Deal[]])) as Board;
   for (const deal of deals) board[deal.stage].push(deal);
-  for (const stage of STAGES) board[stage.key].sort((a, b) => a.position - b.position || a.id - b.id);
+  for (const stage of STAGES)
+    board[stage.key].sort((a, b) => a.position - b.position || a.id - b.id);
   return board;
 }
 
@@ -42,7 +48,10 @@ export function boardTotals(deals: Deal[]): { value: number; expected: number } 
 }
 
 /** The neighbors of a card dropped at `index` in `column` (the column without that card). */
-export function neighborsAt(column: Deal[], index: number): { beforeId: number | null; afterId: number | null } {
+export function neighborsAt(
+  column: Deal[],
+  index: number,
+): { beforeId: number | null; afterId: number | null } {
   return {
     beforeId: column[index - 1]?.id ?? null,
     afterId: column[index]?.id ?? null,
@@ -58,7 +67,8 @@ function positionBetween(before: number | null, after: number | null): number {
 
 /** The deals list after a move, as the server will make it. Doesn't change its input. */
 export function applyMove(deals: Deal[], move: Move, today: string): Deal[] {
-  const positionOf = (id: number | null) => (id === null ? null : (deals.find((d) => d.id === id)?.position ?? null));
+  const positionOf = (id: number | null) =>
+    id === null ? null : (deals.find((d) => d.id === id)?.position ?? null);
   const position = positionBetween(positionOf(move.beforeId), positionOf(move.afterId));
   return deals.map((deal) => {
     if (deal.id !== move.dealId) return deal;

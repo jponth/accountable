@@ -61,7 +61,10 @@ export function DataTable<T extends Row>({
   const [showInactive, setShowInactive] = useState(false);
   const [sorting, setSorting] = useState<SortingState>(initialSort);
 
-  const rows = useMemo(() => (showInactive ? data : data.filter((r) => r.is_active)), [data, showInactive]);
+  const rows = useMemo(
+    () => (showInactive ? data : data.filter((r) => r.is_active)),
+    [data, showInactive],
+  );
   const hasActions = Boolean(onEdit || onDeactivate || onReactivate);
 
   const table = useReactTable({
@@ -100,7 +103,12 @@ export function DataTable<T extends Row>({
           {filters}
           <span className={styles.spacer} />
           <label className={styles.switchLabel} htmlFor={switchId}>
-            <Switch.Root id={switchId} className={styles.switch} checked={showInactive} onCheckedChange={setShowInactive}>
+            <Switch.Root
+              id={switchId}
+              className={styles.switch}
+              checked={showInactive}
+              onCheckedChange={setShowInactive}
+            >
               <Switch.Thumb className={styles.thumb} />
             </Switch.Root>
             Show inactive
@@ -119,10 +127,20 @@ export function DataTable<T extends Row>({
                     <th
                       key={header.id}
                       className={meta?.align === "right" ? styles.right : undefined}
-                      aria-sort={sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : undefined}
+                      aria-sort={
+                        sorted === "asc"
+                          ? "ascending"
+                          : sorted === "desc"
+                            ? "descending"
+                            : undefined
+                      }
                     >
                       {header.column.getCanSort() ? (
-                        <button type="button" className={styles.sortButton} onClick={header.column.getToggleSortingHandler()}>
+                        <button
+                          type="button"
+                          className={styles.sortButton}
+                          onClick={header.column.getToggleSortingHandler()}
+                        >
                           {flexRender(header.column.columnDef.header, header.getContext())}
                           {sorted === "asc" && <ArrowUp size={12} aria-hidden="true" />}
                           {sorted === "desc" && <ArrowDown size={12} aria-hidden="true" />}
@@ -154,7 +172,10 @@ export function DataTable<T extends Row>({
                     const meta = (cell.column.columnDef as Column<T>).meta;
                     const content = flexRender(cell.column.columnDef.cell, cell.getContext());
                     return (
-                      <td key={cell.id} className={meta?.align === "right" ? `${styles.right} num` : undefined}>
+                      <td
+                        key={cell.id}
+                        className={meta?.align === "right" ? `${styles.right} num` : undefined}
+                      >
                         {index === 0 ? (
                           <span className={styles.nameWrap}>
                             <a
@@ -181,7 +202,13 @@ export function DataTable<T extends Row>({
                       {record.is_active ? (
                         <>
                           {onEdit && (
-                            <button type="button" className="icon-btn" aria-label={`Edit ${record.name}`} title="Edit" onClick={() => onEdit(record)}>
+                            <button
+                              type="button"
+                              className="icon-btn"
+                              aria-label={`Edit ${record.name}`}
+                              title="Edit"
+                              onClick={() => onEdit(record)}
+                            >
                               <Pencil size={15} aria-hidden="true" />
                             </button>
                           )}
@@ -199,7 +226,12 @@ export function DataTable<T extends Row>({
                         </>
                       ) : (
                         onReactivate && (
-                          <button type="button" className="btn btn-quiet" onClick={() => onReactivate(record)} aria-label={`Reactivate ${record.name}`}>
+                          <button
+                            type="button"
+                            className="btn btn-quiet"
+                            onClick={() => onReactivate(record)}
+                            aria-label={`Reactivate ${record.name}`}
+                          >
                             <RotateCcw size={14} aria-hidden="true" />
                             Reactivate
                           </button>
@@ -212,7 +244,9 @@ export function DataTable<T extends Row>({
             })}
           </tbody>
         </table>
-        {visible.length === 0 && <p className={styles.noRows}>{search ? "No matches" : emptyLine}</p>}
+        {visible.length === 0 && (
+          <p className={styles.noRows}>{search ? "No matches" : emptyLine}</p>
+        )}
       </div>
     </div>
   );

@@ -14,9 +14,13 @@ export function RecentActivity({ activities, today }: { activities: Activity[]; 
           <div>
             <div className={styles.what}>{a.description}</div>
             <div className={styles.who}>
-              {a.deal_id && a.deal_name ? <Link to={`/deals/${a.deal_id}`}>{a.deal_name}</Link> : null}
+              {a.deal_id && a.deal_name ? (
+                <Link to={`/deals/${a.deal_id}`}>{a.deal_name}</Link>
+              ) : null}
               {a.deal_id && a.contact_id ? ", " : null}
-              {a.contact_id && a.contact_name ? <Link to={`/contacts/${a.contact_id}`}>{a.contact_name}</Link> : null}
+              {a.contact_id && a.contact_name ? (
+                <Link to={`/contacts/${a.contact_id}`}>{a.contact_name}</Link>
+              ) : null}
             </div>
           </div>
           <span className={styles.due}>{activityWhen(a.occurred_at, today)}</span>

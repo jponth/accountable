@@ -1,0 +1,11 @@
+# Default gitleaks rules, plus the git-ignored local secrets file and installed packages
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Git-ignored local files that are never committed"
+paths = [
+  '''^\.env$''',
+  '''(^|/)node_modules/''',
+  '''^\.venv/''',
+]

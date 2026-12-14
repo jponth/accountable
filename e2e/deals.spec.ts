@@ -1,6 +1,9 @@
 import { expect, makeOrg, moneyText, row, test, unique } from "./fixtures";
 
-test("add a deal from the top bar; it shows in the table and at the top of its column", async ({ page, api }) => {
+test("add a deal from the top bar; it shows in the table and at the top of its column", async ({
+  page,
+  api,
+}) => {
   // APP-01, DEAL-01, RULE-09
   const org = await makeOrg(api);
   const name = unique("Topbar Deal");
@@ -31,17 +34,30 @@ test("add a deal from the top bar; it shows in the table and at the top of its c
 test("a late deal shows the Late badge in the table", async ({ page, api }) => {
   // DEAL-02, RULE-06
   const org = await makeOrg(api);
-  const deal = await api.post("/deals", { name: unique("Late Deal"), organization_id: org.id, value: 900, close_date: "2020-01-15" });
+  const deal = await api.post("/deals", {
+    name: unique("Late Deal"),
+    organization_id: org.id,
+    value: 900,
+    close_date: "2020-01-15",
+  });
   await page.goto("/deals");
   const r = row(page, deal.name);
   await expect(r.getByText("Late", { exact: true })).toBeVisible();
   await expect(r.getByText("Jan 15, 2020")).toHaveCSS("color", "rgb(184, 33, 63)");
 });
 
-test("a probability set by hand shows in the table and changes expected revenue", async ({ page, api }) => {
+test("a probability set by hand shows in the table and changes expected revenue", async ({
+  page,
+  api,
+}) => {
   // RULE-01, RULE-07
   const org = await makeOrg(api);
-  const deal = await api.post("/deals", { name: unique("Hand Prob"), organization_id: org.id, value: 10000, stage: "qualified" });
+  const deal = await api.post("/deals", {
+    name: unique("Hand Prob"),
+    organization_id: org.id,
+    value: 10000,
+    stage: "qualified",
+  });
   await page.goto("/deals");
   const r = row(page, deal.name);
   await expect(r).toContainText("25%");
@@ -56,11 +72,21 @@ test("a probability set by hand shows in the table and changes expected revenue"
 test("detail page shows organization, contact and timeline", async ({ page, api }) => {
   // DEAL-03
   const org = await makeOrg(api);
-  const contact = await api.post("/contacts", { name: unique("Deal Contact"), organization_id: org.id });
-  const deal = await api.post("/deals", { name: unique("Detail Deal"), organization_id: org.id, contact_id: contact.id, value: 5000 });
+  const contact = await api.post("/contacts", {
+    name: unique("Deal Contact"),
+    organization_id: org.id,
+  });
+  const deal = await api.post("/deals", {
+    name: unique("Detail Deal"),
+    organization_id: org.id,
+    contact_id: contact.id,
+    value: 5000,
+  });
   await api.post(`/deals/${deal.id}/move`, { stage: "qualified" });
   await page.goto(`/deals/${deal.id}`);
   await expect(page.getByRole("link", { name: org.name })).toBeVisible();
   await expect(page.getByRole("link", { name: contact.name }).first()).toBeVisible();
-  await expect(page.getByRole("list", { name: "Timeline" })).toContainText("Moved from New to Qualified");
+  await expect(page.getByRole("list", { name: "Timeline" })).toContainText(
+    "Moved from New to Qualified",
+  );
 });

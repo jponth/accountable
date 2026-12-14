@@ -86,8 +86,10 @@ def _require(conn: Connection, table: Table, record_id: int | None, field: str, 
 
 
 def create_organization(conn: Connection, data: dict[str, Any]) -> int:
-    result = conn.execute(insert(organizations).values(_stamp_new({**data, "is_active": True})))
-    return result.inserted_primary_key[0]
+    values = _stamp_new({**data, "is_active": True})
+    return conn.execute(
+        insert(organizations).values(values).returning(organizations.c.id)
+    ).scalar_one()
 
 
 def update_organization(conn: Connection, org_id: int, data: dict[str, Any]) -> None:
@@ -103,8 +105,8 @@ def update_organization(conn: Connection, org_id: int, data: dict[str, Any]) -> 
 def create_contact(conn: Connection, data: dict[str, Any], at: datetime | None = None) -> int:
     _require(conn, organizations, data.get("organization_id"), "organization_id", "Organization")
     values = {"status": "lead", **data, "is_active": True}
-    result = conn.execute(insert(contacts).values(_stamp_new(values, at)))
-    return result.inserted_primary_key[0]
+    statement = insert(contacts).values(_stamp_new(values, at)).returning(contacts.c.id)
+    return conn.execute(statement).scalar_one()
 
 
 def update_contact(conn: Connection, contact_id: int, data: dict[str, Any]) -> None:
@@ -125,10 +127,8 @@ def update_contact(conn: Connection, contact_id: int, data: dict[str, Any]) -> N
 def position_between(before: float | None, after: float | None) -> float:
     """Position for a card dropped between `before` (the card above) and `after`
     (the card below). Either can be None."""
-    if before is None and after is None:
-        return 1.0
     if before is None:
-        return after - 1.0
+        return 1.0 if after is None else after - 1.0
     if after is None:
         return before + 1.0
     return (before + after) / 2.0
@@ -229,8 +229,8 @@ def create_deal(conn: Connection, data: dict[str, Any], at: datetime | None = No
         values["close_date"] = stamp.date()
     values["position"] = _top_position(conn, stage)
     values["is_active"] = True
-    result = conn.execute(insert(deals).values(_stamp_new(values, stamp)))
-    deal_id = result.inserted_primary_key[0]
+    statement = insert(deals).values(_stamp_new(values, stamp)).returning(deals.c.id)
+    deal_id = conn.execute(statement).scalar_one()
     if stage == "won" and values.get("contact_id") is not None:
         conn.execute(
             update(contacts)
@@ -294,7 +294,8 @@ def move_deal(
             "before_id" if before_id == deal_id else "after_id", "A deal can't be its own neighbor"
         )
 
-    def compute() -> float:
+    def compute() -> float | None:
+        """The new position, or None when the neighbors are too close to fit between."""
         before = _neighbor_position(conn, before_id, stage, "before_id")
         after = _neighbor_position(conn, after_id, stage, "after_id")
         if before is not None and after is not None and after - before < MIN_GAP:
@@ -413,8 +414,8 @@ def log_activity(conn: Connection, data: dict[str, Any], at: datetime | None = N
         values["occurred_at"] = stamp
     values.setdefault("follow_up_done", False)
     values["is_active"] = True
-    result = conn.execute(insert(activities).values(_stamp_new(values, stamp)))
-    return result.inserted_primary_key[0]
+    statement = insert(activities).values(_stamp_new(values, stamp)).returning(activities.c.id)
+    return conn.execute(statement).scalar_one()
 
 
 def update_activity(conn: Connection, activity_id: int, data: dict[str, Any]) -> None:

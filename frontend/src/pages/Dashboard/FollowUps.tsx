@@ -16,8 +16,18 @@ type Props = {
 
 function Who({ item }: { item: FollowUp }) {
   const parts = [];
-  if (item.contact_id && item.contact_name) parts.push(<Link key="c" to={`/contacts/${item.contact_id}`}>{item.contact_name}</Link>);
-  if (item.deal_id && item.deal_name) parts.push(<Link key="d" to={`/deals/${item.deal_id}`}>{item.deal_name}</Link>);
+  if (item.contact_id && item.contact_name)
+    parts.push(
+      <Link key="c" to={`/contacts/${item.contact_id}`}>
+        {item.contact_name}
+      </Link>,
+    );
+  if (item.deal_id && item.deal_name)
+    parts.push(
+      <Link key="d" to={`/deals/${item.deal_id}`}>
+        {item.deal_name}
+      </Link>,
+    );
   return (
     <div className={styles.who}>
       {parts.map((p, i) => (
@@ -61,8 +71,17 @@ export function FollowUps({ followups, onDone }: Props) {
   return (
     <ul className={styles.list} aria-label="Follow-ups">
       {items.map((item) => (
-        <li key={item.id} className={`${styles.item} ${styles.followItem}`} data-testid={`followup-${item.id}`}>
-          <Checkbox.Root className={fieldStyles.checkbox} aria-label={`Mark done: ${item.description}`} checked={ticked.has(item.id)} onCheckedChange={(checked) => checked === true && done(item)}>
+        <li
+          key={item.id}
+          className={`${styles.item} ${styles.followItem}`}
+          data-testid={`followup-${item.id}`}
+        >
+          <Checkbox.Root
+            className={fieldStyles.checkbox}
+            aria-label={`Mark done: ${item.description}`}
+            checked={ticked.has(item.id)}
+            onCheckedChange={(checked) => checked === true && done(item)}
+          >
             <Checkbox.Indicator>
               <Check size={12} strokeWidth={3} aria-hidden="true" />
             </Checkbox.Indicator>

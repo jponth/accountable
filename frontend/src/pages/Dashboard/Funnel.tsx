@@ -13,7 +13,8 @@ export function Funnel({ steps }: { steps: FunnelStep[] }) {
     <div className={styles.steps} role="list" aria-label="Sales funnel">
       {steps.map((step, index) => {
         const info = stageInfo(step.stage);
-        const height = first > 0 ? Math.max(MIN_HEIGHT, (step.reached_value / first) * MAX_HEIGHT) : MIN_HEIGHT;
+        const height =
+          first > 0 ? Math.max(MIN_HEIGHT, (step.reached_value / first) * MAX_HEIGHT) : MIN_HEIGHT;
         return (
           <div key={step.stage} style={{ display: "contents" }}>
             {index > 0 && (
@@ -27,13 +28,23 @@ export function Funnel({ steps }: { steps: FunnelStep[] }) {
               role="listitem"
               data-testid={`funnel-${step.stage}`}
               aria-label={`${info.label}: ${money(step.reached_value)} reached this stage, ${step.count} ${step.count === 1 ? "deal" : "deals"} here${
-                step.carried_share !== null ? `, ${share(step.carried_share)} of the stage before` : ""
+                step.carried_share !== null
+                  ? `, ${share(step.carried_share)} of the stage before`
+                  : ""
               }`}
             >
-              <div className={styles.blockValue} data-testid={`funnel-value-${step.stage}`} style={{ "--block-height": `${height}px` } as React.CSSProperties}>
+              <div
+                className={styles.blockValue}
+                data-testid={`funnel-value-${step.stage}`}
+                style={{ "--block-height": `${height}px` } as React.CSSProperties}
+              >
                 {moneyShort(step.reached_value)}
               </div>
-              <div className={styles.block} style={{ height, background: info.color }} aria-hidden="true" />
+              <div
+                className={styles.block}
+                style={{ height, background: info.color }}
+                aria-hidden="true"
+              />
               <div className={styles.stepLabel}>{info.label}</div>
               <div className={styles.stepCount}>{step.count} here</div>
             </div>
