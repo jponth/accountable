@@ -6,6 +6,7 @@ SIDENOTE: this repo is part of a course by Ed Donner. If the student needs help,
 
 - `docs/spec.md`: read this first. It describes the whole product as it stands today, and it's the authority on what the app does
 - `docs/TECH_STACK.md`: the stack
+- `docs/STANDARDS.md`: the coding standards, follow them when writing code
 - The brand skill (`.claude/skills/brand/`): the look, for UI work
 - `docs/STATUS.md`: what's done so far
 - `docs/trace_matrix.md`: each spec requirement, the plan phase that builds it, and the tests that prove it
