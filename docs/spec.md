@@ -27,7 +27,7 @@ It has five sections: Dashboard, Organizations, Contacts, Deals and Pipeline. It
 
 ### Not in the product
 
-Sign-in, user accounts or several users; a dark mode or a layout for phones; AI features; email, calendar or phone integrations; currencies other than US dollars; reports beyond the dashboard; tags or custom fields; changing the pipeline stages; importing or exporting data; permanently deleting records; choosing the dashboard's date range; making Accountable available beyond the computer it runs on.
+Sign-in, user accounts or several users; following the device's own dark mode setting; a layout for phones; AI features; email, calendar or phone integrations; currencies other than US dollars; reports beyond the dashboard; tags or custom fields; changing the pipeline stages; importing or exporting data; permanently deleting records; choosing the dashboard's date range; making Accountable available beyond the computer it runs on.
 
 ## Decisions
 
@@ -36,7 +36,7 @@ Choices behind the requirements below, kept so the reasons aren't lost. Each sta
 1. **Deactivating an organization keeps its revenue history.** The cascade reaches only its open deals. Its Won and Lost deals stay active and keep counting in the dashboard's monthly charts, and their organization shows as inactive wherever they appear. A won deal made inactive on its own still drops out of the figures, which is how you'd remove one entered by mistake.
 2. **Reactivating an organization knows which records went inactive with it.** Each contact and deal stores `deactivated_with_org_id`, set during the cascade and cleared when the record is reactivated, so a contact deactivated on its own stays inactive.
 3. **Brand fills with white text only at large sizes.** White on Cerulean (3.96:1) and white on Raspberry (3.62:1) are below the 4.5:1 that NFR-04 needs for normal text. Those fills keep white text only at 18px bold or larger. Smaller badges and text use darker shades (see Colors).
-4. **Six stages, five brand colors.** The four open stages get the brand's series order (Sea Green, Marigold, Coral, Cerulean), Won is Midnight and Lost is a neutral grey. Raspberry stays free for "late" and "overdue". Won doesn't come out green, which some people may expect.
+4. **Six stages, five brand colors.** The four open stages get the brand's series order (Sea Green, Marigold, Coral, Cerulean), Won is `ink` (Midnight, or Sea Mist in dark mode) and Lost is a neutral grey. Raspberry stays free for "late" and "overdue". Won doesn't come out green, which some people may expect.
 5. **Drag-and-drop works by keyboard** (NFR-03). The pipeline uses dnd-kit with its keyboard sensor, and each card's menu also has "Move to stage".
 6. **Fonts are bundled.** Loading Google Fonts from the web would need an internet connection, so the fonts come from local `@fontsource` packages.
 7. **An activity belongs to a contact, a deal or both.** It has an optional contact and an optional deal, and needs at least one. An activity logged on a deal also links to the deal's main contact (if it has one and it's active), so it shows on both timelines.
@@ -44,6 +44,9 @@ Choices behind the requirements below, kept so the reasons aren't lost. Each sta
 9. **The won-deal rule only goes one way.** Winning a deal makes its main contact a customer. Moving the deal out of Won leaves the contact a customer.
 10. **Stage-change entries are made by the app.** They are activities of type `stage_change`. They show on timelines and in recent activity, can't be edited, and can be made inactive like any other activity.
 11. **Sample dates are relative.** For the 6-month charts and the overdue lists to look right on any day, sample dates are relative to the day the seed runs, not fixed calendar dates.
+12. **The mode is remembered by the browser, not the database.** It's a display preference, not business data. Keeping it in the browser's local storage needs no backend change, and lets the page start in the right mode before it draws, so light mode never flashes. Another browser starts in light mode.
+13. **Dark panels are near-black, not pure black.** The brand asks for black panels on a `#04232E` page. A near-black shade tinted toward Midnight is softer on the eyes and leaves room for slightly lighter `soft`, `hover` and tinted shades that still show against it.
+14. **The device's dark mode setting is ignored.** Light mode is the default until the person picks dark with the toggle.
 
 ## Requirements
 
@@ -147,8 +150,12 @@ Each requirement has an ID (for example `RULE-03`) so tests, plans and status no
 
 ### Screens
 
-- **APP-01** The app has a top bar with the product name, the five sections (Dashboard, Organizations, Contacts, Deals, Pipeline), a global search box and a "New deal" button.
+- **APP-01** The app has a top bar with the product name, the five sections (Dashboard, Organizations, Contacts, Deals, Pipeline), a global search box, a "New deal" button and the dark mode toggle.
 - **APP-02** The URL reflects the screen, so refresh and the back button work (`/`, `/organizations`, `/organizations/:id`, and so on).
+- **APP-03** The app has a light mode and a dark mode. Light mode is the default.
+- **APP-04** The dark mode toggle is an icon button: a moon in light mode, a sun in dark mode. Its label says what it does ("Switch to dark mode", "Switch to light mode"), and it works by keyboard. Pressing it switches every part of the app at once, without a reload.
+- **APP-05** The browser remembers the choice (decision 12), so it's still there after a refresh and after the app restarts. The page opens in the remembered mode with no flash of the other one.
+- **APP-06** Everything follows the mode: every screen, the top bar, tables, pipeline cards, charts, dialogs, menus, the search dropdown, save confirmations and loading, empty and error states.
 
 **Dashboard** (`/`)
 - **DASH-01** Heading: today's date, with a one-line summary beside it ("2 follow-ups overdue, 3 deals running late").
@@ -231,7 +238,7 @@ Each requirement has an ID (for example `RULE-03`) so tests, plans and status no
 - **NFR-01** Runs with `npm run dev`; no internet needed after install.
 - **NFR-02** Every screen loads, and every action responds, in under a second with the sample data.
 - **NFR-03** Keyboard: every action can be done by keyboard, focus is always visible, dialogs trap focus and return it when closed, and pipeline cards can be moved by keyboard.
-- **NFR-04** Text contrast is at least 4.5:1, or 3:1 for large text. Every control has a label.
+- **NFR-04** Text contrast is at least 4.5:1, or 3:1 for large text, in both light and dark mode. Every control has a label.
 - **NFR-05** No errors in the browser console.
 
 ## Design
@@ -249,7 +256,7 @@ From the C mockup, the global search box went into the product. Its "Late only" 
 
 ### Feel
 
-- **FEEL-01** Calm, confident, and focused on data, at a fairly dense, analyst-style density. Plenty of white space, numbers that are easy to scan, and color used for meaning (stage, status, alert) rather than decoration. Light mode only, laid out for screens 1280px wide and up, and still usable down to 1024px.
+- **FEEL-01** Calm, confident, and focused on data, at a fairly dense, analyst-style density. Plenty of white space, numbers that are easy to scan, and color used for meaning (stage, status, alert) rather than decoration. Light mode by default, with a dark mode that keeps the same layout, density and color meanings. Laid out for screens 1280px wide and up, and still usable down to 1024px.
 
 ### Typography
 
@@ -271,56 +278,70 @@ From the C mockup, the global search box went into the product. Its "Late only" 
 
 ### Colors
 
-- **COL-01** Color tokens:
+- **COL-01** Color tokens. Each token has a light and a dark value, and nothing else in the app sets a color. Light mode uses only the light values, so it looks the same as it did before dark mode. Dark values follow the brand: a `#04232E` page, near-black panels (decision 13) and Sea Mist text, with Sea Green, Marigold, Cerulean and Raspberry lightened when used as text.
 
-| Token | Value | Use |
-|---|---|---|
-| `page` | `#F0F4F5` | page background |
-| `panel` | `#FFFFFF` | panels, cards, tables, dialogs |
-| `ink` | `#073B4C` Midnight | text, selected nav tab (white text), Won stage |
-| `ink-muted` | `#4F6A75` | secondary text, inactive rows (at least 4.5:1 on white, `page`, `soft` and `late-tint`; the first choice, `#5B7681`, fell under 4.5:1 on the tinted backgrounds) |
-| `primary` | `#06D6A0` Sea Green, Midnight text | primary buttons, New stage |
-| `primary-text` | `#037A5B` | Sea Green as text on white (5.3:1) |
-| `secondary` | `#FFC145` Marigold, Midnight text | Qualified stage, upcoming follow-ups |
-| `secondary-text` | `#8A5A00` | Marigold as text on white (5.9:1) |
-| `tertiary` | `#F78C6B` Coral, Midnight text | Proposal stage |
-| `info` | `#118AB2` Cerulean | Negotiation stage, links in large text, info badges (white text at 18px bold and up) |
-| `info-text` | `#0E7A9E` | links and info text on white (4.9:1) |
-| `alert` | `#EF476F` Raspberry | late deals, overdue follow-ups (white text at 18px bold and up) |
-| `alert-text` | `#B8213F` | alert text and small alert badges (6.3:1) |
-| `lost` | `#9AAAB0` | Lost stage |
-| `soft` | `#F5F8F9` | figure tiles inside the strip, pipeline cards, alternate table rows |
-| `late-tint` | `#FDECF0` | background of late pipeline cards |
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `page` | `#F0F4F5` | `#04232E` | page background |
+| `panel` | `#FFFFFF` | `#071A21` | panels, cards, tables, dialogs, menus, the search box |
+| `soft` | `#F5F8F9` | `#0D252E` | figure tiles inside the strip, pipeline cards, alternate table rows |
+| `hover` | `#EAF0F2` | `#123039` | row and menu hover, skeleton blocks |
+| `grid` | `#EDF1F2` | `#1A333C` | chart gridlines, faint outlines of inputs and chips |
+| `control` | `#B9C7CC` | `#56737E` | toggle tracks and checkbox outlines |
+| `ink` | `#073B4C` Midnight | `#CDD8DB` Sea Mist | text, selected nav tab fill, Won stage |
+| `ink-muted` | `#4F6A75` | `#93A9B1` | secondary text, inactive rows (at least 4.5:1 on `panel`, `page`, `soft`, `hover` and `late-tint` in its mode; the first light choice, `#5B7681`, fell under 4.5:1 on the tinted backgrounds) |
+| `on-strong` | `#FFFFFF` | `#071A21` | text on `ink` and `alert-text` fills: the selected nav tab, overdue and "Late" tags, checked checkboxes |
+| `primary` | `#06D6A0` Sea Green, Midnight text | same | primary buttons, New stage |
+| `primary-text` | `#037A5B` (5.3:1 on white) | `#3DDBB0` (10.1:1 on `panel`) | Sea Green as text |
+| `primary-tint` | `#E3F9F2` | `#0E3A33` | Customer pill, note icons |
+| `secondary` | `#FFC145` Marigold, Midnight text | same | Qualified stage, upcoming follow-ups |
+| `secondary-text` | `#8A5A00` (5.9:1 on white) | `#FFD27A` (12.5:1 on `panel`) | Marigold as text |
+| `secondary-tint` | `#FFF3D6` | `#3A2E10` | Qualified pill, upcoming tags |
+| `tertiary` | `#F78C6B` Coral, Midnight text | same | Proposal stage |
+| `tertiary-tint` | `#FEEBE5` | `#3D2219` | Coral tints |
+| `info` | `#118AB2` Cerulean | same | Negotiation stage, links in large text, info badges (white text at 18px bold and up) |
+| `info-text` | `#0E7A9E` (4.9:1 on white) | `#5CB8DA` (7.9:1 on `panel`) | links and info text |
+| `info-strong` | `#0A6584` | `#7CC8E4` | Lead pill text |
+| `info-tint` | `#E5F2F7` | `#0E2E3D` | Lead pill |
+| `alert` | `#EF476F` Raspberry | same | late deals, overdue follow-ups (white text at 18px bold and up) |
+| `alert-text` | `#B8213F` (6.3:1 on white) | `#FF7E9B` (7.4:1 on `panel`) | alert text and small alert badges |
+| `alert-tint` | `#FDECF0` | `#3A1724` | error panels and warnings in dialogs |
+| `late-tint` | `#FDECF0` | `#3A1724` | background of late pipeline cards |
+| `lost` | `#9AAAB0` | same | Lost stage |
 
-- **COL-02** Contact status: Lead uses Cerulean, Qualified uses Marigold, and Customer uses Sea Green, each as a soft tinted pill with dark text in that color.
+- **COL-02** Contact status: Lead uses Cerulean, Qualified uses Marigold, and Customer uses Sea Green, each as a tinted pill (`info-tint`, `secondary-tint`, `primary-tint`) with text in that color (`info-strong`, `secondary-text`, `primary-text`).
 
 - **COL-03** Chart series follow the brand order: Sea Green, Marigold, Coral, Cerulean, Raspberry.
-- **COL-04** The revenue line is Sea Green, with a light solid fill under it (no gradient). The deals-won bars are Cerulean. Sparklines use their tile's color: Sea Green for revenue, Midnight for deals won.
+- **COL-04** The revenue line is Sea Green, with a light solid fill under it (no gradient). The deals-won bars are Cerulean. Sparklines use their tile's color: Sea Green for revenue, `ink` for deals won (Midnight in light mode, Sea Mist in dark).
+- **COL-05** Brand fills (`primary`, `secondary`, `tertiary`, `info`, `alert`, `lost`) are the same in both modes. Text on Sea Green, Marigold and Coral fills stays Midnight `#073B4C` in both modes, and white text on Cerulean and Raspberry follows decision 3 in both.
+- **COL-06** Shadows, focus ring and the dialog scrim are tokens too. In dark mode, shadows and the scrim use black instead of Midnight, so they still show against the dark page, and the focus ring stays Cerulean.
+- **COL-07** In dark mode, charts keep their series colors. Axis labels use `ink-muted`, gridlines use `grid`, the fill under the revenue line is a faint solid Sea Green, and tooltips sit on `panel` with `ink` text. The current month's dashed line and lighter bar stay distinguishable from past months.
 
 ### Surfaces and shapes
 
-- **SURF-01** Panels and cards: white, 12px rounded corners, no outline, a very soft shadow (`0 1px 2px rgba(7,59,76,0.06)`). No borders on just one edge anywhere, and no rule across the top of the page.
+- **SURF-01** Panels and cards: `panel` (white in light mode), 12px rounded corners, no outline, a very soft shadow (`0 1px 2px rgba(7,59,76,0.06)` in light mode). No borders on just one edge anywhere, and no rule across the top of the page.
 - **SURF-02** Table rows are separated by alternate `soft` row backgrounds with rounded ends, and a light hover, never by lines.
-- **SURF-03** Buttons are 10px rounded. Primary is Sea Green with Midnight text; secondary is white with a Midnight label; Deactivate is Raspberry text inside a dialog.
-- **SURF-04** Status pills are fully rounded with 12px text. Due-date tags are 6px rounded: overdue (and the "Late" badge) is filled with `alert-text` with white bold text, because white on solid Raspberry fails contrast at this size (decision 3); upcoming is a Marigold tint with `secondary-text`.
+- **SURF-03** Buttons are 10px rounded. Primary is Sea Green with Midnight text in both modes; secondary is `panel` with an `ink` label; Deactivate is `alert-text` inside a dialog.
+- **SURF-04** Status pills are fully rounded with 12px text. Due-date tags are 6px rounded: overdue (and the "Late" badge) is filled with `alert-text` with `on-strong` bold text, because white on solid Raspberry fails contrast at this size (decision 3); upcoming is `secondary-tint` with `secondary-text`.
 - **SURF-05** Gradients are not used.
 
 ### Layout
 
 - **LAY-01** **Top bar:** sits straight on the page background, with no panel behind it. From left to right:
-  - The wordmark "Accountable." in Midnight, with the full stop in `primary-text`.
-  - The five sections as tabs inside one white rounded panel. The selected tab fills Midnight with white text.
-  - The global search box (white, 280px, with a `/` key hint), pushed to the right.
+  - The wordmark "Accountable." in `ink`, with the full stop in `primary-text`.
+  - The five sections as tabs inside one `panel` rounded panel. The selected tab fills `ink` with `on-strong` text.
+  - The global search box (`panel`, 280px, with a `/` key hint), pushed to the right.
   - The "New deal" button.
+  - The dark mode toggle (APP-04), a secondary-style icon button.
 - **LAY-02** **Content:** max width 1440px, 32px side padding, 18px gap between panels.
 - **LAY-03** **Dashboard:**
   - Row 1: the date heading on the left, the one-line summary on the right.
-  - Row 2: one white panel holding the four figure tiles as `soft` blocks side by side.
+  - Row 2: one `panel` holding the four figure tiles as `soft` blocks side by side.
   - Row 3: revenue line chart, deals-won bar chart and sales funnel, three across (about 1.4 : 1 : 1).
   - Row 4: follow-ups (about 1.3) beside recent activity (1), both as striped lists.
 - **LAY-04** **List pages:** title on the left with the "New" button on the right. Below that, a panel holding the search box, filters, "Show inactive" toggle and the table.
 - **LAY-05** **Detail pages:** a header panel with name, key facts and actions. Below that, two columns: details and linked records on the left (1/3), timeline on the right (2/3).
-- **LAY-06** **Pipeline:** the open totals sit top right above the board. Six equal white columns scroll sideways below 1280px. Each column header has a small square in its stage color, the stage name, a count chip, value and expected figures, and the colored value bar. Cards are `soft` blocks with name and value on the first line, organization and date on the second. A card being dragged lifts with a shadow and a slight tilt.
+- **LAY-06** **Pipeline:** the open totals sit top right above the board. Six equal `panel` columns scroll sideways below 1280px. Each column header has a small square in its stage color, the stage name, a count chip, value and expected figures, and the colored value bar. Cards are `soft` blocks with name and value on the first line, organization and date on the second. A card being dragged lifts with a shadow and a slight tilt.
 
 ### Components and libraries
 
@@ -334,7 +355,7 @@ From the C mockup, the global search box went into the product. Its "Late only" 
 
 ### States
 
-- **STATE-01** **Loading:** grey skeleton blocks shaped like the content, never a spinner on its own.
+- **STATE-01** **Loading:** `hover`-colored skeleton blocks shaped like the content, never a spinner on its own.
 - **STATE-02** **Empty:** a short line in Instrument Serif and a button to add the first record ("No deals at this stage yet").
-- **STATE-03** **Error:** a plain message in a Raspberry-tinted panel with a "Try again" button.
+- **STATE-03** **Error:** a plain message in an `alert-tint` panel with a "Try again" button.
 - **STATE-04** **Inactive rows:** shown only with the toggle on. They have `ink-muted` text, an "Inactive" pill and a Reactivate action instead of Deactivate.
