@@ -33,6 +33,12 @@ Run `npm run check` from the repo root before calling any work done. It runs, st
 
 `npm run check:quick` does the same without the end-to-end tests. `npm run format` fixes formatting. Don't loosen a rule to make a check pass: fix the code, or ask first.
 
+Hooks:
+
+- Git pre-commit (lefthook, `lefthook.yml`, set up by `npm install`): formats the staged files, then runs lint, type checks and gitleaks on the staged changes. No tests, so it stays quick
+- Agent Stop hook (`.claude/hooks/check-on-stop.mjs`): when a turn ends with uncommitted changes, it runs `npm run check:quick` and sends any failure back to fix. It blocks once, then lets the turn end
+- Agent PreToolUse hook (`.claude/hooks/protect-env.mjs`): blocks any edit to `.env`
+
 ## Testing
 
 `npm test` runs every test. It regenerates the API types, then runs the backend unit tests (pytest), the frontend type check and unit tests (tsc + vitest), and the Playwright end-to-end tests, in that order. It stops at the first failure and exits non-zero, so it only passes when everything passes. Run a single layer with `npm run test:backend`, `npm run test:frontend` or `npm run test:e2e`

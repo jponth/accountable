@@ -84,6 +84,12 @@ What the checks found, and the fixes (no rule was loosened):
 
 `react-hooks/incompatible-library` is off (agreed with the user): it only matters with the React Compiler, which this project doesn't use. ESLint now fails on any warning.
 
+## Hooks added (2026-12-14, branch `harness`)
+
+- lefthook pre-commit (`lefthook.yml`): Prettier and `ruff format` on the staged files (re-staged), then `npm run lint`, `npm run typecheck` and `gitleaks git --pre-commit --staged`. `npm install` installs it through the `prepare` script
+- Claude Code Stop hook (`.claude/hooks/check-on-stop.mjs`): runs `npm run check:quick` if the working tree has changes; on failure it blocks the stop with the last 80 lines of output. When `stop_hook_active` is set it lets the stop through, so it blocks at most once in a row
+- Claude Code PreToolUse hook (`.claude/hooks/protect-env.mjs`): blocks Edit, Write and NotebookEdit on any file named `.env`, and shell commands that redirect into, edit in place, move, copy or delete it. `.env.example` is allowed
+
 ## Next
 
 - Phase 8 hand-over: walk through every section in a real browser against the mockups (success criterion 11).

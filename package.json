@@ -19,12 +19,14 @@
     "test:backend": "uv run pytest --cov --cov-report=term",
     "test:frontend": "npm run test -w frontend",
     "test:e2e": "playwright test",
-    "test": "npm run gen:types && npm run test:backend && npm run test:frontend && npm run test:e2e"
+    "test": "npm run gen:types && npm run test:backend && npm run test:frontend && npm run test:e2e",
+    "prepare": "lefthook install"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.66.0",
     "concurrently": "^10.1.0",
+    "lefthook": "^2.3.3",
     "openapi-typescript": "^7.13.0",
     "prettier": "^3.10.3"
   }

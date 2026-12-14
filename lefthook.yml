@@ -1,0 +1,28 @@
+# Git hooks. `npm install` sets them up (the "prepare" script runs `lefthook install`).
+# Skip once with LEFTHOOK=0 git commit ...
+
+pre-commit:
+  # In order, stopping at the first failure
+  piped: true
+  jobs:
+    - name: format frontend
+      glob:
+        - "frontend/**/*"
+        - "e2e/**/*"
+        - "playwright.config.ts"
+      run: npx prettier --write --ignore-unknown {staged_files}
+      stage_fixed: true
+
+    - name: format backend
+      glob: "backend/**/*.py"
+      run: uv run ruff format {staged_files}
+      stage_fixed: true
+
+    - name: lint
+      run: npm run lint
+
+    - name: types
+      run: npm run typecheck
+
+    - name: secrets
+      run: gitleaks git --pre-commit --staged --no-banner --redact .
