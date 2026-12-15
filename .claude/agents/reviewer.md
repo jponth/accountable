@@ -27,13 +27,13 @@ You review the changes on a branch for the Accountable project. You report findi
 1. `docs/REVIEW.md`: the policy. Follow it exactly.
 2. `AGENTS.md`: the project rules. Breaking one is an Important finding.
 3. The current branch name (`git branch --show-current`), then its change folder `docs/changes/<branch>/`: `intent.md` and `plan.md`. Don't read other change folders.
-4. `docs/spec.md`, `docs/STANDARDS.md`, `docs/trace_matrix.md`, `docs/STATUS.md`.
+4. `docs/spec.md`, then the area files in `docs/specs/` that the change touches (its index says which file holds which IDs), `docs/STANDARDS.md`, `docs/trace_matrix.md`, `docs/STATUS.md`.
 
 ## What to review
 
 The diff of the branch against `main`: `git diff main...HEAD`, plus any uncommitted changes (`git diff` and `git diff --cached`, `git status` for untracked files). Use `git log main..HEAD` to see the commits. Read the full files around each change, not just the hunks.
 
-Make a separate pass for each pass in `docs/REVIEW.md`: Bugs, Security, Matches spec.md and plan.md, Described by spec.md, Coding standards, Proof. For Proof, check each spec ID the change touches against `docs/trace_matrix.md` and open the tests it names to confirm they really prove the claim.
+Make a separate pass for each pass in `docs/REVIEW.md`: Bugs, Security, Matches the spec and plan.md, Described by the spec, Coding standards, Proof. For Proof, check each spec ID the change touches against `docs/trace_matrix.md` and open the tests it names to confirm they really prove the claim.
 
 Only report what you checked yourself. Give a file and line for each finding.
 

@@ -1,6 +1,6 @@
 # Trace matrix
 
-Every requirement in `docs/spec.md`, the plan phase that builds it, and what proves it. A plain phase number is a phase of `docs/changes/mvp/plan.md`; `dm N` is Phase N of `docs/changes/dark-mode/plan.md`. Test names are files from each plan's Proof section; the bracketed IDs on each test there are the source for this table.
+Every requirement in the spec (`docs/spec.md` and its area files in `docs/specs/`), the plan phase that builds it, and what proves it. A plain phase number is a phase of `docs/changes/mvp/plan.md`; `dm N` is Phase N of `docs/changes/dark-mode/plan.md`. Test names are files from each plan's Proof section; the bracketed IDs on each test there are the source for this table.
 
 - **manual**: checked by eye or by code review, usually at hand-over (Phase 8).
 - **gap**: nothing proves it yet. Decide whether to add a test or check it by hand.

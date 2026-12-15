@@ -1,0 +1,23 @@
+# Spec: Sample data
+
+Part of the spec. `docs/spec.md` has the summary of the whole product and the index of area files.
+
+## Decisions
+
+11\. **Sample dates are relative.** For the 6-month charts and the overdue lists to look right on any day, sample dates are relative to the day the seed runs, not fixed calendar dates.
+
+## Requirements
+
+- **SEED-01** Seeded when the database is new, and by `npm run seed`.
+- **SEED-02** Dates are relative to the day it runs.
+
+- **SEED-03** About 15 organizations across at least 6 industries (software, manufacturing, healthcare, retail, logistics, finance, and so on), with plausible names and websites.
+- **SEED-04** About 50 contacts at every status, most linked to an organization.
+- **SEED-05** About 40 deals:
+  - **SEED-06** Every stage has at least 3.
+  - **SEED-07** Won deals are spread over the last 6 months, enough that both charts show a trend.
+  - **SEED-08** Open deals have close dates over the next 3 months.
+  - **SEED-09** At least 4 are late.
+  - **SEED-10** Values range from $2,000 to $150,000.
+- **SEED-11** About 150 activities across contacts and deals, including stage-change entries that match the deals' histories, about 5 overdue follow-ups and about 8 upcoming ones.
+- **SEED-12** One inactive organization (with its contacts and open deals cascaded, and at least one won deal that stays active and in the charts), one inactive contact and one inactive deal.

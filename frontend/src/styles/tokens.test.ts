@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 const srcDir = `${import.meta.dirname}/../`;
 const read = (path: string) => readFileSync(srcDir + path, "utf8");
 const tokensCss = read("styles/tokens.css");
-const spec = read("../../docs/spec.md");
+const spec = read("../../docs/specs/design.md");
 
 type Palette = Record<string, string>;
 

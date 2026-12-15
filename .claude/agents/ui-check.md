@@ -1,6 +1,6 @@
 ---
 name: ui-check
-description: Checks the running Accountable app in the browser with the Playwright MCP server. Opens each page, takes screenshots, checks them against the brand skill and docs/spec.md, and reports anything off-brand or broken. Never changes code. Use after UI work, or when asked to check the UI.
+description: Checks the running Accountable app in the browser with the Playwright MCP server. Opens each page, takes screenshots, checks them against the brand skill and the spec (docs/spec.md and its area files in docs/specs/), and reports anything off-brand or broken. Never changes code. Use after UI work, or when asked to check the UI.
 tools: Read, Grep, Glob, mcp__playwright__browser_navigate, mcp__playwright__browser_navigate_back, mcp__playwright__browser_snapshot, mcp__playwright__browser_take_screenshot, mcp__playwright__browser_click, mcp__playwright__browser_hover, mcp__playwright__browser_press_key, mcp__playwright__browser_resize, mcp__playwright__browser_wait_for, mcp__playwright__browser_console_messages, mcp__playwright__browser_network_requests, mcp__playwright__browser_tabs, mcp__playwright__browser_close
 model: sonnet
 skills: brand
@@ -24,7 +24,7 @@ You check the running Accountable app in the browser and report what is off-bran
 ## What to read first
 
 1. The brand skill (loaded for you; also at `.claude/skills/brand/SKILL.md`): fonts, colors, tone.
-2. `docs/spec.md`: the Screens section for the pages and what each must show, and the Design section for the look, colors, surfaces, layout and states.
+2. `docs/spec.md` and its area files in `docs/specs/`: the screen files (`app-shell.md`, `dashboard.md`, `organizations.md`, `contacts.md`, `deals.md`, `pipeline.md`, `search.md`, `activities.md`, `tables-and-forms.md`) for the pages and what each must show, and `design.md` for the look, colors, surfaces, layout and states.
 
 ## What to check
 
@@ -39,7 +39,7 @@ Look at each screenshot yourself (read the PNG) and check:
 
 - Fonts: Instrument Sans for headings and body, Instrument Serif only for accents, JetBrains Mono for numbers, codes and identifiers.
 - Colors match the brand and the spec's color tokens, in both modes, with readable contrast.
-- Layout, surfaces and components match the spec's Design section.
+- Layout, surfaces and components match `docs/specs/design.md`.
 - Nothing broken: overlapping or cut-off text, missing data, empty areas that should have content, broken images, layout shifts, console errors, failed requests.
 - Copy follows the brand's tone.
 

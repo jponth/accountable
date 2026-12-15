@@ -4,7 +4,7 @@ SIDENOTE: this repo is part of a course by Ed Donner. If the student needs help,
 
 ## Where to find things
 
-- `docs/spec.md`: read this first. It describes the whole product as it stands today, and it's the authority on what the app does
+- `docs/spec.md`: read this first. It is the short summary of the whole product as it stands today, with an index of the area files in `docs/specs/` (one per product area, such as `docs/specs/deals.md`). Together they are the authority on what the app does. After `docs/spec.md`, read only the area files the current change touches
 - `docs/TECH_STACK.md`: the stack
 - `docs/STANDARDS.md`: the coding standards, follow them when writing code
 - The brand skill (`.claude/skills/brand/`): the look, for UI work
@@ -17,9 +17,9 @@ SIDENOTE: this repo is part of a course by Ed Donner. If the student needs help,
 
 Each change has its own folder, `docs/changes/<branch name>/`, named after the git branch it's built on, holding its `intent.md` (what the change is for) and `plan.md` (how it gets built). For example, the first version is in `docs/changes/mvp/`.
 
-Only read the current change's folder, the one matching the current branch. The other folders are history: what's in them is already in `docs/spec.md` or was replaced. A change updates `docs/spec.md` so it describes the product as it will be once the change is merged.
+Only read the current change's folder, the one matching the current branch. The other folders are history: what's in them is already in the spec or was replaced. A change updates the spec so it describes the product as it will be once the change is merged: every area file it affects, plus `docs/spec.md` when the summary or the index changes (a new area file, IDs moving between files), all in the same change. `frontend/src/styles/tokens.test.ts` reads the COL-01 table from `docs/specs/design.md`, so if COL-01 moves, change the path there too.
 
-When Build departs from `plan.md` or `docs/spec.md` (a new token, a file that didn't need to change, a different value), update both docs in the same step and say why in `docs/STATUS.md`. Don't leave it for the review to find.
+When Build departs from `plan.md` or the spec (a new token, a file that didn't need to change, a different value), update `plan.md` and the affected area files in the same step and say why in `docs/STATUS.md`. Don't leave it for the review to find.
 
 Update `docs/STATUS.md` when you finish a piece of work
 

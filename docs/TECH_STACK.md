@@ -1,6 +1,6 @@
 # Tech stack
 
-The technical design for the MVP. `docs/spec.md` says what the app does; this says how it's built.
+The technical design for the MVP. `docs/spec.md` and its area files in `docs/specs/` say what the app does; this says how it's built.
 
 ## Stack
 
@@ -87,7 +87,7 @@ data/                   the SQLite file (git-ignored)
 
 ## Database
 
-Four tables, defined with SQLAlchemy Core in `backend/app/db.py`. The fields and their meaning come from the spec's Records section; this is how they're stored.
+Four tables, defined with SQLAlchemy Core in `backend/app/db.py`. The fields and their meaning come from the spec's record tables (REC-01, REC-02, REC-03, REC-04, REC-06 in `docs/specs/`); this is how they're stored.
 
 ```
 organizations 1 ---- * contacts        contacts.organization_id (optional)

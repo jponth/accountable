@@ -134,6 +134,12 @@ Quicker CI (harness only, no app change):
 - Taken out with them: the step that uploaded the Playwright report on failure, and the comment about the runner's Google Chrome. `playwright.config.ts` no longer adds an HTML reporter when `CI` is set, since that report existed only for the upload.
 - `AGENTS.md` and `docs/TECH_STACK.md` describe CI as it is now. `docs/spec.md` doesn't mention CI, so it needed no change.
 
+Spec split (branch `multi-user`, docs only, before Design):
+- `docs/spec.md` is now a short summary of the product with an index. The detail moved, word for word, into one file per area in `docs/specs/`: records, organizations, contacts, deals, activities, pipeline, dashboard, search, app-shell, tables-and-forms, sample-data, non-functional and design. Each decision keeps its number and sits in its area file. No requirement changed.
+- `AGENTS.md`: read `docs/spec.md` first, then only the area files the change touches. A change keeps every area file it affects up to date, and `docs/spec.md` when the summary or index changes.
+- `docs/REVIEW.md`: the two spec passes cover the area files and check the index matches where each ID lives. The reviewer and ui-check agents, `docs/trace_matrix.md` and `docs/TECH_STACK.md` point at the area files.
+- One line of test code changed: `frontend/src/styles/tokens.test.ts` reads the COL-01 table from `docs/specs/design.md` instead of `docs/spec.md`, so it still checks `tokens.css` against the spec.
+
 ## Next
 
 - Phase 8 hand-over: walk through every section in a real browser against the mockups (success criterion 11).
