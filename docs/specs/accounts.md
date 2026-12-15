@@ -39,7 +39,7 @@ Users are kept by the app from sign-in (decision 17), never edited in it, and ne
 - **AUTH-07** "Sign out" in the user menu (APP-07) ends the session, clears every record the browser holds, and shows the sign-in screen. The next person to sign in on that browser never sees the last person's data, even for a moment.
 
 **The API**
-- **AUTH-08** Every API route refuses a request without a valid token, with a 401 and no data. Only the built frontend's files (the page, scripts, styles and fonts) are served without one, so the sign-in screen can load.
+- **AUTH-08** Every API route refuses a request without a valid token, with a 401 and no data. Only these answer without one, and none of them returns records: the built frontend's files (the page, scripts, styles and fonts), so the sign-in screen can load; the health check; the sign-in settings the browser needs (which mode, and in Supabase mode the project URL and publishable key); and, in local mode only, local sign-in.
 - **AUTH-09** The backend takes the user only from the checked token (decision 15). A user id, name or "added by" sent in a request is ignored.
 
 **Who added it**

@@ -144,6 +144,8 @@ multi-user Design, spec (docs only):
 - New area file `docs/specs/accounts.md`: sign-in, signing out, the API refusing without a token, who added and changed each record, local mode (AUTH-01, AUTH-02, AUTH-03, AUTH-04, AUTH-05, AUTH-06, AUTH-07, AUTH-08, AUTH-09, AUTH-10, AUTH-11, AUTH-12, AUTH-13, REC-07, decisions 15, 16, 17, 18).
 - Changed: APP-01, APP-03, APP-04, APP-05, APP-06 and decisions 12, 14 (theme in the user menu, System as default); new APP-07, APP-08, APP-09 (user menu). SRCH-06 and decision 19 (case-insensitive search, same on both databases). REC-01 and new RULE-16 (created_by, updated_by). TL-02, DASH-12 (who added it). SEED-01, new SEED-13. NFR-01, NFR-02, new NFR-06, NFR-07, NFR-08, NFR-09, NFR-10, NFR-11 and decision 20 (Render, settings, local mode for checks). LAY-01, LAY-05, new LAY-07, LAY-08 (top bar, sign-in screen, user menu). `docs/spec.md` summary and index.
 
+multi-user Design, plan (docs only): `docs/changes/multi-user/plan.md`, with seven parts (A backend platform, B backend records, C frontend sign-in, D user menu, E who added it, F search, G running and deploying) and three phases. New dependencies proposed: alembic, psycopg, pyjwt, /supabase-js. AUTH-08 now names the three routes that answer without a token (health, sign-in settings, local sign-in), which the plan needs. Slowest unit tests today: 0.39s frontend, 0.15s backend.
+
 ## Next
 
 - Phase 8 hand-over: walk through every section in a real browser against the mockups (success criterion 11).
