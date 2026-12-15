@@ -19,6 +19,8 @@ Each change has its own folder, `docs/changes/<branch name>/`, named after the g
 
 Only read the current change's folder, the one matching the current branch. The other folders are history: what's in them is already in `docs/spec.md` or was replaced. A change updates `docs/spec.md` so it describes the product as it will be once the change is merged.
 
+When Build departs from `plan.md` or `docs/spec.md` (a new token, a file that didn't need to change, a different value), update both docs in the same step and say why in `docs/STATUS.md`. Don't leave it for the review to find.
+
 Update `docs/STATUS.md` when you finish a piece of work
 
 When referencing spec IDs (in plans, tests, status notes or the trace matrix), list each one individually, e.g. `RULE-01, RULE-02, RULE-03`. Never use ranges like `RULE-01 to RULE-03`, so a plain search finds every ID

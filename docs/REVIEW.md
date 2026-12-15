@@ -11,6 +11,7 @@ Make a separate pass over every change for each of these:
 - **Matches spec.md and plan.md:** the change does what `docs/spec.md` and the current change's `plan.md` say, with nothing missing and nothing extra.
 - **Described by spec.md:** flag any code that `docs/spec.md` doesn't describe, whether it came from this change or was already there.
 - **Coding standards:** the code follows `docs/STANDARDS.md`.
+- **Proof:** every claim in the requirements the change touches, including each row of a table such as COL-01, is proved by a test or marked manual in `docs/trace_matrix.md`. A test that lists known failures as expected is a finding, not proof.
 
 ## Important
 

@@ -1,6 +1,6 @@
 # Status
 
-## Current stage: dark mode built on branch `dark-mode` (`docs/changes/dark-mode/plan.md`, Phases 0 to 5), not yet reviewed or merged
+## Current stage: dark mode built on branch `dark-mode` (`docs/changes/dark-mode/plan.md`, Phases 0 to 5), reviewed and fixed, not yet merged
 
 ## Run it
 
@@ -111,11 +111,18 @@ Choices made during Build:
 - Chart and figure tooltips were Midnight with white text, drawn from `ink` and `on-dark`. In dark mode that would have made them Sea Mist, but COL-07 asks for `panel` with `ink`. The new `tooltip` and `on-tooltip` tokens keep the light look and give COL-07 in dark.
 - Sonner keeps its own thin border color on toasts (a neutral grey in each mode). Changing it would change light mode slightly.
 
-Review fixes:
+Review of `dark-mode` against `main` (2026-12-14, using `docs/REVIEW.md`). No Important findings. Found: light `info-text` under 4.5:1 with the shortfall listed as expected in `tokens.test.ts`; the stage `onColor` field changed but never read; `plan.md` missing the `tooltip` tokens and still listing `ChartTooltip.tsx`; `on-strong` on `primary-text` untested. The user chose to darken `info-text`.
+
+Review fixes (`npm run check` passes with exit 0):
 - Light `info-text` was under 4.5:1 on `page` (4.41), `hover` (4.25), `late-tint` (4.29) and `info-tint` (4.28), from before dark mode. Now `#0C7497`: 4.61 at worst (`hover`). `tokens.test.ts` no longer lists exceptions. Links are a touch darker in light mode, the one intended change to it.
 - The stage `onColor` field was never read (stage colors carry no text), so it is gone, with the `on-deep` token that only it used. COL-05 says so.
 - `tokens.test.ts` also checks `on-strong` on `primary-text` (checked checkboxes).
 - `plan.md` now lists the `tooltip` tokens and the `info-text` change.
+
+Harness improved (`docs/IMPROVE.md`), for the two mistakes that happened in both the `mvp` and `dark-mode` reviews:
+- Docs fell behind Build (mvp finding 4, dark-mode `plan.md`): AGENTS.md now says to update `plan.md` and `docs/spec.md` in the same step as a departure.
+- A spec claim had no test (mvp finding 5, dark-mode `on-strong` pair): `docs/REVIEW.md` has a Proof pass, which also treats a test that expects known failures as a finding.
+- `docs/IMPROVE.md` now says to compare with earlier reviews in STATUS.md and to note harness changes here.
 
 ## Next
 
