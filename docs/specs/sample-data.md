@@ -8,7 +8,7 @@ Part of the spec. `docs/spec.md` has the summary of the whole product and the in
 
 ## Requirements
 
-- **SEED-01** Seeded when the database is new, and by `npm run seed`.
+- **SEED-01** Seeded when the database is new, on the local SQLite file or on Supabase (when its database has no records yet), and by `npm run seed`, which resets the local SQLite file only and never touches Supabase.
 - **SEED-02** Dates are relative to the day it runs.
 
 - **SEED-03** About 15 organizations across at least 6 industries (software, manufacturing, healthcare, retail, logistics, finance, and so on), with plausible names and websites.
@@ -21,3 +21,4 @@ Part of the spec. `docs/spec.md` has the summary of the whole product and the in
   - **SEED-10** Values range from $2,000 to $150,000.
 - **SEED-11** About 150 activities across contacts and deals, including stage-change entries that match the deals' histories, about 5 overdue follow-ups and about 8 upcoming ones.
 - **SEED-12** One inactive organization (with its contacts and open deals cascaded, and at least one won deal that stays active and in the charts), one inactive contact and one inactive deal.
+- **SEED-13** Every sample record and activity, stage-change entries included, is added by the "Sample data" user (REC-07), and shows as added by "Sample data".

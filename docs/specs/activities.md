@@ -6,7 +6,7 @@ Part of the spec. `docs/spec.md` has the summary of the whole product and the in
 
 7\. **An activity belongs to a contact, a deal or both.** It has an optional contact and an optional deal, and needs at least one. An activity logged on a deal also links to the deal's main contact (if it has one and it's active), so it shows on both timelines.
 
-10\. **Stage-change entries are made by the app.** They are activities of type `stage_change`. They show on timelines and in recent activity, can't be edited, and can be made inactive like any other activity.
+10\. **Stage-change entries are made by the app.** They are activities of type `stage_change`. They show on timelines and in recent activity, can't be edited, and can be made inactive like any other activity. They show as added by the person who moved the deal (RULE-16).
 
 ## Record
 
@@ -30,5 +30,5 @@ Part of the spec. `docs/spec.md` has the summary of the whole product and the in
 
 **Timelines:**
 - **TL-01** Newest first.
-- **TL-02** Each entry shows its type icon, description, date and time, and follow-up date if any.
+- **TL-02** Each entry shows its type icon, description, date and time, who added it (AUTH-11), and follow-up date if any.
 - **TL-03** Note, call and email entries have Edit and Deactivate.

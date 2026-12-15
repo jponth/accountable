@@ -102,10 +102,11 @@ From the C mockup, the global search box went into the product. Its "Late only" 
 
 - **LAY-01** **Top bar:** sits straight on the page background, with no panel behind it. From left to right:
   - The wordmark "Accountable." in `ink`, with the full stop in `primary-text`.
+  - In local mode only, a "Local mode" tag beside the wordmark (AUTH-13): 6px rounded, `secondary-tint` with `secondary-text`, 12px / 500.
   - The five sections as tabs inside one `panel` rounded panel. The selected tab fills `ink` with `on-strong` text.
   - The global search box (`panel`, 280px, with a `/` key hint), pushed to the right.
   - The "New deal" button.
-  - The dark mode toggle (APP-04), a secondary-style icon button.
+  - The user menu button (APP-07): a 32px circle filled `ink` with the initials in `on-strong`, 12px / 600 Instrument Sans.
 - **LAY-02** **Content:** max width 1440px, 32px side padding, 18px gap between panels.
 - **LAY-03** **Dashboard:**
   - Row 1: the date heading on the left, the one-line summary on the right.
@@ -113,8 +114,10 @@ From the C mockup, the global search box went into the product. Its "Late only" 
   - Row 3: revenue line chart, deals-won bar chart and sales funnel, three across (about 1.4 : 1 : 1).
   - Row 4: follow-ups (about 1.3) beside recent activity (1), both as striped lists.
 - **LAY-04** **List pages:** title on the left with the "New" button on the right. Below that, a panel holding the search box, filters, "Show inactive" toggle and the table.
-- **LAY-05** **Detail pages:** a header panel with name, key facts and actions. Below that, two columns: details and linked records on the left (1/3), timeline on the right (2/3).
+- **LAY-05** **Detail pages:** a header panel with name, key facts and actions. Under the name, who added it and who last changed it (AUTH-10) in `ink-muted` small print, with the dates in JetBrains Mono. Below that, two columns: details and linked records on the left (1/3), timeline on the right (2/3).
 - **LAY-06** **Pipeline:** the open totals sit top right above the board. Six equal `panel` columns scroll sideways below 1280px. Each column header has a small square in its stage color, the stage name, a count chip, value and expected figures, and the colored value bar. Cards are `soft` blocks with name and value on the first line, organization and date on the second. A card being dragged lifts with a shadow and a slight tilt.
+- **LAY-07** **Sign-in screen:** no top bar. One `panel` 360px wide, centered on the `page` background, with 32px padding. In it, from the top: the wordmark, the tagline "Sign in to your team's CRM" in Instrument Serif 18px italic, `ink-muted`, then the email and password fields, labelled, full width, and a full-width primary "Sign in" button. A wrong email or password shows in an `alert-tint` panel with `alert-text`, between the fields and the button. Below the panel, in `ink-muted` small print: "Ask your team's admin to add you."
+- **LAY-08** **User menu:** opens under the button, aligned to its right edge, as a `panel` menu like the row menus, 240px wide. The name is in 13.5px / 600 `ink` with the email below it in `ink-muted` small print; then a "Theme" label in `ink-muted` small print over the three choices; then "Sign out". The groups are spaced apart, not separated by lines. Hover uses `hover`.
 
 ## Components and libraries
 

@@ -10,7 +10,7 @@ Part of the spec. `docs/spec.md` has the summary of the whole product and the in
 
 ## Records
 
-- **REC-01** Every record has `id`, `is_active` (default true), `created_at` and `updated_at`. Nothing is ever deleted.
+- **REC-01** Every organization, contact, deal and activity has `id`, `is_active` (default true), `created_at`, `updated_at`, `created_by` and `updated_by`. The last two point at users (REC-07): who added it and who last changed it. Nothing is ever deleted.
 
 ## Rules
 
@@ -21,3 +21,4 @@ Part of the spec. `docs/spec.md` has the summary of the whole product and the in
   - **RULE-13** Activities of an inactive contact or deal stay as they are but don't show anywhere, because their parent is hidden.
 - **RULE-14** **Reactivating:** the record becomes active again with every field and link as it was. Reactivating an organization also reactivates the records carrying its `deactivated_with_org_id`, and clears that field.
 - **RULE-15** **Inactive records are left out of:** default table views, pickers for new links, the pipeline board, every dashboard figure, timelines, recent activity and follow-ups.
+- **RULE-16** **Who:** adding a record sets `created_by` and `updated_by` to the signed-in user; any later change sets `updated_by`. That includes changes the app makes as a result: a stage-change entry (RULE-02) is added by the person who moved the deal, a contact made a customer by a won deal (RULE-03) is changed by the person who won it, and records deactivated or reactivated with their organization (RULE-11, RULE-14) are changed by the person who did it.

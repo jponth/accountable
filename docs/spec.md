@@ -8,43 +8,46 @@ A small business keeps track of its customers and sales in spreadsheets, inboxes
 
 ## Product
 
-Accountable is a business management system: a sales CRM that will grow into a full Business OS, including ERP. Today it is a complete sales CRM for one person, running on their own computer: a private Salesforce that does the everyday CRM essentials really well, and feels sharp, modern and professional.
+Accountable is a business management system: a sales CRM that will grow into a full Business OS, including ERP. Today it is a complete sales CRM for a small team, shared on the web: a private Salesforce that does the everyday CRM essentials really well, and feels sharp, modern and professional.
 
-It has five sections: Dashboard, Organizations, Contacts, Deals and Pipeline. It keeps four kinds of record: organizations, contacts, deals and activities. Nothing is ever deleted; any record can be made inactive and reactivated later.
+It has five sections: Dashboard, Organizations, Contacts, Deals and Pipeline. It keeps four kinds of record: organizations, contacts, deals and activities. Everyone signs in and works on the same records, and each record shows who added it. Nothing is ever deleted; any record can be made inactive and reactivated later.
 
 ### Users
 
-- One salesperson, using Accountable on their own computer every day.
+- A small sales team, each person signing in with their own email and password and using Accountable every day. Everyone can do everything.
+- Whoever runs Accountable adds people in Supabase's dashboard; there's no sign-up in the app.
 - It doubles as a course project and demo, so it has to work and look great with the sample data.
 - No other systems are involved.
 
 ### Constraints
 
 - Built with the technology in `docs/TECH_STACK.md`.
-- Runs locally with one documented command on Mac, Linux and Windows, and needs no internet connection to use.
+- The shared app runs on Render's free plan, with its data in Postgres on Supabase, and needs an internet connection.
+- Also runs on this computer with one documented command on Mac, Linux and Windows: against Supabase when its settings are in `.env`, or in local mode, on a SQLite file with built-in test users and no internet, when they aren't. The tests always use local mode.
 - Every change is kept: it's still there after a browser refresh and after the app restarts.
-- One documented command resets the data to the sample data.
+- One documented command resets the local SQLite file to the sample data. Nothing in the app resets the shared data on Supabase.
 
 ### Not in the product
 
-Sign-in, user accounts or several users; following the device's own dark mode setting; a layout for phones; AI features; email, calendar or phone integrations; currencies other than US dollars; reports beyond the dashboard; tags or custom fields; changing the pipeline stages; importing or exporting data; permanently deleting records; choosing the dashboard's date range; making Accountable available beyond the computer it runs on.
+Roles and permissions; a sign-up page; signing in with Google or a magic link; resetting or changing a password, or changing your name, in the app; a layout for phones; AI features; email, calendar or phone integrations; currencies other than US dollars; reports beyond the dashboard; tags or custom fields; changing the pipeline stages; importing or exporting data; permanently deleting records; choosing the dashboard's date range; a web address other than Render's onrender.com one; keeping the shared app awake on Render's free plan.
 
 ## Areas
 
 | File | Area | Requirement IDs | Decisions |
 |---|---|---|---|
-| `docs/specs/records.md` | Fields every record has, deactivating and reactivating | REC-01, RULE-10, RULE-11, RULE-12, RULE-13, RULE-14, RULE-15 | 1, 2 |
+| `docs/specs/records.md` | Fields every record has, deactivating and reactivating, who added and changed it | REC-01, RULE-10, RULE-11, RULE-12, RULE-13, RULE-14, RULE-15, RULE-16 | 1, 2 |
 | `docs/specs/organizations.md` | The organization record and the Organizations screen | REC-02, ORG | |
 | `docs/specs/contacts.md` | The contact record and the Contacts screen | REC-03, CON | |
 | `docs/specs/deals.md` | The deal record, stage and revenue rules, the Deals screen | REC-04, REC-05, RULE-01, RULE-02, RULE-03, RULE-04, RULE-05, RULE-06, RULE-07, RULE-09, DEAL | 8, 9 |
 | `docs/specs/activities.md` | The activity record, follow-ups and timelines | REC-06, RULE-08, TL | 7, 10 |
 | `docs/specs/pipeline.md` | The Pipeline board | PIPE | 5 |
 | `docs/specs/dashboard.md` | The Dashboard | DASH | |
-| `docs/specs/search.md` | Global search in the top bar | SRCH | |
-| `docs/specs/app-shell.md` | Top bar, navigation, light and dark mode | APP | 12, 14 |
+| `docs/specs/search.md` | Global search in the top bar | SRCH | 19 |
+| `docs/specs/app-shell.md` | Top bar, navigation, the user menu, light, dark and system themes | APP | 12, 14 |
+| `docs/specs/accounts.md` | Sign-in, signing out, users, who added and changed each record, local mode | AUTH, REC-07 | 15, 16, 17, 18 |
 | `docs/specs/tables-and-forms.md` | What every table and form does | TBL, FORM | |
 | `docs/specs/sample-data.md` | The sample data | SEED | 11 |
-| `docs/specs/non-functional.md` | Running, speed, keyboard, contrast, console | NFR | |
+| `docs/specs/non-functional.md` | Running locally and on Render, settings, speed, keyboard, contrast, console, checks | NFR | 20 |
 | `docs/specs/design.md` | The look: feel, type, colors, surfaces, layout, libraries, states | FEEL, TYPE, COL, SURF, LAY, LIB, STATE | 3, 4, 6, 13 |
 
 A prefix on its own (such as DASH) means every ID with that prefix is in that file.
@@ -58,6 +61,7 @@ Each requirement has an ID (for example `RULE-03`) so tests, plans and status no
 | REC | Records |
 | RULE | Rules |
 | APP | App shell and navigation |
+| AUTH | Sign-in and users |
 | DASH | Dashboard |
 | ORG | Organizations screen |
 | CON | Contacts screen |
