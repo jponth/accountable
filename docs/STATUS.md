@@ -98,7 +98,7 @@ What the checks found, and the fixes (no rule was loosened):
 ## Dark mode (2026-12-14, branch `dark-mode`)
 
 Built following `docs/changes/dark-mode/plan.md`, Phases 0 to 5:
-- Tokens: `tokens.css` has a `:root[data-theme="dark"]` block with every dark value from COL-01, black shadows and scrim, and `color-scheme: dark`. `--on-dark` is now `--on-strong`. New tokens `on-bright`, `on-deep`, `primary-hover`, `tooltip` and `on-tooltip`, all in the COL-01 table. No color is written outside `tokens.css`.
+- Tokens: `tokens.css` has a `:root[data-theme="dark"]` block with every dark value from COL-01, black shadows and scrim, and `color-scheme: dark`. `--on-dark` is now `--on-strong`. New tokens `on-bright`, `primary-hover`, `tooltip` and `on-tooltip`, all in the COL-01 table. Light `info-text` (links) is darker, `#0C7497` instead of `#0E7A9E`, so it meets 4.5:1 on every light background. No color is written outside `tokens.css`.
 - Mode: `lib/theme.ts` (key `accountable-theme`), `lib/useTheme.ts`, and an inline script at the top of `index.html` that sets `data-theme` before the page draws. `ThemeToggle` sits after "New deal" in the top bar.
 - Charts read their colors from the tokens through `useChartColors()` and read them again when the mode changes. The Sonner `Toaster` gets the mode, and toasts sit on `panel` with `ink` text.
 - Light mode compared pixel by pixel with screenshots taken before any change: identical apart from the top bar, where the search box and "New deal" move left to make room for the toggle.
@@ -109,13 +109,15 @@ Tests: new `tokens.test.ts`, `theme.test.ts`, `ThemeToggle.test.tsx`, `chartThem
 
 Choices made during Build:
 - Chart and figure tooltips were Midnight with white text, drawn from `ink` and `on-dark`. In dark mode that would have made them Sea Mist, but COL-07 asks for `panel` with `ink`. The new `tooltip` and `on-tooltip` tokens keep the light look and give COL-07 in dark.
-- `on-bright` also covers the Lost fill, which has Midnight text in both modes like Sea Green, Marigold and Coral.
 - Sonner keeps its own thin border color on toasts (a neutral grey in each mode). Changing it would change light mode slightly.
 
-Open question: light `info-text` (`#0E7A9E`, the link color) is under 4.5:1 on `page` (4.41), `hover` (4.25), `late-tint` (4.29) and `info-tint` (4.28). That was already the case before dark mode, and axe doesn't catch it because links rest on `panel` and `soft`, where they pass, and only sit on `hover` while a row is hovered. Fixing it means a darker light `info-text`, which changes light mode, so it is left for a decision. `tokens.test.ts` lists the four pairs by name, so any new shortfall still fails.
+Review fixes:
+- Light `info-text` was under 4.5:1 on `page` (4.41), `hover` (4.25), `late-tint` (4.29) and `info-tint` (4.28), from before dark mode. Now `#0C7497`: 4.61 at worst (`hover`). `tokens.test.ts` no longer lists exceptions. Links are a touch darker in light mode, the one intended change to it.
+- The stage `onColor` field was never read (stage colors carry no text), so it is gone, with the `on-deep` token that only it used. COL-05 says so.
+- `tokens.test.ts` also checks `on-strong` on `primary-text` (checked checkboxes).
+- `plan.md` now lists the `tooltip` tokens and the `info-text` change.
 
 ## Next
 
-- Review the `dark-mode` change, then decide on the light `info-text` contrast question above.
 - Phase 8 hand-over: walk through every section in a real browser against the mockups (success criterion 11).
 - Decide whether RULE-13 should keep a won or lost deal's timeline visible after its organization (and so its main contact) is deactivated (see the review above).

@@ -10,9 +10,9 @@ The approach: `tokens.css` keeps the light values on `:root` and adds a `:root[d
 
 | File | Change |
 |---|---|
-| `frontend/src/styles/tokens.css` | Add the dark block with a dark value for every token (COL-01), dark shadows and scrim (COL-06) and `color-scheme: dark`, so native scrollbars, date pickers and autofill follow. Rename `--on-dark` to `--on-strong`. Add `--on-bright` (Midnight, text on Sea Green, Marigold and Coral fills), `--on-deep` (white, text on Cerulean and Raspberry fills) and `--primary-hover`, so no color is written anywhere else |
+| `frontend/src/styles/tokens.css` | Add the dark block with a dark value for every token (COL-01), dark shadows and scrim (COL-06) and `color-scheme: dark`, so native scrollbars, date pickers and autofill follow. Rename `--on-dark` to `--on-strong`. Add `--on-bright` (Midnight, text on the Sea Green primary button), `--primary-hover`, and `--tooltip` and `--on-tooltip` (chart and figure tooltips, COL-07), so no color is written anywhere else. Darken light `--info-text` from `#0E7A9E` to `#0C7497`, so links meet 4.5:1 on every light background (NFR-04) |
 | `frontend/src/styles/global.css` | `.btn-primary:hover` uses `--primary-hover` instead of `#05c793` |
-| `frontend/src/lib/stages.ts` | Stage `onColor` uses `--on-bright`, `--on-deep` and `--on-strong` instead of `--ink` and `#fff` (COL-05) |
+| `frontend/src/lib/stages.ts` | Remove the unused `onColor` field and its literal `#fff`: stage colors never carry text (COL-05) |
 | `frontend/src/components/*.module.css`, `frontend/src/pages/**/*.module.css` | `--on-dark` becomes `--on-strong`. Anything else that reads wrong in dark mode is fixed through tokens only |
 | `frontend/index.html` | Inline script that reads the stored mode and sets `data-theme` on `<html>` before the stylesheet and app load (APP-05) |
 | `frontend/src/lib/theme.ts` (new) | Read, store and apply the mode. One storage key, `accountable-theme`. Anything but `"dark"`, or storage that throws, means light (APP-03) |
@@ -20,7 +20,8 @@ The approach: `tokens.css` keeps the light values on `:root` and adds a `:root[d
 | `frontend/src/components/ThemeToggle.tsx` (new) | The icon button: a moon in light mode and a sun in dark mode, labelled "Switch to dark mode" or "Switch to light mode" (APP-04) |
 | `frontend/src/components/TopBar.tsx`, `TopBar.module.css` | The toggle goes after "New deal" (APP-01, LAY-01) |
 | `frontend/src/pages/Dashboard/chartTheme.ts` | The hard-coded chart colors become a `useChartColors()` hook. It reads them from the tokens, so they stay in one place, and reads them again when the mode changes (COL-04, COL-07) |
-| `frontend/src/pages/Dashboard/RevenueChart.tsx`, `DealsWonChart.tsx`, `FigureStrip.tsx`, `ChartTooltip.tsx` | Use `useChartColors()` |
+| `frontend/src/pages/Dashboard/RevenueChart.tsx`, `DealsWonChart.tsx`, `FigureStrip.tsx` | Use `useChartColors()` |
+| `frontend/src/pages/Dashboard/Dashboard.module.css` | Tooltips use `--tooltip` and `--on-tooltip` (COL-07) |
 | `frontend/src/App.tsx` | The Sonner `Toaster` gets `theme` from `useTheme`, and its toast style uses `--panel` and `--ink` (APP-06) |
 
 **Tests**
@@ -39,7 +40,7 @@ The approach: `tokens.css` keeps the light values on `:root` and adds a `:root[d
 
 | File | Change |
 |---|---|
-| `docs/spec.md` | Add the `on-bright`, `on-deep` and `primary-hover` rows to the COL-01 table |
+| `docs/spec.md` | Add the `on-bright`, `primary-hover`, `tooltip` and `on-tooltip` rows to the COL-01 table, and the new light `info-text` |
 | `docs/trace_matrix.md` | Rows for APP-03, APP-04, APP-05, APP-06, COL-05, COL-06, COL-07, and updated rows for the requirements this change touches. The header names this plan alongside the mvp plan |
 | `docs/changes/dark-mode/*.png` | `dashboard-light.png`, `dashboard-dark.png`, `pipeline-light.png`, `pipeline-dark.png` |
 | `docs/STATUS.md` | What was built |
@@ -97,7 +98,7 @@ Requirements: APP-06, NFR-04, FEEL-01, COL-02, SURF-01, SURF-03, SURF-04, LAY-03
 - **Light mode drifts.** A token mistake or the rename could change light mode by accident. Mitigation: `tokens.test.ts` pins every light value to the spec, and the Phase 0 screenshots are compared after Phase 1 and Phase 4. That comparison is by hand, not in CI, because pixel snapshots differ between macOS and the Linux runner.
 - **Charts keep old colors.** Recharts writes colors as SVG attributes, which don't resolve CSS variables, so the charts can't simply use the tokens. `useChartColors()` reads the computed token values and reads them again on every mode change. An end-to-end check confirms the chart lines change color after toggling.
 - **A flash of light mode.** This happens if the inline script runs late or uses a different key from `theme.ts`. The script goes in `<head>` before anything else, and `theme.spec.ts` proves it works with the app's JavaScript blocked, so the attribute can only have come from the script.
-- **Text on brand fills breaks in dark mode.** Stage badges and the primary button use `--ink` for text, which turns light in dark mode. The new `--on-bright` and `--on-deep` tokens keep that text fixed, and the axe run in dark mode catches any that are missed.
+- **Text on brand fills breaks in dark mode.** The primary button uses `--ink` for text, which turns light in dark mode. The new `--on-bright` token keeps that text fixed, and the axe run in dark mode catches any that are missed.
 - **Third-party parts don't follow the mode.** Radix dialogs and menus, Sonner toasts, the dnd-kit drag overlay and native inputs. Radix and dnd-kit are styled by our CSS, Sonner gets `theme`, and `color-scheme` covers native controls. Phase 4 checks each one by eye.
 - **Local storage isn't available.** For example, if the browser blocks it. `theme.ts` catches the error and falls back to light without crashing. The toggle still works for the session.
 - **jsdom doesn't apply our stylesheets.** Unit tests can't see real computed colors, so `chartTheme.test.ts` sets the token values on `<html>` itself, and the contrast checks read `tokens.css` as text.
@@ -113,7 +114,7 @@ Bracketed IDs are what each test proves. They feed `docs/trace_matrix.md`.
 - Every light value matches the Light column of COL-01 in the spec. [COL-01]
 - Every token on `:root` has a dark value, and the dark values match the Dark column of COL-01. [COL-01]
 - Every text and background pair in COL-01 meets 4.5:1 in both modes: `ink`, `ink-muted`, `primary-text`, `secondary-text`, `info-text`, `info-strong` and `alert-text` on `page`, `panel`, `soft`, `hover`, `late-tint` and their own tints. [NFR-04]
-- `on-strong` on `ink` and on `alert-text`, `on-bright` on Sea Green, Marigold and Coral, and `on-deep` on Cerulean and Raspberry at large text, all in both modes. [NFR-04, COL-05, SURF-04]
+- `on-strong` on `ink`, `alert-text` and `primary-text`, `on-tooltip` on `tooltip`, and `on-bright` on Sea Green, all in both modes. [NFR-04, COL-05, SURF-04]
 - No CSS, TS or TSX file outside `tokens.css` contains a hex, `rgb()` or `rgba()` color. [COL-01]
 
 `frontend/src/lib/theme.test.ts`

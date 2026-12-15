@@ -61,15 +61,6 @@ const OWN_TINT: Record<string, string> = {
   "alert-text": "alert-tint",
 };
 
-// Light-mode pairs that were under 4.5:1 before dark mode. Light mode must not change in this
-// change, so they are listed here, visibly, until the spec decides on a darker info-text.
-const KNOWN_LIGHT_SHORTFALLS = [
-  "info-text on page",
-  "info-text on hover",
-  "info-text on late-tint",
-  "info-text on info-tint",
-];
-
 function textPairs() {
   return TEXT_TOKENS.flatMap((text) =>
     [...BACKGROUNDS, ...(OWN_TINT[text] ? [OWN_TINT[text]] : [])].map((bg) => [text, bg]),
@@ -86,7 +77,7 @@ describe("color tokens (COL-01)", () => {
 
   it("reads the whole COL-01 table from the spec", () => {
     expect(table.map((row) => row.name)).toEqual(
-      expect.arrayContaining(["page", "panel", "ink", "on-strong", "on-bright", "on-deep"]),
+      expect.arrayContaining(["page", "panel", "ink", "on-strong", "on-bright", "tooltip"]),
     );
     expect(table.length).toBeGreaterThanOrEqual(29);
   });
@@ -118,20 +109,16 @@ describe("text contrast (NFR-04)", () => {
       const failing = textPairs()
         .filter(([text, bg]) => contrast(palette[text], palette[bg]) < 4.5)
         .map(([text, bg]) => `${text} on ${bg}`);
-      expect(failing).toEqual(mode === "light" ? KNOWN_LIGHT_SHORTFALLS : []);
+      expect(failing).toEqual([]);
     });
 
     it(`keeps text on fills readable in ${mode} mode (COL-05, SURF-04)`, () => {
       expect(contrast(palette["on-strong"], palette.ink)).toBeGreaterThanOrEqual(4.5);
       expect(contrast(palette["on-strong"], palette["alert-text"])).toBeGreaterThanOrEqual(4.5);
+      // Checked checkboxes
+      expect(contrast(palette["on-strong"], palette["primary-text"])).toBeGreaterThanOrEqual(4.5);
       expect(contrast(palette["on-tooltip"], palette.tooltip)).toBeGreaterThanOrEqual(4.5);
-      for (const fill of ["primary", "secondary", "tertiary", "lost"]) {
-        expect(contrast(palette["on-bright"], palette[fill])).toBeGreaterThanOrEqual(4.5);
-      }
-      // White on Cerulean and Raspberry is for large text only (decision 3)
-      for (const fill of ["info", "alert"]) {
-        expect(contrast(palette["on-deep"], palette[fill])).toBeGreaterThanOrEqual(3);
-      }
+      expect(contrast(palette["on-bright"], palette.primary)).toBeGreaterThanOrEqual(4.5);
     });
   }
 
@@ -140,7 +127,6 @@ describe("text contrast (NFR-04)", () => {
       expect(dark[token]).toBe(light[token]);
     }
     expect(dark["on-bright"]).toBe("#073b4c");
-    expect(dark["on-deep"]).toBe("#ffffff");
   });
 });
 

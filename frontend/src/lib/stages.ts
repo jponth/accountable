@@ -7,8 +7,6 @@ export type StageInfo = {
   isOpen: boolean;
   /** Fill color token. */
   color: string;
-  /** Text color on the fill, for large text. */
-  onColor: string;
 };
 
 export const STAGES: StageInfo[] = [
@@ -18,7 +16,6 @@ export const STAGES: StageInfo[] = [
     probability: 10,
     isOpen: true,
     color: "var(--primary)",
-    onColor: "var(--on-bright)",
   },
   {
     key: "qualified",
@@ -26,7 +23,6 @@ export const STAGES: StageInfo[] = [
     probability: 25,
     isOpen: true,
     color: "var(--secondary)",
-    onColor: "var(--on-bright)",
   },
   {
     key: "proposal",
@@ -34,7 +30,6 @@ export const STAGES: StageInfo[] = [
     probability: 50,
     isOpen: true,
     color: "var(--tertiary)",
-    onColor: "var(--on-bright)",
   },
   {
     key: "negotiation",
@@ -42,7 +37,6 @@ export const STAGES: StageInfo[] = [
     probability: 75,
     isOpen: true,
     color: "var(--info)",
-    onColor: "var(--on-deep)",
   },
   {
     key: "won",
@@ -50,7 +44,6 @@ export const STAGES: StageInfo[] = [
     probability: 100,
     isOpen: false,
     color: "var(--ink)",
-    onColor: "var(--on-strong)",
   },
   {
     key: "lost",
@@ -58,7 +51,6 @@ export const STAGES: StageInfo[] = [
     probability: 0,
     isOpen: false,
     color: "var(--lost)",
-    onColor: "var(--on-bright)",
   },
 ];
 

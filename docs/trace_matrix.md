@@ -167,7 +167,7 @@ When a requirement or test changes, update the bracketed IDs in the plan that ow
 | NFR-01 | Runs with `npm run dev`; no internet needed after install | 0, 8 | `smoke.spec.ts` | the "no internet" part is checked by hand with the network off |
 | NFR-02 | Every screen loads, and every action responds, in under a second with the... | 2 | `test_speed.py`, `smoke.spec.ts` |  |
 | NFR-03 | Keyboard: every action can be done by keyboard, focus is always visible,... | 7 | `RecordDialog.test.tsx`, `pipeline.spec.ts`, `a11y.spec.ts`, `PipelinePage.test.tsx` |  |
-| NFR-04 | Text contrast is at least 4.5:1, or 3:1 for large text | 7, dm 1 | `a11y.spec.ts`, `tokens.test.ts` | axe runs in both modes; `tokens.test.ts` checks every token pair in both modes, with four known light-mode `info-text` pairs listed (see STATUS) |
+| NFR-04 | Text contrast is at least 4.5:1, or 3:1 for large text | 7, dm 1 | `a11y.spec.ts`, `tokens.test.ts` | axe runs in both modes; `tokens.test.ts` checks every text and background token pair in both modes |
 | NFR-05 | No errors in the browser console | 7 | every e2e spec (console check in `fixtures.ts`) |  |
 
 ## FEEL: Feel
@@ -192,7 +192,7 @@ When a requirement or test changes, update the bracketed IDs in the plan that ow
 | COL-02 | Contact status: Lead uses Cerulean, Qualified uses Marigold, and Customer uses... | 3, dm 4 | manual | by eye at hand-over, and in dark mode in dm 4 |
 | COL-03 | Chart series follow the brand order: Sea Green, Marigold, Coral, Cerulean,... | 6 | manual | by eye at hand-over |
 | COL-04 | The revenue line is Sea Green, with a light solid fill under it (no gradient) | 6, dm 3 | `chartTheme.test.ts`, `theme.spec.ts` | chart colors come from the tokens; the fill by eye |
-| COL-05 | Brand fills are the same in both modes, and so is the text on them | dm 1 | `tokens.test.ts` |  |
+| COL-05 | Brand fills are the same in both modes, and so is the text on them | dm 1 | `tokens.test.ts` | that stage colors carry no text, by code review |
 | COL-06 | Shadows, focus ring and the dialog scrim are tokens too | dm 1 | `tokens.test.ts` | the focus ring color also in `a11y.spec.ts` |
 | COL-07 | In dark mode, charts keep their series colors | dm 3 | `theme.spec.ts`, `chartTheme.test.ts` | tooltips and the current month's bar by eye in dm 4 |
 

@@ -291,8 +291,7 @@ From the C mockup, the global search box went into the product. Its "Late only" 
 | `ink` | `#073B4C` Midnight | `#CDD8DB` Sea Mist | text, selected nav tab fill, Won stage |
 | `ink-muted` | `#4F6A75` | `#93A9B1` | secondary text, inactive rows (at least 4.5:1 on `panel`, `page`, `soft`, `hover` and `late-tint` in its mode; the first light choice, `#5B7681`, fell under 4.5:1 on the tinted backgrounds) |
 | `on-strong` | `#FFFFFF` | `#071A21` | text on `ink` and `alert-text` fills: the selected nav tab, overdue and "Late" tags, checked checkboxes |
-| `on-bright` | `#073B4C` | same | text on Sea Green, Marigold, Coral and Lost fills: primary buttons, stage colors |
-| `on-deep` | `#FFFFFF` | same | text on Cerulean and Raspberry fills, at 18px bold and up (decision 3) |
+| `on-bright` | `#073B4C` | same | text on Sea Green fills: primary buttons |
 | `tooltip` | `#073B4C` | `#071A21` | chart and figure tooltips (on `panel` in dark mode, COL-07) |
 | `on-tooltip` | `#FFFFFF` | `#CDD8DB` | tooltip text |
 | `primary` | `#06D6A0` Sea Green, Midnight text | same | primary buttons, New stage |
@@ -305,7 +304,7 @@ From the C mockup, the global search box went into the product. Its "Late only" 
 | `tertiary` | `#F78C6B` Coral, Midnight text | same | Proposal stage |
 | `tertiary-tint` | `#FEEBE5` | `#3D2219` | Coral tints |
 | `info` | `#118AB2` Cerulean | same | Negotiation stage, links in large text, info badges (white text at 18px bold and up) |
-| `info-text` | `#0E7A9E` (4.9:1 on white) | `#5CB8DA` (7.9:1 on `panel`) | links and info text |
+| `info-text` | `#0C7497` (5.3:1 on white, at least 4.5:1 on `page`, `soft`, `hover`, `late-tint` and `info-tint`) | `#5CB8DA` (7.9:1 on `panel`) | links and info text |
 | `info-strong` | `#0A6584` | `#7CC8E4` | Lead pill text |
 | `info-tint` | `#E5F2F7` | `#0E2E3D` | Lead pill |
 | `alert` | `#EF476F` Raspberry | same | late deals, overdue follow-ups (white text at 18px bold and up) |
@@ -318,7 +317,7 @@ From the C mockup, the global search box went into the product. Its "Late only" 
 
 - **COL-03** Chart series follow the brand order: Sea Green, Marigold, Coral, Cerulean, Raspberry.
 - **COL-04** The revenue line is Sea Green, with a light solid fill under it (no gradient). The deals-won bars are Cerulean. Sparklines use their tile's color: Sea Green for revenue, `ink` for deals won (Midnight in light mode, Sea Mist in dark).
-- **COL-05** Brand fills (`primary`, `secondary`, `tertiary`, `info`, `alert`, `lost`) are the same in both modes. Text on Sea Green, Marigold and Coral fills stays Midnight `#073B4C` in both modes, and white text on Cerulean and Raspberry follows decision 3 in both.
+- **COL-05** Brand fills (`primary`, `secondary`, `tertiary`, `info`, `alert`, `lost`) are the same in both modes. Text on Sea Green fills (the primary button) stays Midnight `#073B4C` in both modes. Stage colors are drawn as dots, squares, bars and funnel blocks, never with text on them.
 - **COL-06** Shadows, focus ring and the dialog scrim are tokens too. In dark mode, shadows and the scrim use black instead of Midnight, so they still show against the dark page, and the focus ring stays Cerulean.
 - **COL-07** In dark mode, charts keep their series colors. Axis labels use `ink-muted`, gridlines use `grid`, the fill under the revenue line is a faint solid Sea Green, and tooltips sit on `panel` with `ink` text. The current month's dashed line and lighter bar stay distinguishable from past months.
 
