@@ -128,3 +128,8 @@ Harness improved (`docs/IMPROVE.md`), for the two mistakes that happened in both
 
 - Phase 8 hand-over: walk through every section in a real browser against the mockups (success criterion 11).
 - Decide whether RULE-13 should keep a won or lost deal's timeline visible after its organization (and so its main contact) is deactivated (see the review above).
+
+## Ideas for later
+
+- Bug: the flag to show deleted deals is not visible in the Pipeline panel.
+- Feature: for won deals, track execution status: % of work completed, payments received, and the executive or project manager.
