@@ -129,6 +129,11 @@ Subagents (branch `subagents`, harness only, no app change):
 - `.claude/agents/ui-check.md`: opens each screen of the running app with the Playwright MCP server, in light and dark mode, screenshots into `.playwright-mcp/` and checks them against the brand skill and `docs/spec.md`. No edit or shell tools; runs on Sonnet. A PreToolUse hook in its frontmatter, `.claude/hooks/ui-check-files.mjs`, blocks any Playwright tool call whose `filename` isn't a bare name (a folder, `..` or `~`), so screenshots can only land in `.playwright-mcp/`.
 - `AGENTS.md` has a Subagents section: an agent's limits are enforced by a hook, not just its prompt, and every tool that can write files (Bash, MCP tools with a filename) needs one. Answers a mistake made twice on this branch: an agent's limits left to its prompt, with a write path (Playwright's screenshot filename) left unguarded.
 
+Quicker CI (harness only, no app change):
+- `.github/workflows/ci.yml` runs `npm run check:quick` instead of `npm run check`, so CI leaves out the end-to-end tests, which took most of each run. They still run in `npm run check` on your computer, which is now their only run, so run it before every merge.
+- Taken out with them: the step that uploaded the Playwright report on failure, and the comment about the runner's Google Chrome. `playwright.config.ts` no longer adds an HTML reporter when `CI` is set, since that report existed only for the upload.
+- `AGENTS.md` and `docs/TECH_STACK.md` describe CI as it is now. `docs/spec.md` doesn't mention CI, so it needed no change.
+
 ## Next
 
 - Phase 8 hand-over: walk through every section in a real browser against the mockups (success criterion 11).
