@@ -44,6 +44,14 @@ Hooks:
 
 CI (`.github/workflows/ci.yml`): on every push to any branch, one job named `check` runs gitleaks first, then `npm run check`. On failure it uploads the Playwright report
 
+## Subagents
+
+Subagents live in `.claude/agents/`. When one must not change something, enforce it with a hook script in its frontmatter (`.claude/hooks/`), not only with a line in its prompt.
+
+- Leaving out Edit and Write doesn't make an agent read-only. Any tool that takes a path or filename can write files: Bash, and MCP tools such as Playwright's screenshot. Each one it gets needs a hook that limits what it can write and where
+- Test the hook with allowed and blocked input before calling the agent done
+- Existing hooks: `.claude/hooks/reviewer-readonly.mjs` (reviewer: read-only Bash), `.claude/hooks/ui-check-files.mjs` (ui-check: Playwright files only as bare names in `.playwright-mcp/`)
+
 ## Testing
 
 `npm test` runs every test. It regenerates the API types, then runs the backend unit tests (pytest), the frontend type check and unit tests (tsc + vitest), and the Playwright end-to-end tests, in that order. It stops at the first failure and exits non-zero, so it only passes when everything passes. Run a single layer with `npm run test:backend`, `npm run test:frontend` or `npm run test:e2e`

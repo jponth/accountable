@@ -124,6 +124,11 @@ Harness improved (`docs/IMPROVE.md`), for the two mistakes that happened in both
 - A spec claim had no test (mvp finding 5, dark-mode `on-strong` pair): `docs/REVIEW.md` has a Proof pass, which also treats a test that expects known failures as a finding.
 - `docs/IMPROVE.md` now says to compare with earlier reviews in STATUS.md and to note harness changes here.
 
+Subagents (branch `subagents`, harness only, no app change):
+- `.claude/agents/reviewer.md`: reviews the branch against `main` with `docs/REVIEW.md`, reports findings by severity. Read, Grep, Glob and read-only Bash; runs on Sonnet. A PreToolUse hook in its frontmatter, `.claude/hooks/reviewer-readonly.mjs`, blocks any Bash command not on a read-only list (git diff, log, show and the like, grep, ls, cat), plus writing redirects and `$(...)`. It applies to the reviewer only.
+- `.claude/agents/ui-check.md`: opens each screen of the running app with the Playwright MCP server, in light and dark mode, screenshots into `.playwright-mcp/` and checks them against the brand skill and `docs/spec.md`. No edit or shell tools; runs on Sonnet. A PreToolUse hook in its frontmatter, `.claude/hooks/ui-check-files.mjs`, blocks any Playwright tool call whose `filename` isn't a bare name (a folder, `..` or `~`), so screenshots can only land in `.playwright-mcp/`.
+- `AGENTS.md` has a Subagents section: an agent's limits are enforced by a hook, not just its prompt, and every tool that can write files (Bash, MCP tools with a filename) needs one. Answers a mistake made twice on this branch: an agent's limits left to its prompt, with a write path (Playwright's screenshot filename) left unguarded.
+
 ## Next
 
 - Phase 8 hand-over: walk through every section in a real browser against the mockups (success criterion 11).
