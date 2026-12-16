@@ -10,8 +10,8 @@ When a requirement or test changes, update the bracketed IDs in the plan that ow
 ## Summary
 
 - 149 requirements
-- 125 proved by automated tests (some also checked by hand)
-- 24 checked by hand only
+- 126 proved by automated tests (some also checked by hand)
+- 23 checked by hand only
 - 0 gaps
 
 ## REC: Records
@@ -207,7 +207,7 @@ When a requirement or test changes, update the bracketed IDs in the plan that ow
 
 | ID | Requirement | Phase | Proved by | Notes |
 |---|---|---|---|---|
-| FEEL-01 | Calm, confident, and focused on data, at a fairly dense, analyst-style density | 8, dm 4 | manual | by eye at hand-over, against the C mockups; dark mode by eye in dm 4 |
+| FEEL-01 | Calm, confident, and focused on data, at a fairly dense, analyst-style density; usable down to 1024px | 8, dm 4 | `smoke.spec.ts`, manual | the top bar's fit at 1024, 1100, 1181, 1261 and 1440px by test; the rest by eye at hand-over, against the C mockups; dark mode by eye in dm 4 |
 
 ## TYPE: Typography
 
@@ -243,7 +243,7 @@ When a requirement or test changes, update the bracketed IDs in the plan that ow
 
 | ID | Requirement | Phase | Proved by | Notes |
 |---|---|---|---|---|
-| LAY-01 | Top bar: on the page background; wordmark, Local mode tag, tabs, search, New deal, user menu circle; one line down to 1024px | 0, dm 2, mu 3 | `App.test.tsx`, manual | the order and the tag by test; the look by eye and ui-check; the narrow widths measured in the browser at 1024, 1100, 1101, 1181, 1200, 1261, 1280 and 1440px |
+| LAY-01 | Top bar: on the page background; wordmark, Local mode tag, tabs, search, New deal, user menu circle; one line down to 1024px | 0, dm 2, mu 3 | `App.test.tsx`, `smoke.spec.ts`, manual | the order and the tag by test; one line, inside the page, at 1024 to 1440px by `smoke.spec.ts`; the look by eye and ui-check |
 | LAY-02 | Content: max width 1440px, 32px side padding, 18px gap between panels | 0 | manual | by eye at hand-over |
 | LAY-03 | Dashboard | 6, dm 4 | manual | by eye, against `c-ledger-dashboard.png`; dark mode in `docs/changes/dark-mode/dashboard-dark.png` |
 | LAY-04 | List pages: title on the left with the "New" button on the right | 4 | manual | by eye at hand-over |

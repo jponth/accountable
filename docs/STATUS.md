@@ -127,7 +127,7 @@ Harness improved (`docs/IMPROVE.md`), for the two mistakes that happened in both
 
 Subagents (branch `subagents`, harness only, no app change):
 - `.claude/agents/reviewer.md`: reviews the branch against `main` with `docs/REVIEW.md`, reports findings by severity. Read, Grep, Glob and read-only Bash; runs on Sonnet. A PreToolUse hook in its frontmatter, `.claude/hooks/reviewer-readonly.mjs`, blocks any Bash command not on a read-only list (git diff, log, show and the like, grep, ls, cat), plus writing redirects and `$(...)`. It applies to the reviewer only.
-- `.claude/agents/ui-check.md`: opens each screen of the running app with the Playwright MCP server, in light and dark mode, screenshots into `.playwright-mcp/` and checks them against the brand skill and `docs/spec.md`. No edit or shell tools; runs on Sonnet. A PreToolUse hook in its frontmatter, `.claude/hooks/ui-check-files.mjs`, blocks any Playwright tool call whose `filename` isn't a bare name (a folder, `..` or `~`), so screenshots can only land in `.playwright-mcp/`.
+- `.claude/agents/ui-check.md`: opens each screen of the running app with the Playwright MCP server, in light and dark mode, screenshots into `.playwright-mcp/` and checks them against the brand skill and `docs/spec.md`. No edit or shell tools; runs on Sonnet. A PreToolUse hook in its frontmatter, `.claude/hooks/ui-check-files.mjs`, blocks any Playwright tool call whose `filename` isn't `.playwright-mcp/<name>` (changed on `multi-user`, see below).
 - `AGENTS.md` has a Subagents section: an agent's limits are enforced by a hook, not just its prompt, and every tool that can write files (Bash, MCP tools with a filename) needs one. Answers a mistake made twice on this branch: an agent's limits left to its prompt, with a write path (Playwright's screenshot filename) left unguarded.
 
 Quicker CI (harness only, no app change):
@@ -169,7 +169,8 @@ Still to do by hand (the lead, with the real `.env`; not done in this session be
 - Supabase's project uses asymmetric JWT signing keys (plan risk 2), or JWKS checking fails.
 - `npm run dev` and `npm start` sign in against Supabase (NFR-01, NFR-09). Through the Supabase MCP server, read-only: the tables, `alembic_version` at `0002`, the sample data loaded once, the signed-in person in `users`, no empty `created_by`.
 - `npm run check` with `.env` present and renamed, with no requests in Supabase's logs (NFR-10, success criterion 1).
-- `test_search_postgres.py` against a throwaway Postgres (Docker wasn't running), and a search by hand on the Supabase-backed app.
+- A search by hand on the Supabase-backed app. (The Postgres tests themselves now run with `npm run test:postgres`.)
+- In the Supabase dashboard, Authentication settings: "Allow new users to sign up" and "Allow anonymous sign-ins" are both off (AUTH-14, decision 16).
 - Set up Render from `render.yaml`, enter the three settings, sign in at the onrender.com address (NFR-06, NFR-07, NFR-08, success criterion 6); one screen and one save under a second once awake (NFR-02). If Render's Python runtime has no Node, see plan risk 3.
 - ui-check on the sign-in screen and the open user menu in both modes (LAY-07, LAY-08), and System switching on a real device.
 
@@ -185,6 +186,31 @@ multi-user fixes after the branch review (2026-12-15). The reviewer's four code 
 - Supabase's transaction pooler: no prepared statements on Postgres. Reproduced and fixed against PgBouncer in transaction mode.
 - Postgres tests: new opt-in `test_postgres.py`. It and `test_search_postgres.py` ran on Postgres 17 in Docker, directly and through the pooler: 7 passed. SRCH-06 now reads "manual" in the trace matrix, since neither runs in `npm run check`.
 - Still open from the review: the Supabase and Render hand checks (plan Phase 1 step 4), now including the sign-up settings.
+
+Review of `multi-user` against `main` (2026-12-15, reviewer agent with `docs/REVIEW.md`), with the kind of mistake each one is, to spot repeats:
+
+Important, all fixed (above):
+1. Anyone could sign up through Supabase's API with the public key and get in. *Kind: relied on an outside service's defaults.*
+2. A failed fetch of Supabase's signing keys was a 401, so everyone was signed out. *Kind: a failed outside call handled as something else.*
+3. psycopg's prepared statements break on Supabase's transaction pooler. *Kind: works locally, breaks where it's deployed.*
+4. Nothing ran on Postgres, but the trace matrix said `test_search_postgres.py` proved SRCH-06. *Kind: a claim without real proof.*
+5. The Supabase and Render hand checks aren't done. Still open.
+
+Nits, not fixed:
+- Local mode starts wherever `RENDER` isn't set, with the public password (`settings.py`). *Kind: works locally, breaks where it's deployed.*
+- `users.name` over 200 characters fails on Postgres only, a 500 on every request for that person. *Kind: works locally, breaks where it's deployed.*
+- If `/api/auth/config` fails, a Supabase deployment shows the local sign-in; if `/api/auth/me` can't be reached during sign-in, it now says so, but the config call has no retry.
+- `.mcp.json` used `@playwright/mcp@latest` (pinned since, below).
+- The ui-check hook only looks at `filename`.
+
+Also found on this change: ui-check found an overdue follow-up in the upcoming style on timelines (the rule worked out in the dashboard's route rather than in `queries.py`), the top bar running past the edge at about 1200px (*kind: a claim without real proof*, FEEL-01's 1024px had no test), and its screenshots in the project root (*kind: Playwright wrote where nobody expected*). The checks caught one formatting slip; no corrections from the user.
+
+Harness improved (`docs/IMPROVE.md`, 2026-12-15), for the three mistakes that repeated:
+- A claim without real proof (mvp finding 5, dark-mode `on-strong`, and on this change SRCH-06 and FEEL-01): `backend/tests/test_trace_matrix.py` fails when a trace-matrix row names a test that `npm run check` skips without also saying manual (it fails on SRCH-06's old wording). `e2e/smoke.spec.ts` checks the top bar stays on one line inside the page at 1024, 1100, 1181, 1261 and 1440px (it fails with the old 1180px breakpoint); FEEL-01 and LAY-01 now cite it. `docs/REVIEW.md`'s Proof pass says a skipped test isn't proof, and the reviewer agent checks that `npm run check` runs the tests it names.
+- Works locally, breaks where it's deployed (`strftime` during Build, prepared statements, open sign-ups, `users.name` length): a new pass in `docs/REVIEW.md`, "Runs where it's deployed", also in the reviewer agent's list. `npm run test:postgres` (`scripts/test-postgres.mjs`) runs the Postgres tests in a throwaway Docker container and removes it, with a time limit on every Docker call; AGENTS.md says to run it before merging a change to the database, queries, migrations or sign-in. Ran on 2026-12-15: 7 passed.
+- Playwright wrote where nobody expected (the subagents branch's unguarded screenshot filename, then this change's screenshots in the root): AGENTS.md now says to run the real tool once after testing a hook, and to pin any MCP server a hook relies on. `.mcp.json` pins `@playwright/mcp@0.0.87`, the version the hook was checked against.
+- Out of date and removed: the old description of the ui-check hook here, and the Postgres search run in the hand-check list.
+- `docs/IMPROVE.md`: findings are recorded with their kind, so repeats match by kind; ui-check's findings count; a new check must fail on the old mistake once before it's relied on; done items come off the to-do lists. Answers this round, where the repeats only showed up once the mistakes were grouped by kind.
 
 ## Next
 

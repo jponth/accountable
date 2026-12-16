@@ -33,7 +33,7 @@ You review the changes on a branch for the Accountable project. You report findi
 
 The diff of the branch against `main`: `git diff main...HEAD`, plus any uncommitted changes (`git diff` and `git diff --cached`, `git status` for untracked files). Use `git log main..HEAD` to see the commits. Read the full files around each change, not just the hunks.
 
-Make a separate pass for each pass in `docs/REVIEW.md`: Bugs, Security, Matches the spec and plan.md, Described by the spec, Coding standards, Proof. For Proof, check each spec ID the change touches against `docs/trace_matrix.md` and open the tests it names to confirm they really prove the claim.
+Make a separate pass for each pass in `docs/REVIEW.md`: Bugs, Security, Matches the spec and plan.md, Described by the spec, Coding standards, Proof, Runs where it's deployed. For Proof, check each spec ID the change touches against `docs/trace_matrix.md` and open the tests it names to confirm they really prove the claim, and that `npm run check` runs them. For Runs where it's deployed, read the change as if on Supabase's Postgres behind its pooler and on Render, not on SQLite in local mode.
 
 Only report what you checked yourself. Give a file and line for each finding.
 

@@ -49,9 +49,12 @@ CI (`.github/workflows/ci.yml`): on every push to any branch, one job named `che
 Subagents live in `.claude/agents/`. When one must not change something, enforce it with a hook script in its frontmatter (`.claude/hooks/`), not only with a line in its prompt.
 
 - Leaving out Edit and Write doesn't make an agent read-only. Any tool that takes a path or filename can write files: Bash, and MCP tools such as Playwright's screenshot. Each one it gets needs a hook that limits what it can write and where
-- Test the hook with allowed and blocked input before calling the agent done
+- Test the hook with allowed and blocked input before calling the agent done, then run the real tool once and check where its file actually landed: a hook can pass its own tests while the tool writes somewhere else
+- Pin the version of any MCP server a hook relies on (`.mcp.json`), so a new release can't change where it writes. Check the hook again when you move the pin
 - Existing hooks: `.claude/hooks/reviewer-readonly.mjs` (reviewer: read-only Bash), `.claude/hooks/ui-check-files.mjs` (ui-check: Playwright files only as `.playwright-mcp/<name>`)
 
 ## Testing
 
 `npm test` runs every test. It regenerates the API types, then runs the backend unit tests (pytest), the frontend type check and unit tests (tsc + vitest), and the Playwright end-to-end tests, in that order. It stops at the first failure and exits non-zero, so it only passes when everything passes. Run a single layer with `npm run test:backend`, `npm run test:frontend` or `npm run test:e2e`
+
+Everything above runs on SQLite in local mode, but the shared app runs on Supabase's Postgres behind its pooler, on Render. `npm run test:postgres` runs the opt-in Postgres tests (`test_postgres.py`, `test_search_postgres.py`) against a throwaway Postgres in Docker, then removes it. Run it before merging any change to the database, the queries, the migrations or sign-in, and note the result in `docs/STATUS.md`. It isn't part of `npm run check`, so `docs/trace_matrix.md` marks what only it proves as manual; a test in `npm run check` fails if it doesn't

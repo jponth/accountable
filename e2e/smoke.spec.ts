@@ -88,3 +88,23 @@ test("refresh and the back button keep the current screen", async ({ page }) => 
   await page.goBack();
   await expect(page.getByTestId("summary")).toBeVisible();
 });
+
+test("the top bar stays on one line, inside the page, down to 1024px wide", async ({ page }) => {
+  // FEEL-01, LAY-01
+  for (const width of [1024, 1100, 1181, 1261, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/");
+    await expect(page.getByRole("button", { name: "New deal" })).toBeVisible();
+    const fit = await page.locator("header").evaluate((header) => {
+      const bar = header.getBoundingClientRect();
+      const items = [...header.children].map((item) => item.getBoundingClientRect());
+      const shown = items.filter((item) => item.width > 0);
+      return {
+        overflow: document.documentElement.scrollWidth - window.innerWidth,
+        pastEdge: Math.max(...shown.map((item) => item.right)) - bar.right,
+        rows: new Set(shown.map((item) => Math.round(item.top + item.height / 2))).size,
+      };
+    });
+    expect(fit, `at ${width}px`).toEqual({ overflow: 0, pastEdge: 0, rows: 1 });
+  }
+});
