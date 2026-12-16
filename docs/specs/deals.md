@@ -43,3 +43,4 @@ Part of the spec. `docs/spec.md` has the summary of the whole product and the in
 - **DEAL-01** Table with name, organization, main contact, stage, value, probability, expected revenue, close date.
 - **DEAL-02** A late deal's close date shows in Raspberry with a "Late" badge.
 - **DEAL-03** Detail page: fields, links, timeline, "Log activity".
+- **DEAL-04** When the deal is Won or has a delivery (RULE-17), its detail page shows a Delivery panel in the left column with the delivery status pill (COL-08), the project manager, and a link, "Open delivery", to its delivery page (DLV-08).

@@ -21,4 +21,5 @@ Part of the spec. `docs/spec.md` has the summary of the whole product and the in
   - **SEED-10** Values range from $2,000 to $150,000.
 - **SEED-11** About 150 activities across contacts and deals, including stage-change entries that match the deals' histories, about 5 overdue follow-ups and about 8 upcoming ones.
 - **SEED-12** One inactive organization (with its contacts and open deals cascaded, and at least one won deal that stays active and in the charts), one inactive contact and one inactive deal.
-- **SEED-13** Every sample record and activity, stage-change entries included, is added by the "Sample data" user (REC-07), and shows as added by "Sample data".
+- **SEED-13** Every sample record and activity, stage-change entries and deliveries included, is added by the "Sample data" user (REC-07), and shows as added by "Sample data".
+- **SEED-14** Deliveries for the won deals, dated after each deal's close date and never after the day the seed runs: about a third Not started, a few Started, most of the rest Work in progress with 1 to 4 updates each, and 2 Completed. The updates use the five starting delivery stages and one added name, "Data migration", so the list shows it can grow.

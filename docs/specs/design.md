@@ -89,6 +89,7 @@ From the C mockup, the global search box went into the product. Its "Late only" 
 - **COL-05** Brand fills (`primary`, `secondary`, `tertiary`, `info`, `alert`, `lost`) are the same in both modes. Text on Sea Green fills (the primary button) stays Midnight `#073B4C` in both modes. Stage colors are drawn as dots, squares, bars and funnel blocks, never with text on them.
 - **COL-06** Shadows, focus ring and the dialog scrim are tokens too. In dark mode, shadows and the scrim use black instead of Midnight, so they still show against the dark page, and the focus ring stays Cerulean.
 - **COL-07** In dark mode, charts keep their series colors. Axis labels use `ink-muted`, gridlines use `grid`, the fill under the revenue line is a faint solid Sea Green, and tooltips sit on `panel` with `ink` text. The current month's dashed line and lighter bar stay distinguishable from past months.
+- **COL-08** Delivery status (RULE-18) is a tinted pill like contact status, with no new tokens: Not started is `hover` with `ink-muted` text, Started is `info-tint` with `info-strong`, Work in progress is `secondary-tint` with `secondary-text`, and Completed is `primary-tint` with `primary-text`.
 
 ## Surfaces and shapes
 
@@ -103,7 +104,7 @@ From the C mockup, the global search box went into the product. Its "Late only" 
 - **LAY-01** **Top bar:** sits straight on the page background, with no panel behind it. From left to right:
   - The wordmark "Accountable." in `ink`, with the full stop in `primary-text`.
   - In local mode only, a "Local mode" tag beside the wordmark (AUTH-13): 6px rounded, `secondary-tint` with `secondary-text`, 12px / 500.
-  - The five sections as tabs inside one `panel` rounded panel. The selected tab fills `ink` with `on-strong` text.
+  - The six sections as tabs inside one `panel` rounded panel. The selected tab fills `ink` with `on-strong` text.
   - The global search box (`panel`, 280px, narrowing to 160px when the bar runs short of room, with a `/` key hint), pushed to the right. Its results list is never narrower than 320px.
   - The "New deal" button.
   - The user menu button (APP-07): a 32px circle filled `ink` with the initials in `on-strong`, 12px / 600 Instrument Sans.
@@ -117,6 +118,7 @@ From the C mockup, the global search box went into the product. Its "Late only" 
 - **LAY-04** **List pages:** title on the left with the "New" button on the right. Below that, a panel holding the search box, filters, "Show inactive" toggle and the table.
 - **LAY-05** **Detail pages:** a header panel with name, key facts and actions. Under the name, who added it and who last changed it (AUTH-10) in `ink-muted` small print, with the dates in JetBrains Mono. Below that, two columns: details and linked records on the left (1/3), timeline on the right (2/3).
 - **LAY-06** **Pipeline:** the open totals sit top right above the board. Six equal `panel` columns scroll sideways below 1280px. Each column header has a small square in its stage color, the stage name, a count chip, value and expected figures, and the colored value bar. Cards are `soft` blocks with name and value on the first line, organization and date on the second. A card being dragged lifts with a shadow and a slight tilt.
+- **LAY-09** **Deliveries:** the list page follows LAY-04. Percentage completed shows the figure in JetBrains Mono with a 64px bar beside it, 6px tall and fully rounded: a `grid` track filled in `primary` to the percentage. The detail page follows LAY-05, with the details on the left (1/3) and the updates on the right (2/3) as a striped list like the dashboard's, each row with the delivery stage, the percentage and bar, the date reported and who added it.
 - **LAY-07** **Sign-in screen:** no top bar. One `panel` 360px wide, centered on the `page` background, with 32px padding. In it, from the top: the wordmark, the tagline "Sign in to your team's CRM" in Instrument Serif 18px italic, `ink-muted`, then the email and password fields, labelled, full width, and a full-width primary "Sign in" button. A wrong email or password shows in an `alert-tint` panel with `alert-text`, between the fields and the button. Below the panel, in `ink-muted` small print: "Ask your team's admin to add you."
 - **LAY-08** **User menu:** opens under the button, aligned to its right edge, as a `panel` menu like the row menus, 240px wide. The name is in 13.5px / 600 `ink` with the email below it in `ink-muted` small print; then a "Theme" label in `ink-muted` small print over the three choices; then "Sign out". The groups are spaced apart, not separated by lines. Hover uses `hover`.
 

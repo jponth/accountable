@@ -15,7 +15,7 @@ Track the delivery of each won deal: its project manager, its status and a histo
 - Status is set by the app, not by hand:
   - **Not started**: the deal is won and has no project manager yet. A new won deal has no delivery details.
   - **Started**: a project manager is assigned and there are no updates yet.
-  - **Work in Progress**: at least one update, and the latest is under 100%.
+  - **Work in progress**: at least one update, and the latest is under 100%.
   - **Completed**: the latest update is at 100%.
 
 ### Delivery updates
@@ -41,7 +41,7 @@ Track the delivery of each won deal: its project manager, its status and a histo
 
 ### Sample data
 
-The sample data includes deliveries for some of the won deals: some Not started, some Started, some Work in Progress and a couple Completed.
+The sample data includes deliveries for some of the won deals: some Not started, some Started, some Work in progress and a couple Completed.
 
 ## Constraints
 

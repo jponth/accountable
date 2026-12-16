@@ -4,7 +4,7 @@ Part of the spec. `docs/spec.md` has the summary of the whole product and the in
 
 ## Requirements
 
-**Every table:**
+**Every table** (the Deliveries table differs where DLV-05 and DLV-06 say):
 - **TBL-01** A search box that matches any text column.
 - **TBL-02** Columns sort by clicking the heading; a second click reverses the sort.
 - **TBL-03** "New" button, plus Edit and Deactivate on each row.

@@ -4,13 +4,13 @@ This is the description of Accountable as it stands today: what it does, how it 
 
 ## Problem
 
-A small business keeps track of its customers and sales in spreadsheets, inboxes and people's heads. Nobody can see at a glance which companies we deal with, who our contacts are, what's in the sales pipeline, what happened last with a customer or what needs doing next.
+A small business keeps track of its customers and sales in spreadsheets, inboxes and people's heads. Nobody can see at a glance which companies we deal with, who our contacts are, what's in the sales pipeline, what happened last with a customer, what needs doing next, or how the work on a won deal is going.
 
 ## Product
 
-Accountable is a business management system: a sales CRM that will grow into a full Business OS, including ERP. Today it is a complete sales CRM for a small team, shared on the web: a private Salesforce that does the everyday CRM essentials really well, and feels sharp, modern and professional.
+Accountable is a business management system: a sales CRM that will grow into a full Business OS, including ERP. Today it is a complete sales CRM for a small team, shared on the web, that also tracks the delivery of won deals: a private Salesforce that does the everyday CRM essentials really well, and feels sharp, modern and professional.
 
-It has five sections: Dashboard, Organizations, Contacts, Deals and Pipeline. It keeps four kinds of record: organizations, contacts, deals and activities. Everyone signs in and works on the same records, and each record shows who added it. Nothing is ever deleted; any record can be made inactive and reactivated later.
+It has six sections: Dashboard, Organizations, Contacts, Deals, Deliveries and Pipeline. It keeps five kinds of record: organizations, contacts, deals, activities and deliveries. A delivery has a project manager and a history of updates, each with a delivery stage, the percentage completed and the date reported, and its status follows from them. Everyone signs in and works on the same records, and each record shows who added it. Nothing is ever deleted; any record can be made inactive and reactivated later.
 
 ### Users
 
@@ -29,7 +29,7 @@ It has five sections: Dashboard, Organizations, Contacts, Deals and Pipeline. It
 
 ### Not in the product
 
-Roles and permissions; a sign-up page; signing in with Google or a magic link; resetting or changing a password, or changing your name, in the app; a layout for phones; AI features; email, calendar or phone integrations; currencies other than US dollars; reports beyond the dashboard; tags or custom fields; changing the pipeline stages; importing or exporting data; permanently deleting records; choosing the dashboard's date range; a web address other than Render's onrender.com one; keeping the shared app awake on Render's free plan.
+Roles and permissions; a sign-up page; signing in with Google or a magic link; resetting or changing a password, or changing your name, in the app; a layout for phones; AI features; email, calendar or phone integrations; currencies other than US dollars; reports beyond the dashboard; tags or custom fields; delivery schedules, budgets or payments; changing the pipeline stages; importing or exporting data; permanently deleting records; choosing the dashboard's date range; a web address other than Render's onrender.com one; keeping the shared app awake on Render's free plan.
 
 ## Areas
 
@@ -40,6 +40,7 @@ Roles and permissions; a sign-up page; signing in with Google or a magic link; r
 | `docs/specs/contacts.md` | The contact record and the Contacts screen | REC-03, CON | |
 | `docs/specs/deals.md` | The deal record, stage and revenue rules, the Deals screen | REC-04, REC-05, RULE-01, RULE-02, RULE-03, RULE-04, RULE-05, RULE-06, RULE-07, RULE-09, DEAL | 8, 9 |
 | `docs/specs/activities.md` | The activity record, follow-ups and timelines | REC-06, RULE-08, TL | 7, 10 |
+| `docs/specs/deliveries.md` | The delivery of a won deal: project manager, updates, status, the Deliveries screen | REC-08, REC-09, REC-10, RULE-17, RULE-18, RULE-19, RULE-20, RULE-21, RULE-22, RULE-23, RULE-24, RULE-25, RULE-26, DLV | 21, 22, 23, 24 |
 | `docs/specs/pipeline.md` | The Pipeline board | PIPE | 5 |
 | `docs/specs/dashboard.md` | The Dashboard | DASH | |
 | `docs/specs/search.md` | Global search in the top bar | SRCH | 19 |
@@ -66,6 +67,7 @@ Each requirement has an ID (for example `RULE-03`) so tests, plans and status no
 | ORG | Organizations screen |
 | CON | Contacts screen |
 | DEAL | Deals screen |
+| DLV | Deliveries screen |
 | PIPE | Pipeline screen |
 | SRCH | Global search |
 | TBL | Every table |

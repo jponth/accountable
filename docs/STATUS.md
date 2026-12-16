@@ -223,6 +223,8 @@ Independent review of `multi-user` (2026-12-15, `docs/INDEPENDENT_REVIEW.md`, ag
 
 Each new test was made to fail on the old code once (keys handling narrowed back, the storage listener off, unrelated console errors injected), then the code put back. `npm run test:postgres` ran the Postgres tests, including the new browser-role, long-name and billion-dollar ones. Still by hand: the Data API check on the live project (plan, "Checked by hand").
 
+Spec for `project_delivery` (2026-12-16): intent refined with the user (`docs/changes/project_delivery/intent.md`). New area file `docs/specs/deliveries.md` (REC-08, REC-09, REC-10, RULE-17, RULE-18, RULE-19, RULE-20, RULE-21, RULE-22, RULE-23, RULE-24, RULE-25, RULE-26, DLV-01, DLV-02, DLV-03, DLV-04, DLV-05, DLV-06, DLV-07, DLV-08, DLV-09, DLV-10, decisions 21, 22, 23, 24); updated `docs/spec.md`, `records.md`, `deals.md` (DEAL-04), `app-shell.md` (APP-01, six sections), `accounts.md` (AUTH-10, AUTH-11), `tables-and-forms.md`, `sample-data.md` (SEED-13, SEED-14) and `design.md` (LAY-01, COL-08, LAY-09, no new tokens). Next: `plan.md`, then the trace matrix.
+
 ## Next
 
 - Phase 8 hand-over: walk through every section in a real browser against the mockups (success criterion 11).
@@ -231,4 +233,4 @@ Each new test was made to fail on the old code once (keys handling narrowed back
 ## Ideas for later
 
 - Bug: the flag to show deleted deals is not visible in the Pipeline panel.
-- Feature: for won deals, track execution status: % of work completed, payments received, and the executive or project manager.
+- Feature: for won deals, track payments received (the rest of this idea is in `project_delivery`).

@@ -46,8 +46,8 @@ Users are kept by the app from sign-in (decision 17), never edited in it, and ne
 - **AUTH-16** Every tab of a browser shares one session. When someone signs out, or signs in as someone else, in one tab, every other tab drops what it was showing, unsaved input included, and shows sign-in or the new person, at the same URL. A request a tab makes after the session changed under it, before it has caught up, is never sent, so nothing is saved under the other person's name.
 
 **Who added it**
-- **AUTH-10** The header of each organization, contact and deal detail page shows who added it and when, and who last changed it and when, for example "Added by Jo Smith, Dec 3 · Changed by Sam Lee, Dec 14". If nobody has changed it since it was added, only the first part shows.
-- **AUTH-11** Each timeline entry (TL-02) and each recent-activity row (DASH-12) shows who added it.
+- **AUTH-10** The header of each organization, contact, deal and delivery detail page shows who added it and when, and who last changed it and when, for example "Added by Jo Smith, Dec 3 · Changed by Sam Lee, Dec 14". If nobody has changed it since it was added, only the first part shows. A Not started delivery has no record yet, so its page shows neither (decision 21).
+- **AUTH-11** Each timeline entry (TL-02), each recent-activity row (DASH-12) and each delivery update (DLV-08) shows who added it.
 
 **Local mode**
 - **AUTH-12** In local mode (decision 18) the sign-in screen is the same, and two test users can sign in: Alex Morgan (`alex@example.com`) and Sam Patel (`sam@example.com`), with the password `local-only`. Two users let the tests show that "added by" and "changed by" follow whoever is signed in.

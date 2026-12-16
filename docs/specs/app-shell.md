@@ -10,7 +10,7 @@ Part of the spec. `docs/spec.md` has the summary of the whole product and the in
 
 ## Requirements
 
-- **APP-01** The app has a top bar with the product name, the five sections (Dashboard, Organizations, Contacts, Deals, Pipeline), a global search box, a "New deal" button and the user menu.
+- **APP-01** The app has a top bar with the product name, the six sections (Dashboard, Organizations, Contacts, Deals, Deliveries, Pipeline), a global search box, a "New deal" button and the user menu.
 - **APP-02** The URL reflects the screen, so refresh and the back button work (`/`, `/organizations`, `/organizations/:id`, and so on).
 - **APP-03** The app has a light mode and a dark mode, and a theme choice of Light, Dark or System (decision 14). System, the default, uses the device's setting.
 - **APP-04** The theme is chosen in the user menu (APP-07). Choosing one switches every part of the app at once, without a reload. On System, changing the device's setting switches the app too, without a reload.
