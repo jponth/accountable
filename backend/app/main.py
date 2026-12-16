@@ -8,7 +8,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
 
 from . import db, rules, seed
-from .auth import current_user
+from .auth import current_user, warm_signing_keys
 from .routers import activities, auth, contacts, dashboard, deals, organizations, search
 from .settings import get_settings
 
@@ -23,6 +23,7 @@ async def lifespan(_app: FastAPI):
     db.run_migrations(engine)
     if not db.has_organizations(engine):
         seed.seed(engine)  # SEED-01: a new database, local or on Supabase, gets the sample data
+    warm_signing_keys()
     yield
 
 

@@ -9,8 +9,8 @@ When a requirement or test changes, update the bracketed IDs in the plan that ow
 
 ## Summary
 
-- 147 requirements
-- 123 proved by automated tests (some also checked by hand)
+- 149 requirements
+- 125 proved by automated tests (some also checked by hand)
 - 24 checked by hand only
 - 0 gaps
 
@@ -78,6 +78,8 @@ When a requirement or test changes, update the bracketed IDs in the plan that ow
 | AUTH-11 | Each timeline entry and recent-activity row shows who added it | mu 1 | `Timeline.test.tsx`, `DashboardPage.test.tsx`, `test_who.py`, `who.spec.ts` |  |
 | AUTH-12 | Local mode: Alex Morgan and Sam Patel, password `local-only` | mu 1 | `test_auth.py`, `auth.test.ts`, every e2e spec (signed in by `global-setup.ts`) |  |
 | AUTH-13 | A "Local mode" tag beside the wordmark on every screen, sign-in included | mu 1 | `SignInPage.test.tsx`, `App.test.tsx`, `auth.spec.ts` |  |
+| AUTH-14 | An anonymous Supabase session's token is refused | mu 1 | `test_auth.py`, manual | the Supabase project's sign-up and anonymous settings checked by hand (mu 1) |
+| AUTH-15 | Signing keys unreachable: a 503, not a 401; the browser retries and keeps its session | mu 1 | `test_auth.py`, `auth.test.ts` |  |
 
 ## DASH: Dashboard
 
@@ -139,7 +141,7 @@ When a requirement or test changes, update the bracketed IDs in the plan that ow
 | SRCH-03 | Only active records are searched | 2, 7, mu 2 | `test_search.py`, `search.spec.ts` |  |
 | SRCH-04 | Arrow keys move through the results, Enter opens one, and Esc closes the... | 7 | `GlobalSearch.test.tsx`, `search.spec.ts` |  |
 | SRCH-05 | When nothing matches, the dropdown says "No matches" | 7 | `GlobalSearch.test.tsx`, `search.spec.ts` |  |
-| SRCH-06 | A match is on any part of the text and ignores case, accented letters included, the same on SQLite and Postgres | mu 2 | `test_search.py`, `test_search_postgres.py`, `search.spec.ts` | `test_search_postgres.py` runs only with `ACCOUNTABLE_TEST_POSTGRES_URL`; `test_search.py` checks the Postgres SQL is `lower() LIKE lower()` |
+| SRCH-06 | A match is on any part of the text and ignores case, accented letters included, the same on SQLite and Postgres | mu 2 | `test_search.py`, `search.spec.ts`, manual | `test_search.py` checks the Postgres SQL is `lower() LIKE lower()`; `test_search_postgres.py` needs `ACCOUNTABLE_TEST_POSTGRES_URL`, so it isn't part of `npm run check` or CI: run by hand on Postgres 17 on 2026-12-15, all passing |
 
 ## TBL: Every table
 
@@ -194,7 +196,7 @@ When a requirement or test changes, update the bracketed IDs in the plan that ow
 | NFR-03 | Keyboard: every action can be done by keyboard, focus is always visible,... | 7 | `RecordDialog.test.tsx`, `pipeline.spec.ts`, `a11y.spec.ts`, `PipelinePage.test.tsx` |  |
 | NFR-04 | Text contrast is at least 4.5:1, or 3:1 for large text | 7, dm 1 | `a11y.spec.ts`, `tokens.test.ts` | axe runs in both modes; `tokens.test.ts` checks every text and background token pair in both modes |
 | NFR-05 | No errors in the browser console | 7 | every e2e spec (console check in `fixtures.ts`) |  |
-| NFR-06 | One web service on Render: FastAPI serves the built frontend and the API, migrations at every start, `render.yaml` | mu 1 | `test_serving.py`, `test_migrations.py`, manual | the deployed app by hand |
+| NFR-06 | One web service on Render: FastAPI serves the built frontend and the API, migrations at every start, `render.yaml` | mu 1 | `test_serving.py`, `test_migrations.py`, `test_db.py`, manual | the deployed app by hand; `test_postgres.py` (migrations, sample data and the main routes on Postgres, also through a transaction pooler) needs `ACCOUNTABLE_TEST_POSTGRES_URL` and was run by hand on 2026-12-15; `test_db.py` checks no prepared statements for Supabase's pooler |
 | NFR-07 | On Render, the app refuses to start without all three settings | mu 1 | `test_settings.py` |  |
 | NFR-08 | Three settings, all or none, never in the repo; names the missing ones | mu 1 | `test_settings.py`, manual | `render.yaml` holds no values: by review |
 | NFR-09 | The built app runs here as Render runs it, with one command | mu 1 | manual | `npm start` with the real `.env` |

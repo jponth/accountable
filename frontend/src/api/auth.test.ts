@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mockFetch } from "../test/render";
 import {
+  CANT_CHECK,
   LOCAL_TOKEN_KEY,
+  RETRY_DELAYS_MS,
   SignInError,
   endSession,
   getToken,
@@ -91,6 +93,54 @@ describe("local mode", () => {
     await startSession();
     expect((await session()).status).toBe("signedOut");
     expect(localStorage.getItem(LOCAL_TOKEN_KEY)).toBeNull();
+  });
+
+  describe("when the backend can't check the token (AUTH-15)", () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    function flakyMe(failures: number) {
+      let calls = 0;
+      mockFetch({
+        "/api/auth/config": { mode: "local" },
+        "/api/auth/me": () => (++calls <= failures ? new Response("{}", { status: 503 }) : ALEX),
+      });
+    }
+
+    it("tries again and stays signed in once the backend answers", async () => {
+      flakyMe(2);
+      localStorage.setItem(LOCAL_TOKEN_KEY, "alex-token");
+      const started = startSession();
+      await vi.advanceTimersByTimeAsync(RETRY_DELAYS_MS.reduce((a, b) => a + b, 0));
+      await started;
+      expect((await session()).user).toEqual(ALEX);
+      expect(localStorage.getItem(LOCAL_TOKEN_KEY)).toBe("alex-token");
+    });
+
+    it("shows sign-in but keeps the token when it never answers", async () => {
+      flakyMe(99);
+      localStorage.setItem(LOCAL_TOKEN_KEY, "alex-token");
+      queryClient.setQueryData(["deals"], [{ id: 1 }]);
+      const started = startSession();
+      await vi.advanceTimersByTimeAsync(RETRY_DELAYS_MS.reduce((a, b) => a + b, 0));
+      await started;
+      expect((await session()).status).toBe("signedOut");
+      expect(localStorage.getItem(LOCAL_TOKEN_KEY)).toBe("alex-token");
+    });
+
+    it("says so when signing in", async () => {
+      vi.useRealTimers();
+      mockFetch({
+        "/api/auth/config": { mode: "local" },
+        "/api/auth/local/sign-in": { token: "alex-token", user: ALEX },
+        "/api/auth/me": () => new Response("{}", { status: 503 }),
+      });
+      await expect(signIn("alex@example.com", "local-only")).rejects.toThrow(CANT_CHECK);
+    });
   });
 
   it("signing out clears the token and every cached record (AUTH-07)", async () => {

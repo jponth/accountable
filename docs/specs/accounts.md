@@ -6,7 +6,7 @@ Part of the spec. `docs/spec.md` has the summary of the whole product and the in
 
 15\. **Sign-in is Supabase Auth, checked by the backend.** People sign in with an email and password through Supabase Auth. The browser holds only Supabase's publishable key and the signed-in session. The backend checks the session's token on every API request and takes the user from the token, never from anything else in the request, so nobody can act as someone else by changing a field.
 
-16\. **People are added in Supabase, not in the app.** There's no sign-up page. Whoever runs Accountable adds each person in Supabase's dashboard, with an email, a password and an optional display name (`display_name` in the user metadata). A person shows by their display name, or by their email when it isn't set.
+16\. **People are added in Supabase, not in the app.** There's no sign-up page, and the Supabase project must refuse sign-ups too: "Allow new users to sign up" and "Allow anonymous sign-ins" are switched off in its Authentication settings, since the publishable key is public and anyone could otherwise make an account through Supabase's API. Whoever runs Accountable adds each person in Supabase's dashboard, with an email, a password and an optional display name (`display_name` in the user metadata). A person shows by their display name, or by their email when it isn't set.
 
 17\. **The app keeps its own list of users.** Each time someone's token is checked, the backend records their Supabase user id, name and email in a `users` table. Records point at that table for who added them and who last changed them, so names show without asking Supabase, and a person removed from Supabase still shows by their last known name. A changed display name shows after that person's next request.
 
@@ -41,6 +41,8 @@ Users are kept by the app from sign-in (decision 17), never edited in it, and ne
 **The API**
 - **AUTH-08** Every API route refuses a request without a valid token, with a 401 and no data. Only these answer without one, and none of them returns records: the built frontend's files (the page, scripts, styles and fonts), so the sign-in screen can load; the health check; the sign-in settings the browser needs (which mode, and in Supabase mode the project URL and publishable key); and, in local mode only, local sign-in.
 - **AUTH-09** The backend takes the user only from the checked token (decision 15). A user id, name or "added by" sent in a request is ignored.
+- **AUTH-14** A token from an anonymous Supabase session is refused with a 401, like no token at all, even though Supabase signed it (decision 16).
+- **AUTH-15** When the backend can't fetch Supabase's signing keys, it answers 503 with "Can't check who is signed in right now. Try again in a moment.", not 401, because the token may be fine. The browser then keeps its session: on opening the app it tries twice more (after 1 and 3 seconds), and if the backend still can't check, it shows the sign-in screen with that message and keeps the session for the next refresh. Signing in shows the same message. The backend fetches the keys once at startup, so the first request doesn't wait on Supabase.
 
 **Who added it**
 - **AUTH-10** The header of each organization, contact and deal detail page shows who added it and when, and who last changed it and when, for example "Added by Jo Smith, Dec 3 · Changed by Sam Lee, Dec 14". If nobody has changed it since it was added, only the first part shows.

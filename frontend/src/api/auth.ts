@@ -13,6 +13,9 @@ import type { AuthConfig, User } from "./types";
 
 export const LOCAL_TOKEN_KEY = "accountable-session";
 export const WRONG_DETAILS = "Email or password is wrong.";
+export const CANT_CHECK = "Can't check who is signed in right now. Try again in a moment.";
+/** Waits between tries when the backend can't check a token (AUTH-15). */
+export const RETRY_DELAYS_MS = [1000, 3000];
 
 export type Session =
   | { status: "loading"; mode: AuthConfig["mode"] | null; user: null }
@@ -42,6 +45,9 @@ export function useSession(): Session {
 }
 
 export class SignInError extends Error {}
+
+/** The backend couldn't say whose the token is: a network error or anything but a 401. */
+class CantCheck extends Error {}
 
 // ---------------------------------------------------------------- storage
 
@@ -77,10 +83,31 @@ async function loadConfig(): Promise<AuthConfig> {
   return config as AuthConfig;
 }
 
-/** The user the backend says the token belongs to, or null if it refuses it. */
+/** The user the backend says the token belongs to, or null if it refuses it (a 401). Throws
+ * CantCheck on anything else, since the token may still be good (AUTH-15). */
 async function whoIs(token: string): Promise<User | null> {
-  const response = await fetch("/api/auth/me", { headers: { Authorization: `Bearer ${token}` } });
-  return response.ok ? ((await response.json()) as User) : null;
+  let response: Response;
+  try {
+    response = await fetch("/api/auth/me", { headers: { Authorization: `Bearer ${token}` } });
+  } catch {
+    throw new CantCheck();
+  }
+  if (response.status === 401) return null;
+  if (!response.ok) throw new CantCheck();
+  return (await response.json()) as User;
+}
+
+/** whoIs, tried again after each of RETRY_DELAYS_MS while the backend can't check. */
+async function whoIsWithRetries(token: string): Promise<User | null> {
+  for (const delay of RETRY_DELAYS_MS) {
+    try {
+      return await whoIs(token);
+    } catch (error) {
+      if (!(error instanceof CantCheck)) throw error;
+      await new Promise((resolve) => setTimeout(resolve, delay));
+    }
+  }
+  return whoIs(token);
 }
 
 /** The token to send with each API request, renewed first if it's about to expire. */
@@ -111,7 +138,15 @@ export async function startSession(): Promise<void> {
     });
   }
   const token = await getToken();
-  const user = token ? await whoIs(token) : null;
+  let user: User | null = null;
+  try {
+    user = token ? await whoIsWithRetries(token) : null;
+  } catch {
+    // AUTH-15: the token may be fine, so keep it for the next visit or refresh
+    setSession({ status: "signedOut", mode: settings.mode, user: null });
+    toast.error(CANT_CHECK);
+    return;
+  }
   if (user) setSession({ status: "signedIn", mode: settings.mode, user });
   else await clearSession(settings.mode);
 }
@@ -154,7 +189,12 @@ export async function signIn(email: string, password: string): Promise<User> {
     if (error instanceof SignInError) throw error;
     throw new SignInError("Can't reach the server. Is it running?");
   }
-  const user = await whoIs(token);
+  let user: User | null;
+  try {
+    user = await whoIs(token);
+  } catch {
+    throw new SignInError(CANT_CHECK);
+  }
   if (!user) throw new SignInError("Sign-in failed");
   queryClient.clear();
   setSession({ status: "signedIn", mode: settings.mode, user });

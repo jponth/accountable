@@ -169,7 +169,7 @@ Each test lists the spec IDs it proves, for `docs/trace_matrix.md`.
 ### Backend unit tests (pytest, SQLite, local mode)
 
 - `test_settings.py` [NFR-07, NFR-08, NFR-10]: none of the settings means local mode. All three means Supabase mode, with `postgresql://` turned into `postgresql+psycopg://`. One or two of them refuses to start and names the missing ones. `RENDER` set without them refuses. `ACCOUNTABLE_LOCAL=1` ignores a `.env` file holding all three (a temporary file, never the real one).
-- `test_auth.py` [AUTH-05, AUTH-08, AUTH-09, AUTH-12, REC-07, decision 15, decision 16, decision 17]:
+- `test_auth.py` [AUTH-05, AUTH-08, AUTH-09, AUTH-12, AUTH-14, AUTH-15, REC-07, decision 15, decision 16, decision 17]: an anonymous session's token is refused; unreachable signing keys are a 503 and are fetched at startup.
   - Every record route refuses with no token, a malformed one, an expired one, or one signed with the wrong key: 401, no data in the body. Routes are listed from the app, so a new one is covered automatically.
   - Health, auth config and local sign-in answer without a token.
   - Local sign-in: right details give a token for Alex or Sam. A wrong password or unknown email gives 401 "Email or password is wrong."
@@ -182,11 +182,12 @@ Each test lists the spec IDs it proves, for `docs/trace_matrix.md`.
 - `test_seed.py` [SEED-01, SEED-13]: every sample record is added by "Sample data". The seed refuses a Postgres URL. `reset` keeps real users.
 - `test_search.py` [SRCH-02, SRCH-03, SRCH-06]: part of a name in any case finds an organization, a contact (by name and by email) and a deal (by name and by its organization). "zoë" finds "ZOË PARK". `%` and `_` are matched literally. The compiled Postgres query uses `lower(...) LIKE lower(...)`, not `ILIKE`.
 - `test_search_postgres.py` [SRCH-06]: the same cases on Postgres, when `ACCOUNTABLE_TEST_POSTGRES_URL` is set. Manual otherwise.
+- `test_postgres.py` [NFR-06, SEED-01, REC-01]: on Postgres, when `ACCOUNTABLE_TEST_POSTGRES_URL` is set: the migrations from empty and from the MVP, the sample data, and the main routes. Manual otherwise.
 - `test_db.py`, `test_rules.py`, `test_api_*.py`, `test_dashboard.py`: as before, signed in, plus the new columns. `test_speed.py` [NFR-02]: every GET under 200 ms, signed in.
 
 ### Frontend unit tests (Vitest)
 
-- `api/auth.test.ts` [AUTH-05, AUTH-06, AUTH-07, AUTH-12]: local mode signs in and keeps the token across a reload. Supabase mode calls supabase-js (mocked). Signing out clears the token and the query cache. `expired()` signs out.
+- `api/auth.test.ts` [AUTH-05, AUTH-06, AUTH-07, AUTH-12, AUTH-15]: a 503 from `/api/auth/me` is tried again and never clears the session. Local mode signs in and keeps the token across a reload. Supabase mode calls supabase-js (mocked). Signing out clears the token and the query cache. `expired()` signs out.
 - `api/client.test.ts` [AUTH-06, AUTH-08]: sends the bearer token. A 401 ends the session.
 - `pages/SignIn/SignInPage.test.tsx` [AUTH-02, AUTH-03, AUTH-04, AUTH-13]: the fields, labels and button. No sign-up link. A wrong password shows the message, keeps the email and clears the password. The button reads "Signing in..." and is disabled while waiting. The "Local mode" tag shows only in local mode.
 - `App.test.tsx` [AUTH-01, AUTH-06]: signed out, any URL shows sign-in and keeps the URL. After signing in, that page shows.
@@ -210,6 +211,7 @@ Each test lists the spec IDs it proves, for `docs/trace_matrix.md`.
 ### Checked by hand
 
 - NFR-01, NFR-09, success criterion 6: `npm run dev` and `npm start` with the real `.env`, signed in against Supabase. Then the live database through the Supabase MCP server: tables, `alembic_version` at `0002`, sample data loaded once, the signed-in person in `users`, no row left with an empty `created_by`.
+- AUTH-14, decision 16: in the Supabase dashboard, Authentication settings, "Allow new users to sign up" and "Allow anonymous sign-ins" are both off.
 - NFR-06, NFR-07, NFR-08: the deployed app at its onrender.com address, signed in. The Render dashboard holds the three settings, and `render.yaml` holds no values.
 - NFR-02: one screen and one save on the awake Render service, under a second.
 - NFR-10, success criterion 1: `npm run check` with the real `.env` present and with it renamed. Both pass, and the Supabase logs (`query_logs` through MCP) show no requests during the runs.
@@ -237,3 +239,7 @@ What Build did differently from the tables above, and why. The spec's area files
 - **After ui-check, overdue follow-ups on timelines:** the timeline showed an overdue follow-up in the upcoming style, because activities carried no overdue flag and only the dashboard worked it out. `queries.activity_select` now adds `follow_up_overdue` (RULE-08, against the server's today, like `is_late` on deals), `ActivityOut` returns it and `Timeline.tsx` shows "Follow up <date>, overdue" in `alert-text`. TL-02 in `docs/specs/activities.md` says so.
 - **After ui-check, the top bar at narrow widths:** it ran past the right edge between about 1100px and 1250px wide (FEEL-01). The search box now narrows from 280px to 160px, the wordmark, tabs and New deal button don't shrink, the tab icons go below 1260px (was 1180px) and the New deal label below 1100px. Files: `TopBar.tsx`, `TopBar.module.css`, `GlobalSearch.module.css`. LAY-01 in `docs/specs/design.md` says so.
 - **After ui-check, screenshot folder:** Playwright MCP 0.0.87 saves a file with an explicit name relative to the project root; `--output-dir` only covers automatically named files. So ui-check's screenshots landed in the root. `.claude/hooks/ui-check-files.mjs` now only allows `.playwright-mcp/<name>`, `.claude/agents/ui-check.md` and `AGENTS.md` say so, and `.mcp.json` passes `--output-dir .playwright-mcp` for the automatic files.
+- **After the branch review, sign-up and anonymous sessions:** any token Supabase signed was accepted, and Supabase lets anyone sign up with the public key by default. `check_token` now refuses `is_anonymous` tokens (new AUTH-14), and decision 16 says the project's sign-up and anonymous sign-in settings must be off, checked by hand.
+- **After the branch review, unreachable signing keys:** a failed fetch of Supabase's keys was a 401, which signed everyone out. It's now a 503 (`SignInUnavailable`); `auth.ts` treats only a 401 from `/api/auth/me` as signed out, tries twice more, then shows sign-in with a message but keeps the session (new AUTH-15). `lifespan` fetches the keys at startup (`warm_signing_keys`), with a 10-second timeout.
+- **After the branch review, Supabase's transaction pooler:** psycopg prepares a statement after five runs, which breaks on a transaction pooler. Reproduced against PgBouncer in transaction mode (10 errors in 200 queries, none with the fix). `make_engine` now passes `prepare_threshold=None` for Postgres.
+- **After the branch review, Postgres tests:** new `backend/tests/test_postgres.py` (migrations from empty and from the MVP, the sample data and the main routes), opt-in with `ACCOUNTABLE_TEST_POSTGRES_URL` like `test_search_postgres.py`, and refusing a URL that names Supabase. Both ran by hand on Postgres 17 in Docker, directly and through the pooler: 7 passed. SRCH-06 is marked manual in the trace matrix, since neither runs in `npm run check`.

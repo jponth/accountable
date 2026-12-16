@@ -129,3 +129,16 @@ def test_a_missing_data_folder_is_made(tmp_path, monkeypatch):
         pass
     assert path.exists()
     db.reset_engine()
+
+
+def test_postgres_never_prepares_statements(monkeypatch):
+    """Supabase's transaction pooler breaks prepared statements, so psycopg mustn't make any."""
+    seen = {}
+
+    def fake_create_engine(url, **kwargs):
+        seen.update(url=url, **kwargs)
+
+    monkeypatch.setattr(db, "create_engine", fake_create_engine)
+    db.make_engine("postgresql+psycopg://u:p@pooler.supabase.com:6543/postgres")
+    assert seen["connect_args"] == {"prepare_threshold": None}
+    assert seen["pool_pre_ping"] is True

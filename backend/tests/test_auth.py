@@ -158,8 +158,9 @@ def supabase_mode(monkeypatch):
     monkeypatch.setattr(auth, "jwks_client", lambda _url: FakeJwks())
 
 
-def supabase_token(sub="0b9c-uuid", email="jo@example.com", name=None, key=SUPABASE_KEY):
+def supabase_token(sub="0b9c-uuid", email="jo@example.com", name=None, key=SUPABASE_KEY, **extra):
     claims = {
+        **extra,
         "sub": sub,
         "email": email,
         "aud": "authenticated",
@@ -243,3 +244,49 @@ def test_supabase_mode_has_no_local_sign_in(anon_client, supabase_mode):
         "url": "https://example.supabase.co",
         "publishable_key": "sb_publishable_test",
     }
+
+
+def test_supabase_mode_refuses_an_anonymous_session(anon_client, supabase_mode):
+    """AUTH-14: anyone can start an anonymous Supabase session with the public key."""
+    assert _me(anon_client, supabase_token(is_anonymous=True)).status_code == 401
+    assert _me(anon_client, supabase_token(is_anonymous=False)).status_code == 200
+
+
+class UnreachableJwks:
+    def get_signing_key_from_jwt(self, _token: str) -> jwt.PyJWK:
+        raise jwt.PyJWKClientConnectionError("timed out")
+
+    def get_jwk_set(self):
+        raise jwt.PyJWKClientConnectionError("timed out")
+
+
+def test_unreachable_signing_keys_are_a_503_not_a_401(anon_client, supabase_mode, monkeypatch):
+    """AUTH-15: the token may be fine, so the browser mustn't sign the person out."""
+    monkeypatch.setattr(auth, "jwks_client", lambda _url: UnreachableJwks())
+    response = _me(anon_client, supabase_token())
+    assert response.status_code == 503
+    assert "Try again" in response.json()["detail"]
+
+
+def test_signing_keys_are_fetched_at_startup(supabase_mode, monkeypatch):
+    """AUTH-15: the first request after a start doesn't wait on Supabase."""
+    fetched = []
+
+    class Jwks:
+        def get_jwk_set(self):
+            fetched.append(True)
+
+    monkeypatch.setattr(auth, "jwks_client", lambda _url: Jwks())
+    auth.warm_signing_keys()
+    assert fetched == [True]
+
+
+def test_startup_survives_unreachable_signing_keys(supabase_mode, monkeypatch, caplog):
+    monkeypatch.setattr(auth, "jwks_client", lambda _url: UnreachableJwks())
+    auth.warm_signing_keys()
+    assert "signing keys" in caplog.text
+
+
+def test_local_mode_fetches_no_signing_keys(monkeypatch):
+    monkeypatch.setattr(auth, "jwks_client", lambda _url: pytest.fail("fetched keys"))
+    auth.warm_signing_keys()

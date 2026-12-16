@@ -175,6 +175,12 @@ def _fold_case(value: Any) -> Any:
     return value.lower() if isinstance(value, str) else value
 
 
+# Supabase's transaction pooler (port 6543), the usual way in from Render, which has no IPv6,
+# hands each transaction to any server connection, so a statement psycopg prepared on one isn't
+# there on the next. Never preparing works with the pooler and with a direct connection alike.
+POSTGRES_CONNECT_ARGS: dict[str, Any] = {"prepare_threshold": None}
+
+
 def make_engine(target: Path | str) -> Engine:
     """An engine for a database URL, or for a SQLite file given as a path."""
     url = str(target)
@@ -182,7 +188,7 @@ def make_engine(target: Path | str) -> Engine:
         Path(url).parent.mkdir(parents=True, exist_ok=True)
         url = f"sqlite:///{url}"
     if not url.startswith("sqlite"):
-        return create_engine(url, pool_pre_ping=True)
+        return create_engine(url, pool_pre_ping=True, connect_args=POSTGRES_CONNECT_ARGS)
     engine = create_engine(url)
 
     @event.listens_for(engine, "connect")

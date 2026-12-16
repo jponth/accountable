@@ -5,6 +5,7 @@ Supabase mode the token is Supabase's, checked against the project's public sign
 local mode it's one the backend signed itself for a built-in test user (AUTH-12)."""
 
 import hmac
+import logging
 import secrets
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -27,6 +28,9 @@ LOCAL_TOKEN_LIFETIME = timedelta(days=30)
 SUPABASE_ALGORITHMS = ["ES256", "RS256"]
 LAST_SEEN_EVERY = timedelta(hours=1)
 WRONG_DETAILS = "Email or password is wrong."
+JWKS_TIMEOUT_SECONDS = 10
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -51,6 +55,17 @@ class NotSignedIn(HTTPException):
             status.HTTP_401_UNAUTHORIZED,
             detail="Not signed in",
             headers={"WWW-Authenticate": "Bearer"},
+        )
+
+
+class SignInUnavailable(HTTPException):
+    """Supabase's signing keys couldn't be fetched, so no token can be checked. The token may
+    be fine: a 503, not a 401, so the browser keeps its session and tries again."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Can't check who is signed in right now. Try again in a moment.",
         )
 
 
@@ -92,7 +107,23 @@ def local_sign_in(email: str, password: str) -> User | None:
 @cache
 def jwks_client(supabase_url: str) -> jwt.PyJWKClient:
     """Supabase's public signing keys, fetched once and cached, so a request costs no call."""
-    return jwt.PyJWKClient(f"{supabase_url}/auth/v1/.well-known/jwks.json", lifespan=3600)
+    return jwt.PyJWKClient(
+        f"{supabase_url}/auth/v1/.well-known/jwks.json",
+        lifespan=3600,
+        timeout=JWKS_TIMEOUT_SECONDS,
+    )
+
+
+def warm_signing_keys() -> None:
+    """At startup in Supabase mode, fetch the signing keys before the first request needs
+    them. A failure is only logged: the first request tries again."""
+    settings = get_settings()
+    if settings.mode != "supabase" or settings.supabase_url is None:
+        return
+    try:
+        jwks_client(settings.supabase_url).get_jwk_set()
+    except jwt.PyJWKClientError as error:
+        logger.warning("Couldn't fetch Supabase's signing keys at startup: %s", error)
 
 
 def _claims(token: str) -> dict[str, Any]:
@@ -121,9 +152,14 @@ def user_from_claims(claims: dict[str, Any]) -> User:
 def check_token(token: str) -> User:
     try:
         claims = _claims(token)
+    except jwt.PyJWKClientConnectionError as error:
+        raise SignInUnavailable() from error
     except (jwt.PyJWTError, KeyError, ValueError) as error:
         raise NotSignedIn() from error
     if not claims.get("sub"):
+        raise NotSignedIn()
+    if claims.get("is_anonymous"):
+        # AUTH-14: an anonymous Supabase session isn't a team member
         raise NotSignedIn()
     return user_from_claims(claims)
 

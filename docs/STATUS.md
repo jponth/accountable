@@ -179,6 +179,13 @@ multi-user fixes after ui-check (2026-12-15). ui-check found three problems, all
 - ui-check's screenshots landed in the project root: Playwright MCP saves explicitly named files relative to the root. The hook now only allows `.playwright-mcp/<name>` (tested with allowed and blocked names), and `.mcp.json` sets `--output-dir .playwright-mcp`. `.mcp.json` changes take effect after Claude Code restarts.
 - Not fixed, minor: search keeps its text after Esc; "crm" in sample deal names; spacing around "·" on the deal header.
 
+multi-user fixes after the branch review (2026-12-15). The reviewer's four code findings, all fixed (see "Departures during Build" in `plan.md`):
+- Sign-up through Supabase's API: anonymous tokens are refused (new AUTH-14), and decision 16 now requires the Supabase project's sign-up and anonymous sign-in settings to be off. That setting is a new hand check.
+- Unreachable signing keys signed everyone out: now a 503, the browser retries and keeps its session (new AUTH-15), and the keys are fetched at startup.
+- Supabase's transaction pooler: no prepared statements on Postgres. Reproduced and fixed against PgBouncer in transaction mode.
+- Postgres tests: new opt-in `test_postgres.py`. It and `test_search_postgres.py` ran on Postgres 17 in Docker, directly and through the pooler: 7 passed. SRCH-06 now reads "manual" in the trace matrix, since neither runs in `npm run check`.
+- Still open from the review: the Supabase and Render hand checks (plan Phase 1 step 4), now including the sign-up settings.
+
 ## Next
 
 - Phase 8 hand-over: walk through every section in a real browser against the mockups (success criterion 11).
