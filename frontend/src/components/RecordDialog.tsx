@@ -76,8 +76,10 @@ function fieldError(field: FieldDef, value: FieldValue | undefined): string | un
 
 function numberError(field: FieldDef, n: number): string | undefined {
   if (!Number.isInteger(n)) return "Enter a whole number";
-  if (field.min !== undefined && n < field.min) return `Must be ${field.min} or more`;
-  if (field.max !== undefined && n > field.max) return `Must be ${field.max} or less`;
+  if (field.min !== undefined && n < field.min)
+    return `Must be ${field.min.toLocaleString("en-US")} or more`;
+  if (field.max !== undefined && n > field.max)
+    return `Must be ${field.max.toLocaleString("en-US")} or less`;
   return undefined;
 }
 

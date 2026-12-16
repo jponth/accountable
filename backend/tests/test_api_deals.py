@@ -26,6 +26,7 @@ def test_create_defaults(client, make):
         ({"name": "x", "value": 1}, "organization_id"),
         ({"name": "x", "organization_id": 1}, "value"),
         ({"name": "x", "organization_id": 1, "value": -5}, "value"),
+        ({"name": "x", "organization_id": 1, "value": 1_000_000_001}, "value"),
         ({"name": "x", "organization_id": 1, "value": 5, "probability": 101}, "probability"),
         ({"name": "x", "organization_id": 1, "value": 5, "probability": -1}, "probability"),
         ({"name": "x", "organization_id": 1, "value": 5, "stage": "maybe"}, "stage"),
@@ -134,3 +135,12 @@ def test_detail_links_and_timeline(client, make):
     client.post(f"/api/contacts/{contact}/deactivate")
     # The note links the (now inactive) main contact too, so it no longer shows.
     assert note not in [a["id"] for a in client.get(f"/api/deals/{deal}").json()["timeline"]]
+
+
+def test_a_billion_dollar_deal_saves(client, make):
+    """REC-04: the largest value allowed."""
+    org = make.org()
+    body = {"name": "Big one", "organization_id": org, "value": 1_000_000_000, "probability": 75}
+    response = client.post("/api/deals", json=body)
+    assert response.status_code == 201
+    assert response.json()["expected_revenue"] == 750_000_000

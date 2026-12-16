@@ -19,8 +19,8 @@ Part of the spec. `docs/spec.md` has the summary of the whole product and the in
 | Field | Type | Required |
 |---|---|---|
 | id | Supabase user id (or a test user's id in local mode) | yes |
-| name | display name, or email when that isn't set | yes |
-| email | email text | yes |
+| name | display name, or email when that isn't set, any length | yes |
+| email | email text, any length | yes |
 | last_seen_at | date and time | set by the app |
 
 Users are kept by the app from sign-in (decision 17), never edited in it, and never deleted. One more user, "Sample data", owns the sample records (SEED-13) and can't sign in.
@@ -39,10 +39,11 @@ Users are kept by the app from sign-in (decision 17), never edited in it, and ne
 - **AUTH-07** "Sign out" in the user menu (APP-07) ends the session, clears every record the browser holds, and shows the sign-in screen. The next person to sign in on that browser never sees the last person's data, even for a moment.
 
 **The API**
-- **AUTH-08** Every API route refuses a request without a valid token, with a 401 and no data. Only these answer without one, and none of them returns records: the built frontend's files (the page, scripts, styles and fonts), so the sign-in screen can load; the health check; the sign-in settings the browser needs (which mode, and in Supabase mode the project URL and publishable key); and, in local mode only, local sign-in.
+- **AUTH-08** Every API route refuses a request without a valid token, with a 401 and no data. Only these answer without one, and none of them returns records: the built frontend's files (the page, scripts, styles and fonts), so the sign-in screen can load; the health check; the sign-in settings the browser needs (which mode, and in Supabase mode the project URL and publishable key); and, in local mode only, local sign-in. Supabase's Data API, which anyone holding the publishable key can call, can't read or change any table either: on Postgres every table has row-level security with no policies, and Supabase's browser roles (`anon`, `authenticated`) have no grants on them, now or on tables made later. Only the backend, connecting as the tables' owner, touches the data.
 - **AUTH-09** The backend takes the user only from the checked token (decision 15). A user id, name or "added by" sent in a request is ignored.
 - **AUTH-14** A token from an anonymous Supabase session is refused with a 401, like no token at all, even though Supabase signed it (decision 16).
-- **AUTH-15** When the backend can't fetch Supabase's signing keys, it answers 503 with "Can't check who is signed in right now. Try again in a moment.", not 401, because the token may be fine. The browser then keeps its session: on opening the app it tries twice more (after 1 and 3 seconds), and if the backend still can't check, it shows the sign-in screen with that message and keeps the session for the next refresh. Signing in shows the same message. The backend fetches the keys once at startup, so the first request doesn't wait on Supabase.
+- **AUTH-15** When the backend can't fetch Supabase's signing keys, or gets back anything but a usable set of keys (an error page, malformed JSON, no keys), it answers 503 with "Can't check who is signed in right now. Try again in a moment.", not 401, because the token may be fine. The browser then keeps its session: on opening the app it tries twice more (after 1 and 3 seconds), and if the backend still can't check, it shows the sign-in screen with that message and keeps the session for the next refresh. Signing in shows the same message. The backend fetches the keys once at startup, so the first request doesn't wait on Supabase, and starts whatever that fetch gets back. A token that's malformed, badly signed, or names a key Supabase doesn't have is still refused with a 401; for an unknown key the backend fetches the keys again at most once every 30 seconds, in case Supabase rotated them.
+- **AUTH-16** Every tab of a browser shares one session. When someone signs out, or signs in as someone else, in one tab, every other tab drops what it was showing, unsaved input included, and shows sign-in or the new person, at the same URL. A request a tab makes after the session changed under it, before it has caught up, is never sent, so nothing is saved under the other person's name.
 
 **Who added it**
 - **AUTH-10** The header of each organization, contact and deal detail page shows who added it and when, and who last changed it and when, for example "Added by Jo Smith, Dec 3 · Changed by Sam Lee, Dec 14". If nobody has changed it since it was added, only the first part shows.

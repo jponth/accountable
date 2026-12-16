@@ -69,7 +69,9 @@ LongText = Annotated[str | None, _BlankIsNone]
 Phone = Annotated[Annotated[str, Field(max_length=50)] | None, _BlankIsNone]
 JobTitle = Annotated[Annotated[str, Field(max_length=100)] | None, _BlankIsNone]
 Email = Annotated[EmailStr | None, BeforeValidator(_blank_to_none)]
-Value = Annotated[int, Field(ge=0)]
+# REC-04: whole dollars up to a billion, well inside the deals.value column's 32-bit integer
+MAX_DEAL_VALUE = 1_000_000_000
+Value = Annotated[int, Field(ge=0, le=MAX_DEAL_VALUE)]
 Probability = Annotated[int, Field(ge=0, le=100)]
 
 

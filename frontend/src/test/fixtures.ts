@@ -150,3 +150,11 @@ export function dashboard(overrides: Partial<Dashboard> = {}): Dashboard {
     ...overrides,
   };
 }
+
+/** A token shaped like a real one, naming this person (`sub`), unsigned: the app reads who a
+ * token names to spot another tab's change (AUTH-16); only the backend checks signatures. */
+export function fakeToken(sub: string): string {
+  const part = (value: object) =>
+    btoa(JSON.stringify(value)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return `${part({ alg: "none" })}.${part({ sub })}.test`;
+}

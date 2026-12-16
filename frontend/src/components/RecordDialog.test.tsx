@@ -9,7 +9,7 @@ import { RecordDialog, type Values } from "./RecordDialog";
 const fields: FieldDef[] = [
   { name: "name", label: "Name", type: "text", required: true },
   { name: "email", label: "Email", type: "email" },
-  { name: "value", label: "Value", type: "number", required: true, min: 0 },
+  { name: "value", label: "Value", type: "number", required: true, min: 0, max: 1_000_000_000 },
 ];
 
 function Harness({ onSubmit }: { onSubmit: (v: Values) => Promise<unknown> }) {
@@ -50,6 +50,10 @@ describe("RecordDialog", () => {
     await user.type(screen.getByLabelText(/Value/), "-4");
     await user.click(screen.getByRole("button", { name: "Save" }));
     expect(screen.getByText("Must be 0 or more")).toBeInTheDocument();
+    await user.clear(screen.getByLabelText(/Value/));
+    await user.type(screen.getByLabelText(/Value/), "1000000001");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(screen.getByText("Must be 1,000,000,000 or less")).toBeInTheDocument();
     await user.clear(screen.getByLabelText(/Value/));
     await user.type(screen.getByLabelText(/Value/), "40");
     await user.click(screen.getByRole("button", { name: "Save" }));

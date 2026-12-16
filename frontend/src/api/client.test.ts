@@ -82,6 +82,15 @@ describe("api", () => {
 });
 
 describe("signed in", () => {
+  it("never sends a request once another tab changed the session (AUTH-16)", async () => {
+    vi.spyOn(auth, "getToken").mockRejectedValue(new auth.SessionChanged());
+    respond(200, {});
+    const error = await failure(api("/deals/1", { method: "PATCH", body: { name: "x" } }));
+    expect(error.status).toBe(401);
+    expect(error.message).toBe(auth.SESSION_CHANGED);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
   it("sends the session's token with every request (AUTH-08)", async () => {
     vi.spyOn(auth, "getToken").mockResolvedValue("alex-token");
     respond(200, []);

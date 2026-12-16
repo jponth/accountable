@@ -44,7 +44,7 @@ Browser                         Backend (FastAPI, port 8000)            Disk
   - Plain React state holds only what's on screen: form inputs, open dialogs, table sort and search.
 - **A change, end to end.** Dragging a card to Won: the board moves the card at once, the hook calls `POST /api/deals/{id}/move`, the router checks the body, `rules.py` sets stage, position, probability and close date, makes the main contact a customer and logs a stage-change activity, all in one transaction, and the hook refreshes the affected lists. If the call fails, the card goes back and an error shows.
 - **Startup.** The backend reads its settings (`settings.py`), runs the Alembic migrations, and seeds the sample data if there are no organizations. `npm run dev` starts both servers; the tests start their own copies on other ports with their own database.
-- **Signing in.** The browser asks `GET /api/auth/config` which mode the backend is in. In Supabase mode it signs in with supabase-js, which keeps and renews the session; in local mode it posts to `/api/auth/local/sign-in` and keeps the token in localStorage. `api/client.ts` sends the token as `Authorization: Bearer` on every request. `auth.current_user` checks it on every record route (Supabase's tokens against the project's public signing keys, fetched once and cached; local ones against a key the backend made), records the person in `users`, and passes the user to the rules, which stamp `created_by` and `updated_by`. A 401 sends the browser back to sign-in. An anonymous Supabase session's token is refused (AUTH-14). If Supabase's keys can't be fetched, the answer is 503, not 401, so the browser keeps its session and tries again (AUTH-15); `lifespan` fetches the keys at startup.
+- **Signing in.** The browser asks `GET /api/auth/config` which mode the backend is in. In Supabase mode it signs in with supabase-js, which keeps and renews the session; in local mode it posts to `/api/auth/local/sign-in` and keeps the token in localStorage. `api/client.ts` sends the token as `Authorization: Bearer` on every request. `auth.current_user` checks it on every record route (Supabase's tokens against the project's public signing keys, fetched once and cached; local ones against a key the backend made), records the person in `users`, and passes the user to the rules, which stamp `created_by` and `updated_by`. A 401 sends the browser back to sign-in. An anonymous Supabase session's token is refused (AUTH-14). If Supabase's keys can't be fetched, the answer is 503, not 401, so the browser keeps its session and tries again (AUTH-15); `lifespan` fetches the keys at startup. `auth._signing_key` keeps fetching and reading the keys (a 503 when it fails) apart from checking the token (a 401). Every tab shares the token in storage: `auth.ts` follows another tab's sign-out or sign-in (a `storage` event, or supabase-js's auth events), and `getToken` refuses to hand out a token naming someone other than this tab's person (AUTH-16).
 - **Settings.** `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`, from the environment or `.env` at the repo root: all three or none. `ACCOUNTABLE_LOCAL=1` forces local mode and ignores them; pytest, Playwright and CI set it. On Render (where `RENDER` is set) local mode is refused.
 - **Unmerged branches.** `npm run dev` with `.env` migrates the shared Supabase database at startup. Run a branch that changes the schema in local mode (`ACCOUNTABLE_LOCAL=1 npm run dev`) until it's merged.
 
@@ -64,7 +64,8 @@ backend/
     queries.py          shared read definitions: open, late, expected revenue, follow-ups, visible activities
     routers/            auth, organizations, contacts, deals, activities, dashboard, search
     seed.py             sample data, run on an empty database and by npm run seed
-  migrations/           Alembic: 0001 the MVP schema, 0002 users and who added each record
+  migrations/           Alembic: 0001 the MVP schema, 0002 users and who added each record,
+                        0003 names of any length, 0004 no Data API access on Postgres
   alembic.ini           for running Alembic by hand
   tests/                pytest
 frontend/
@@ -82,7 +83,7 @@ render.yaml             the Render web service
 ## Backend
 
 - **Dependencies:** `fastapi`, `uvicorn`, `sqlalchemy` (2.x, Core only), `pydantic`, `alembic` (migrations), `psycopg[binary]` (Postgres driver), `pyjwt[crypto]` (checking and, in local mode, signing tokens). Dev: `pytest`, `pytest-cov`, `httpx` (for FastAPI's TestClient), `ruff`, `ty`.
-- **Database:** Supabase's Postgres from `DATABASE_URL`, or the SQLite file `data/accountable.db` (or the path in `ACCOUNTABLE_DB_PATH`). On SQLite, foreign keys are switched on for every connection, and `lower()` is replaced with Python's, which folds every letter as Postgres's does (search, decision 19). On Postgres, psycopg never prepares statements (`prepare_threshold=None`), because Supabase's transaction pooler, the usual way in from Render, which has no IPv6, hands each transaction to any server connection.
+- **Database:** Supabase's Postgres from `DATABASE_URL`, or the SQLite file `data/accountable.db` (or the path in `ACCOUNTABLE_DB_PATH`). On SQLite, foreign keys are switched on for every connection, and `lower()` is replaced with Python's, which folds every letter as Postgres's does (search, decision 19). On Postgres, psycopg never prepares statements (`prepare_threshold=None`), because Supabase's transaction pooler, the usual way in from Render, which has no IPv6, hands each transaction to any server connection. Migration `0004` turns on row-level security, with no policies, on every table and takes the grants away from Supabase's `anon` and `authenticated` roles, so the Data API reaches nothing; the backend connects as the owner, which row-level security doesn't apply to.
 - **Schema:** Alembic migrations in `backend/migrations/`, run at every startup. A SQLite file made before migrations is marked as at `0001` and brought up from there. A schema change is a new migration, and `test_migrations.py` checks the migrations build exactly what `db.py` describes. The unit tests use `metadata.create_all`.
 - **Tables:** see Database below.
 - **Card order:** `position` is a float. A dropped card takes the midpoint of its new neighbors. If the gap gets too small (under 1e-6), the column is renumbered 1, 2, 3 and so on. A new card goes above the current top card.
@@ -155,7 +156,7 @@ organizations 1 ---- * contacts, deals deactivated_with_org_id (set only by the 
 | `organization_id` | Integer | no | FK to `organizations.id`, indexed |
 | `contact_id` | Integer | yes | FK to `contacts.id`, indexed. The main contact; the database doesn't require them to belong to the deal's organization |
 | `stage` | String(20) | no | default `new`; CHECK in (`new`, `qualified`, `proposal`, `negotiation`, `won`, `lost`) |
-| `value` | Integer | no | CHECK `value >= 0` |
+| `value` | Integer | no | CHECK `value >= 0`; the API allows up to 1,000,000,000 (REC-04), and queries widen it to BigInteger before multiplying |
 | `probability` | Integer | no | CHECK between 0 and 100 |
 | `close_date` | Date | yes | indexed, for late deals |
 | `position` | Float | no | order within its stage column |
@@ -183,7 +184,7 @@ CHECK that `contact_id` or `deal_id` is set. A stage-change activity sets both: 
 
 - **Expected revenue, late, open and overdue** are worked out in queries from the columns above, never stored, so they can't go out of date.
 - **Stage history** is the `stage_change` activities, not a separate table.
-- **Passwords.** Supabase Auth holds them. The `users` table keeps only id, name, email and when the person was last seen.
+- **Passwords.** Supabase Auth holds them. The `users` table keeps only id, name, email (both `Text`, any length) and when the person was last seen.
 
 ## API
 

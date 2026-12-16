@@ -31,7 +31,7 @@ def test_an_empty_database_matches_the_table_definitions(migrated):
     """REC-01, REC-07: the migrations build exactly what db.py describes."""
     with migrated.connect() as conn:
         assert compare_metadata(MigrationContext.configure(conn), db.metadata) == []
-    assert _version(migrated) == ["0002"]
+    assert _version(migrated) == ["0004"]
 
 
 def _schema(engine: Engine) -> dict[str, list[tuple]]:
@@ -47,7 +47,7 @@ def test_running_them_again_changes_nothing(migrated):
     before = _schema(migrated)
     db.run_migrations(migrated)
     assert _schema(migrated) == before
-    assert _version(migrated) == ["0002"]
+    assert _version(migrated) == ["0004"]
 
 
 def test_the_sample_data_user_is_made(migrated):
@@ -88,7 +88,7 @@ def mvp_file(tmp_path):
 def test_an_mvp_file_is_stamped_and_keeps_its_rows(mvp_file):
     """REC-01, NFR-06: rows made before sign-in show as added by Sample data."""
     db.run_migrations(mvp_file)
-    assert _version(mvp_file) == ["0002"]
+    assert _version(mvp_file) == ["0004"]
     with mvp_file.connect() as conn:
         org = conn.execute(select(db.organizations)).mappings().one()
         contact = conn.execute(select(db.contacts)).mappings().one()

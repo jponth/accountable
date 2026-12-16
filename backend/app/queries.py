@@ -5,7 +5,18 @@ A router that needs one imports it and never writes its own filter."""
 
 from datetime import date
 
-from sqlalchemy import ColumnElement, Select, Table, and_, case, func, or_, select
+from sqlalchemy import (
+    BigInteger,
+    ColumnElement,
+    Select,
+    Table,
+    and_,
+    case,
+    cast,
+    func,
+    or_,
+    select,
+)
 
 from . import clock
 from .db import OPEN_STAGES, activities, contacts, deals, organizations, users
@@ -30,8 +41,10 @@ def late_flag(today: date | None = None) -> ColumnElement[bool]:
 
 
 def expected_revenue() -> ColumnElement[float]:
-    """RULE-07, per deal: value times probability. Sum it, then round once at the end."""
-    return deals.c.value * deals.c.probability / 100.0
+    """RULE-07, per deal: value times probability. Sum it, then round once at the end.
+    Widened first: on Postgres two integers multiply as a 32-bit integer, which a billion-dollar
+    deal at 75% overflows."""
+    return cast(deals.c.value, BigInteger) * deals.c.probability / 100.0
 
 
 def total(expr: ColumnElement) -> ColumnElement:

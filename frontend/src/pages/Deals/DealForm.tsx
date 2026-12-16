@@ -6,6 +6,9 @@ import type { FieldDef, Option, OptionGroup } from "../../components/fields";
 import { RecordDialog, type Values, int, str, text } from "../../components/RecordDialog";
 import { STAGES, stageInfo } from "../../lib/stages";
 
+/** REC-04: the most a deal can be worth, the same limit the API checks. */
+export const MAX_DEAL_VALUE = 1_000_000_000;
+
 type Props = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -71,6 +74,7 @@ export function DealForm({ open, onOpenChange, deal, fixedStage, organizationId,
         type: "number",
         required: true,
         min: 0,
+        max: MAX_DEAL_VALUE,
         placeholder: "0",
       },
       {

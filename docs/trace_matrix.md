@@ -9,8 +9,8 @@ When a requirement or test changes, update the bracketed IDs in the plan that ow
 
 ## Summary
 
-- 149 requirements
-- 126 proved by automated tests (some also checked by hand)
+- 150 requirements
+- 127 proved by automated tests (some also checked by hand)
 - 23 checked by hand only
 - 0 gaps
 
@@ -21,7 +21,7 @@ When a requirement or test changes, update the bracketed IDs in the plan that ow
 | REC-01 | Every record has `id`, `is_active`, `created_at`, `updated_at`, `created_by` and `updated_by` | 1, mu 1 | `test_db.py`, `test_api_*.py`, `test_migrations.py`, `test_who.py`, `organizations.spec.ts` | `test_migrations.py`: an MVP file keeps its rows, credited to Sample data |
 | REC-02 | Organization | 1 | `test_api_*.py` |  |
 | REC-03 | Contact | 1 | `test_db.py`, `test_api_*.py` |  |
-| REC-04 | Deal | 1 | `test_db.py`, `test_api_*.py` |  |
+| REC-04 | Deal, value 0 to 1,000,000,000 | 1 | `test_db.py`, `test_api_*.py`, `RecordDialog.test.tsx`, manual | `test_postgres.py` (billion-dollar deals save and total on Postgres) runs only with `npm run test:postgres` |
 | REC-05 | When adding or editing a deal, the main-contact picker lists the chosen... | 1, 4 | `DealForm.test.tsx` |  |
 | REC-06 | Activity | 1 | `test_db.py`, `test_rules.py`, `test_api_*.py`, `activities.spec.ts` |  |
 
@@ -35,7 +35,7 @@ When a requirement or test changes, update the bracketed IDs in the plan that ow
 | RULE-04 | Lost: close date becomes today | 1 | `test_rules.py` |  |
 | RULE-05 | Open deal: any active deal not in Won or Lost | 1, 2 | `test_dashboard.py` |  |
 | RULE-06 | Late deal: an open deal whose close date is before today | 1, 2 | `test_api_*.py`, `test_dashboard.py`, `deals.spec.ts` |  |
-| RULE-07 | Expected revenue: value times probability, per deal, summed | 1, 2 | `test_api_*.py`, `test_dashboard.py`, `deals.spec.ts` |  |
+| RULE-07 | Expected revenue: value times probability, per deal, summed | 1, 2 | `test_api_*.py`, `test_dashboard.py`, `deals.spec.ts`, manual | past a 32-bit integer on Postgres by `test_postgres.py`, with `npm run test:postgres` |
 | RULE-08 | Follow-up: an active activity with a follow-up date that isn't done | 1, 2 | `test_dashboard.py`, `activities.spec.ts` |  |
 | RULE-09 | Pipeline order: each deal has a position within its stage | 1, 5 | `test_rules.py`, `pipeline.test.ts`, `deals.spec.ts`, `pipeline.spec.ts`, `PipelinePage.test.tsx` |  |
 | RULE-10 | Asks first, and the confirmation says what else will happen ("This will also... | 1, 4 | `test_rules.py`, `ConfirmDialog.test.tsx`, `organizations.spec.ts`, `OrganizationsPage.test.tsx`, `DealDetailPage.test.tsx` |  |
@@ -64,7 +64,7 @@ When a requirement or test changes, update the bracketed IDs in the plan that ow
 
 | ID | Requirement | Phase | Proved by | Notes |
 |---|---|---|---|---|
-| REC-07 | User: id, name, email, last_seen_at; kept by the app from sign-in | mu 1 | `test_auth.py`, `test_db.py`, `test_migrations.py` |  |
+| REC-07 | User: id, name, email, last_seen_at; kept by the app from sign-in | mu 1 | `test_auth.py`, `test_db.py`, `test_migrations.py`, manual | a long name or email on Postgres by `test_postgres.py`, with `npm run test:postgres` |
 | AUTH-01 | Signed out, every page shows sign-in at its own URL, and lands there after | mu 1 | `App.test.tsx`, `auth.spec.ts` |  |
 | AUTH-02 | The sign-in screen: wordmark, email, password, "Sign in"; no sign-up or reset | mu 1 | `SignInPage.test.tsx`, `auth.spec.ts` |  |
 | AUTH-03 | A wrong email or password: one message, keeps the email, clears the password | mu 1 | `SignInPage.test.tsx`, `auth.test.ts`, `test_auth.py`, `auth.spec.ts` |  |
@@ -72,14 +72,15 @@ When a requirement or test changes, update the bracketed IDs in the plan that ow
 | AUTH-05 | Signing in lasts across refreshes and restarts | mu 1 | `auth.test.ts`, `auth.spec.ts`, `test_auth.py` | Supabase's renewal by supabase-js, mocked in `auth.test.ts` |
 | AUTH-06 | When the session ends or the API refuses the token, back to sign-in at the same URL | mu 1 | `auth.test.ts`, `client.test.ts`, `App.test.tsx`, `auth.spec.ts` |  |
 | AUTH-07 | Sign out clears every record the browser holds; the next person never sees the last one's data | mu 1, mu 3 | `auth.test.ts`, `UserMenu.test.tsx`, `user-menu.spec.ts` | `user-menu.spec.ts` checks every request after Sam signs in carries Sam's token |
-| AUTH-08 | Every API route refuses without a valid token; only the built files, health, sign-in settings and local sign-in answer | mu 1 | `test_auth.py`, `test_serving.py`, `client.test.ts`, `auth.spec.ts` | the routes come from the OpenAPI list, so new ones are covered |
+| AUTH-08 | Every API route refuses without a valid token; only the built files, health, sign-in settings and local sign-in answer | mu 1 | `test_auth.py`, `test_serving.py`, `client.test.ts`, `auth.spec.ts` | the routes come from the OpenAPI list, so new ones are covered; Supabase's Data API gets no table: `test_postgres.py`, with `npm run test:postgres`, and on the live project by hand (manual) |
 | AUTH-09 | The user comes only from the checked token | mu 1 | `test_auth.py` |  |
 | AUTH-10 | Detail pages show who added it and who last changed it, and when | mu 1 | `AddedBy.test.tsx`, the three `*DetailPage.test.tsx`, `test_who.py`, `who.spec.ts` |  |
 | AUTH-11 | Each timeline entry and recent-activity row shows who added it | mu 1 | `Timeline.test.tsx`, `DashboardPage.test.tsx`, `test_who.py`, `who.spec.ts` |  |
 | AUTH-12 | Local mode: Alex Morgan and Sam Patel, password `local-only` | mu 1 | `test_auth.py`, `auth.test.ts`, every e2e spec (signed in by `global-setup.ts`) |  |
 | AUTH-13 | A "Local mode" tag beside the wordmark on every screen, sign-in included | mu 1 | `SignInPage.test.tsx`, `App.test.tsx`, `auth.spec.ts` |  |
 | AUTH-14 | An anonymous Supabase session's token is refused | mu 1 | `test_auth.py`, manual | the Supabase project's sign-up and anonymous settings checked by hand (mu 1) |
-| AUTH-15 | Signing keys unreachable: a 503, not a 401; the browser retries and keeps its session | mu 1 | `test_auth.py`, `auth.test.ts` |  |
+| AUTH-15 | Signing keys unreachable or unusable: a 503, not a 401; the app still starts; the browser retries and keeps its session | mu 1 | `test_auth.py`, `auth.test.ts` |  |
+| AUTH-16 | Tabs share one session: another tab follows a sign-out or a sign-in as someone else, and never sends a request under the changed session | mu 1 | `auth.test.ts`, `client.test.ts`, `user-menu.spec.ts` |  |
 
 ## DASH: Dashboard
 
@@ -195,7 +196,7 @@ When a requirement or test changes, update the bracketed IDs in the plan that ow
 | NFR-02 | Every screen loads, and every action responds, in under a second, here and on Render once awake | 2, mu 1 | `test_speed.py`, `smoke.spec.ts`, manual | signed in; Render by hand |
 | NFR-03 | Keyboard: every action can be done by keyboard, focus is always visible,... | 7 | `RecordDialog.test.tsx`, `pipeline.spec.ts`, `a11y.spec.ts`, `PipelinePage.test.tsx` |  |
 | NFR-04 | Text contrast is at least 4.5:1, or 3:1 for large text | 7, dm 1 | `a11y.spec.ts`, `tokens.test.ts` | axe runs in both modes; `tokens.test.ts` checks every text and background token pair in both modes |
-| NFR-05 | No errors in the browser console | 7 | every e2e spec (console check in `fixtures.ts`) |  |
+| NFR-05 | No errors in the browser console, apart from a named request a test expects to be refused | 7 | every e2e spec (console check in `fixtures.ts`), `console-check.spec.ts` | `console-check.spec.ts` shows any other error still fails a test |
 | NFR-06 | One web service on Render: FastAPI serves the built frontend and the API, migrations at every start, `render.yaml` | mu 1 | `test_serving.py`, `test_migrations.py`, `test_db.py`, manual | the deployed app by hand; `test_postgres.py` (migrations, sample data and the main routes on Postgres, also through a transaction pooler) needs `ACCOUNTABLE_TEST_POSTGRES_URL` and was run by hand on 2026-12-15; `test_db.py` checks no prepared statements for Supabase's pooler |
 | NFR-07 | On Render, the app refuses to start without all three settings | mu 1 | `test_settings.py` |  |
 | NFR-08 | Three settings, all or none, never in the repo; names the missing ones | mu 1 | `test_settings.py`, manual | `render.yaml` holds no values: by review |

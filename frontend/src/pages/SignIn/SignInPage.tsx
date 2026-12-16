@@ -3,7 +3,7 @@ import { SignInError, signIn } from "../../api/auth";
 import { LocalModeTag } from "../../components/LocalModeTag";
 import styles from "./SignIn.module.css";
 
-/** AUTH-01 to AUTH-04, AUTH-13, LAY-07. Shown at whatever URL was asked for. */
+/** AUTH-01, AUTH-02, AUTH-03, AUTH-04, AUTH-13, LAY-07. Shown at whatever URL was asked for. */
 export function SignInPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");

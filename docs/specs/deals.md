@@ -18,7 +18,7 @@ Part of the spec. `docs/spec.md` has the summary of the whole product and the in
 | organization_id | organization | yes |
 | contact_id | contact (main contact) | no |
 | stage | New, Qualified, Proposal, Negotiation, Won, Lost | yes (default New) |
-| value | whole US dollars, 0 or more | yes |
+| value | whole US dollars, 0 to 1,000,000,000 | yes |
 | probability | whole percent, 0 to 100 | yes (default from stage) |
 | close_date | date | no |
 | position | number, order within its column | set by the app |

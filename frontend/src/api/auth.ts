@@ -1,5 +1,6 @@
 /**
- * Who is signed in (AUTH-01 to AUTH-07 in docs/specs/accounts.md).
+ * Who is signed in (AUTH-01, AUTH-02, AUTH-03, AUTH-04, AUTH-05, AUTH-06, AUTH-07, AUTH-15,
+ * AUTH-16 in docs/specs/accounts.md).
  *
  * Works the same way in both modes the backend can be in: in Supabase mode supabase-js signs
  * in and keeps the session renewed; in local mode the backend's local sign-in gives a token
@@ -48,6 +49,16 @@ export class SignInError extends Error {}
 
 /** The backend couldn't say whose the token is: a network error or anything but a 401. */
 class CantCheck extends Error {}
+
+export const SESSION_CHANGED = "You signed out or in as someone else in another tab.";
+
+/** AUTH-16: the browser's session now belongs to someone else, or no one, so this tab's
+ * request isn't sent: it would go out under the other person's name. */
+export class SessionChanged extends Error {
+  constructor() {
+    super(SESSION_CHANGED);
+  }
+}
 
 // ---------------------------------------------------------------- storage
 
@@ -110,13 +121,74 @@ async function whoIsWithRetries(token: string): Promise<User | null> {
   return whoIs(token);
 }
 
-/** The token to send with each API request, renewed first if it's about to expire. */
-export async function getToken(): Promise<string | null> {
+/** The token the browser holds, renewed first if it's about to expire. Shared by every tab. */
+async function storedToken(): Promise<string | null> {
   if (config?.mode === "supabase" && supabase) {
     const { data } = await supabase.auth.getSession();
     return data.session?.access_token ?? null;
   }
   return readLocalToken();
+}
+
+/** Who a token names (its `sub`), read without checking it: only the backend checks tokens. */
+export function tokenSubject(token: string | null): string | null {
+  try {
+    const payload = token?.split(".")[1];
+    if (!payload) return null;
+    const json = atob(payload.replace(/-/g, "+").replace(/_/g, "/"));
+    const sub = (JSON.parse(json) as { sub?: unknown }).sub;
+    return typeof sub === "string" ? sub : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The token to send with each API request. Throws SessionChanged, and follows the change,
+ * if another tab has signed out or signed in as someone else since this tab's session began. */
+export async function getToken(): Promise<string | null> {
+  const token = await storedToken();
+  if (session.status === "signedIn" && tokenSubject(token) !== session.user.id) {
+    followOtherTab();
+    throw new SessionChanged();
+  }
+  return token;
+}
+
+// ---------------------------------------------------------------- other tabs (AUTH-16)
+
+let following = false;
+
+/** Another tab changed who is signed in: drop everything this tab shows, unsaved input
+ * included, and show whoever the browser's session now belongs to, or sign-in. */
+function followOtherTab(): void {
+  if (following || !config) return;
+  following = true;
+  queryClient.clear();
+  toast.dismiss();
+  const mode = config.mode;
+  setSession({ status: "loading", mode, user: null });
+  void identify(mode).finally(() => {
+    following = false;
+  });
+}
+
+function onStorageChange(event: StorageEvent): void {
+  if (event.key !== LOCAL_TOKEN_KEY && event.key !== null) return;
+  if (session.status === "loading") return;
+  if (tokenSubject(readLocalToken()) !== (session.user?.id ?? null)) followOtherTab();
+}
+
+function watchOtherTabs(settings: AuthConfig): void {
+  if (settings.mode === "local") {
+    window.addEventListener("storage", onStorageChange);
+    return;
+  }
+  supabaseClient(settings).auth.onAuthStateChange((event, next) => {
+    // The session couldn't be renewed, or was ended in another tab (AUTH-06)
+    if (event === "SIGNED_OUT" && session.status === "signedIn") endSession();
+    else if (next && session.status === "signedIn" && next.user.id !== session.user.id)
+      followOtherTab();
+  });
 }
 
 // ---------------------------------------------------------------- the session
@@ -130,25 +202,24 @@ export async function startSession(): Promise<void> {
     setSession({ status: "signedOut", mode: "local", user: null });
     return;
   }
-  if (settings.mode === "supabase") {
-    const client = supabaseClient(settings);
-    client.auth.onAuthStateChange((event) => {
-      // The session couldn't be renewed, or was ended in another tab (AUTH-06)
-      if (event === "SIGNED_OUT" && session.status === "signedIn") endSession();
-    });
-  }
-  const token = await getToken();
+  watchOtherTabs(settings);
+  await identify(settings.mode);
+}
+
+/** Asks the backend whose the browser's token is, and shows that person or sign-in. */
+async function identify(mode: AuthConfig["mode"]): Promise<void> {
+  const token = await storedToken();
   let user: User | null = null;
   try {
     user = token ? await whoIsWithRetries(token) : null;
   } catch {
     // AUTH-15: the token may be fine, so keep it for the next visit or refresh
-    setSession({ status: "signedOut", mode: settings.mode, user: null });
+    setSession({ status: "signedOut", mode, user: null });
     toast.error(CANT_CHECK);
     return;
   }
-  if (user) setSession({ status: "signedIn", mode: settings.mode, user });
-  else await clearSession(settings.mode);
+  if (user) setSession({ status: "signedIn", mode, user });
+  else await clearSession(mode);
 }
 
 async function localSignIn(email: string, password: string): Promise<string> {
@@ -223,6 +294,8 @@ export function endSession(): void {
 
 /** For tests: forget the loaded settings and the session, as a new page would. */
 export function resetAuthForTests() {
+  window.removeEventListener("storage", onStorageChange);
+  following = false;
   config = null;
   supabase = null;
   session = { status: "loading", mode: null, user: null };

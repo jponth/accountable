@@ -47,8 +47,8 @@ users = Table(
     "users",
     metadata,
     Column("id", String(64), primary_key=True),
-    Column("name", String(200), nullable=False),
-    Column("email", String(254), nullable=False),
+    Column("name", Text, nullable=False),
+    Column("email", Text, nullable=False),
     Column("last_seen_at", DateTime),
 )
 

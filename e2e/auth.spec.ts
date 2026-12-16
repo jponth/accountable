@@ -2,7 +2,11 @@ import { expect, signedOut, test } from "./fixtures";
 import { API_URL, LOCAL_PASSWORD, USERS } from "./users";
 
 const OPEN_PATHS = ["/api/health", "/api/auth/config", "/api/auth/local/sign-in"];
-const REFUSED = /status of 401/;
+
+/** Base64url JSON, one part of a token. */
+function b64(value: object) {
+  return Buffer.from(JSON.stringify(value)).toString("base64url");
+}
 
 async function signIn(page: import("@playwright/test").Page, password = LOCAL_PASSWORD) {
   await page.getByLabel("Email").fill(USERS.alex.email);
@@ -34,7 +38,7 @@ test.describe("signed out", () => {
   }
 
   test.describe("with the refused sign-in in the console", () => {
-    test.use({ allowConsoleErrors: [REFUSED] });
+    test.use({ expectedFailures: [{ url: /\/api\/auth\/local\/sign-in$/, status: 401 }] });
 
     test("a wrong password says so, keeps the email and clears the password", async ({ page }) => {
       // AUTH-03
@@ -81,13 +85,16 @@ test("a refresh stays signed in, with the Local mode tag in the top bar", async 
 });
 
 test.describe("when the session ends", () => {
-  test.use({ allowConsoleErrors: [REFUSED] });
+  // The first request after the token stops being valid is refused
+  test.use({ expectedFailures: [{ url: /\/api\/organizations(\?|$)/, status: 401 }] });
 
   test("the next request goes back to sign-in, at the same URL", async ({ page }) => {
     // AUTH-06
     await page.goto("/contacts");
     await expect(page.getByRole("table", { name: "contacts" })).toBeVisible();
-    await page.evaluate(() => localStorage.setItem("accountable-session", "no-longer-valid"));
+    // Still Alex's, but no longer accepted, as when it expires or its key changes
+    const refused = `${b64({ alg: "HS256" })}.${b64({ sub: "local-alex" })}.bad-signature`;
+    await page.evaluate((token) => localStorage.setItem("accountable-session", token), refused);
     await page.getByRole("navigation", { name: "Sections" }).getByText("Organizations").click();
     await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
     await expect(page).toHaveURL("/organizations");

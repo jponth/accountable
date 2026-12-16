@@ -212,6 +212,17 @@ Harness improved (`docs/IMPROVE.md`, 2026-12-15), for the three mistakes that re
 - Out of date and removed: the old description of the ui-check hook here, and the Postgres search run in the hand-check list.
 - `docs/IMPROVE.md`: findings are recorded with their kind, so repeats match by kind; ui-check's findings count; a new check must fail on the old mistake once before it's relied on; done items come off the to-do lists. Answers this round, where the repeats only showed up once the mistakes were grouped by kind.
 
+Independent review of `multi-user` (2026-12-15, `docs/INDEPENDENT_REVIEW.md`, against `dc3cfeb`). Seven Important findings, all fixed, with their kinds:
+1. Supabase's Data API could reach the tables, depending on the project's defaults. *Kind: relied on an outside service's defaults* (second time, after open sign-ups). Fixed: migration `0004` (row-level security, no grants for the browser roles, now or later), AUTH-08.
+2. Signing out or in as someone else in one tab left another tab showing the old person, and its saves went out under the new person's token. *Kind: new; one session shared by tabs.* Fixed: tabs follow each other, and a request under a changed session is never sent (new AUTH-16).
+3. A large deal overflowed a 32-bit integer on Postgres during a save, and values over 2,147,483,647 passed validation. *Kind: works locally, breaks where it's deployed* (again). Fixed: the multiplication is widened and a value is capped at $1,000,000,000 (REC-04).
+4. A name or email over the column width failed every request on Postgres. *Kind: works locally, breaks where it's deployed* (it was a nit in the first review, not fixed then). Fixed: migration `0003`, `Text` columns.
+5. Malformed JSON from Supabase's keys endpoint crashed startup or became a 401. *Kind: a failed outside call handled as something else* (second time, after the 401 for unreachable keys). Fixed: key retrieval apart from token checks, AUTH-15.
+6. The e2e console check let through any 401, so NFR-05's "every e2e spec" proved less than it said. *Kind: a claim without real proof* (again). Fixed: only named requests, NFR-05 updated, `console-check.spec.ts`.
+7. Two comments used ID ranges. *Kind: a rule in AGENTS.md broken by hand.* Fixed.
+
+Each new test was made to fail on the old code once (keys handling narrowed back, the storage listener off, unrelated console errors injected), then the code put back. `npm run test:postgres` ran the Postgres tests, including the new browser-role, long-name and billion-dollar ones. Still by hand: the Data API check on the live project (plan, "Checked by hand").
+
 ## Next
 
 - Phase 8 hand-over: walk through every section in a real browser against the mockups (success criterion 11).

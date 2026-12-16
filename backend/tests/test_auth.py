@@ -1,9 +1,14 @@
+import io
+import json
 import re
 from datetime import UTC, datetime, timedelta
+from urllib.error import URLError
 
 import jwt
+import jwt.jwks_client as jwks_module
 import pytest
 from cryptography.hazmat.primitives.asymmetric import ec
+from fastapi.testclient import TestClient
 from jwt.algorithms import ECAlgorithm
 from sqlalchemy import select
 
@@ -143,19 +148,33 @@ def test_who_added_it_comes_from_the_token_not_the_body(client, engine):
 # ---------------------------------------------------------------- Supabase mode
 
 
-class FakeJwks:
-    """Supabase's signing keys, without the network."""
+class KeysEndpoint:
+    """Supabase's signing keys endpoint, without the network: the real PyJWKClient fetches
+    and parses what this serves, so a bad answer goes through the same code as in production."""
 
-    def get_signing_key_from_jwt(self, _token: str) -> jwt.PyJWK:
+    def __init__(self):
         public = ECAlgorithm.to_jwk(SUPABASE_KEY.public_key(), as_dict=True)
-        return jwt.PyJWK.from_dict({**public, "alg": "ES256", "kid": "test"})
+        self.good = json.dumps({"keys": [{**public, "alg": "ES256", "kid": "test", "use": "sig"}]})
+        self.answer: str | Exception = self.good
+        self.calls = 0
+
+    def open(self, _request, timeout=None):
+        self.calls += 1
+        if isinstance(self.answer, Exception):
+            raise self.answer
+        return io.BytesIO(self.answer.encode())
 
 
 @pytest.fixture
 def supabase_mode(monkeypatch):
+    endpoint = KeysEndpoint()
     monkeypatch.setattr(auth, "get_settings", lambda: SUPABASE)
     monkeypatch.setattr(auth_router, "get_settings", lambda: SUPABASE)
-    monkeypatch.setattr(auth, "jwks_client", lambda _url: FakeJwks())
+    monkeypatch.setattr(jwks_module.urllib.request, "build_opener", lambda *_handlers: endpoint)
+    auth.jwks_client.cache_clear()
+    auth._last_refresh.clear()
+    yield endpoint
+    auth.jwks_client.cache_clear()
 
 
 def supabase_token(sub="0b9c-uuid", email="jo@example.com", name=None, key=SUPABASE_KEY, **extra):
@@ -252,38 +271,67 @@ def test_supabase_mode_refuses_an_anonymous_session(anon_client, supabase_mode):
     assert _me(anon_client, supabase_token(is_anonymous=False)).status_code == 200
 
 
-class UnreachableJwks:
-    def get_signing_key_from_jwt(self, _token: str) -> jwt.PyJWK:
-        raise jwt.PyJWKClientConnectionError("timed out")
+# ---------------------------------------------------------------- Supabase's keys failing (AUTH-15)
 
-    def get_jwk_set(self):
-        raise jwt.PyJWKClientConnectionError("timed out")
+BROKEN_ANSWERS = {
+    "unreachable": URLError("connection refused"),
+    "not JSON": "<html>502 Bad Gateway</html>",
+    "not an object": "[]",
+    "no keys": '{"keys": []}',
+}
 
 
-def test_unreachable_signing_keys_are_a_503_not_a_401(anon_client, supabase_mode, monkeypatch):
-    """AUTH-15: the token may be fine, so the browser mustn't sign the person out."""
-    monkeypatch.setattr(auth, "jwks_client", lambda _url: UnreachableJwks())
+@pytest.mark.parametrize("answer", BROKEN_ANSWERS.values(), ids=BROKEN_ANSWERS.keys())
+def test_keys_supabase_cant_give_are_a_503_not_a_401(anon_client, supabase_mode, answer):
+    """The token may be fine, so the browser mustn't sign the person out."""
+    supabase_mode.answer = answer
     response = _me(anon_client, supabase_token())
     assert response.status_code == 503
     assert "Try again" in response.json()["detail"]
 
 
-def test_signing_keys_are_fetched_at_startup(supabase_mode, monkeypatch):
-    """AUTH-15: the first request after a start doesn't wait on Supabase."""
-    fetched = []
+def test_keys_that_break_after_the_cache_expires_are_a_503(anon_client, supabase_mode, monkeypatch):
+    assert _me(anon_client, supabase_token()).status_code == 200
+    supabase_mode.answer = "not json"
+    cache = auth.jwks_client(SUPABASE.supabase_url).jwk_set_cache
+    monkeypatch.setattr(cache, "is_expired", lambda: True)
+    assert _me(anon_client, supabase_token()).status_code == 503
+    supabase_mode.answer = supabase_mode.good
+    assert _me(anon_client, supabase_token()).status_code == 200
 
-    class Jwks:
-        def get_jwk_set(self):
-            fetched.append(True)
 
-    monkeypatch.setattr(auth, "jwks_client", lambda _url: Jwks())
+@pytest.mark.parametrize(
+    "token",
+    [
+        lambda: "not-a-token",
+        lambda: supabase_token(key=OTHER_KEY),
+        lambda: jwt.encode({"sub": "x"}, SUPABASE_KEY, algorithm="ES256", headers={"kid": "gone"}),
+    ],
+    ids=["malformed", "wrong key", "unknown key id"],
+)
+def test_bad_tokens_are_still_a_401_while_the_keys_are_fine(anon_client, supabase_mode, token):
+    assert _me(anon_client, token()).status_code == 401
+
+
+def test_unknown_key_ids_refetch_the_keys_at_most_once_a_cooldown(anon_client, supabase_mode):
+    """Supabase may have rotated its keys, but random key ids mustn't flood it."""
+    unknown = jwt.encode({"sub": "x"}, SUPABASE_KEY, algorithm="ES256", headers={"kid": "gone"})
+    for _ in range(5):
+        assert _me(anon_client, unknown).status_code == 401
+    assert supabase_mode.calls == 2  # the first fetch, then one refetch
+
+
+def test_keys_are_fetched_at_startup(supabase_mode):
+    """The first request after a start doesn't wait on Supabase."""
     auth.warm_signing_keys()
-    assert fetched == [True]
+    assert supabase_mode.calls == 1
 
 
-def test_startup_survives_unreachable_signing_keys(supabase_mode, monkeypatch, caplog):
-    monkeypatch.setattr(auth, "jwks_client", lambda _url: UnreachableJwks())
-    auth.warm_signing_keys()
+@pytest.mark.parametrize("answer", BROKEN_ANSWERS.values(), ids=BROKEN_ANSWERS.keys())
+def test_the_app_starts_whatever_the_keys_endpoint_answers(db_file, supabase_mode, answer, caplog):
+    supabase_mode.answer = answer
+    with TestClient(app) as started:  # runs the startup, as on Render
+        assert started.get("/api/health").status_code == 200
     assert "signing keys" in caplog.text
 
 

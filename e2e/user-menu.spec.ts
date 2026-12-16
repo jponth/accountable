@@ -65,3 +65,30 @@ test("signing out shows sign-in, and the next person never sees the last one's d
   expect(new Set(recordRequests)).toEqual(new Set([`Bearer ${samToken}`]));
   expect(await api.get("/auth/me")).toMatchObject({ name: "Alex Morgan" });
 });
+
+test("another tab of the same browser follows a sign-out and a sign-in as someone else", async ({
+  page,
+  api,
+}) => {
+  // AUTH-16
+  const other = await page.context().newPage(); // shares this tab's storage, as tabs do
+  await page.goto("/organizations");
+  await page.getByRole("button", { name: "New organization" }).click();
+  await page.getByRole("dialog").getByLabel("Name").fill("Typed as Alex");
+  await other.goto("/");
+
+  await menuButton(other).click();
+  await other.getByRole("menuitem", { name: "Sign out" }).click();
+  await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
+  await expect(page).toHaveURL("/organizations");
+
+  await other.getByLabel("Email").fill(USERS.sam.email);
+  await other.getByLabel("Password").fill(LOCAL_PASSWORD);
+  await other.getByRole("button", { name: "Sign in" }).click();
+  await expect(menuButton(page)).toHaveAccessibleName("Account menu for Sam Patel");
+  await expect(page.getByRole("dialog")).toHaveCount(0); // Alex's unsaved input is gone
+  await expect(page.getByRole("table", { name: "organizations" })).toBeVisible();
+  const names = (await api.get<{ name: string }[]>("/organizations")).map((org) => org.name);
+  expect(names).not.toContain("Typed as Alex");
+  await other.close();
+});

@@ -14,9 +14,10 @@ from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
 from sqlalchemy import Engine, select, text
+from sqlalchemy.exc import ProgrammingError
 
 from backend.app import db, seed
-from backend.app.auth import record_user
+from backend.app.auth import record_user, user_from_claims
 from backend.app.db import SAMPLE_USER_ID
 from backend.app.settings import postgres_url
 
@@ -54,11 +55,11 @@ def _version(engine: Engine) -> list[str]:
 def test_migrations_build_an_empty_database(pg_engine):
     """NFR-06: what Supabase gets on the first start matches the table definitions."""
     db.run_migrations(pg_engine)
-    assert _version(pg_engine) == ["0002"]
+    assert _version(pg_engine) == ["0004"]
     with pg_engine.connect() as conn:
         assert compare_metadata(MigrationContext.configure(conn), db.metadata) == []
     db.run_migrations(pg_engine)  # every start runs them again
-    assert _version(pg_engine) == ["0002"]
+    assert _version(pg_engine) == ["0004"]
 
 
 def test_migrating_from_the_mvp_credits_rows_to_sample_data(pg_engine):
@@ -122,3 +123,97 @@ def test_sample_data_and_the_main_routes(pg_engine, db_file):
     assert client.post(f"/api/organizations/{org['id']}/deactivate").status_code == 200
     assert client.get(f"/api/contacts/{contact['id']}").json()["is_active"] is False
     client.close()
+
+
+# ---------------------------------------------------------------- Supabase's browser roles
+
+BROWSER_ROLES = ("anon", "authenticated")
+
+
+def _like_supabase(engine: Engine) -> None:
+    """The browser roles, granted every new table, as on a Supabase project that exposes them."""
+    with engine.begin() as conn:
+        for role in BROWSER_ROLES:
+            conn.exec_driver_sql(
+                f"DO $$ BEGIN CREATE ROLE {role} NOLOGIN; "
+                "EXCEPTION WHEN duplicate_object THEN NULL; END $$"
+            )
+            conn.exec_driver_sql(f"GRANT USAGE ON SCHEMA public TO {role}")
+            conn.exec_driver_sql(
+                f"ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO {role}"
+            )
+            conn.exec_driver_sql(
+                f"ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO {role}"
+            )
+
+
+def _as_role(engine: Engine, role: str, sql: str):
+    with engine.begin() as conn:
+        conn.exec_driver_sql(f"SET LOCAL ROLE {role}")
+        return conn.exec_driver_sql(sql).all()
+
+
+@pytest.mark.parametrize("role", BROWSER_ROLES)
+def test_the_browser_roles_can_touch_no_table(pg_engine, db_file, role):
+    """AUTH-08: Supabase's Data API, which anyone with the public key can call, gets nothing,
+    while the backend works as before."""
+    _like_supabase(pg_engine)
+    db.run_migrations(pg_engine)
+    seed.seed(pg_engine)
+    for table in ("organizations", "contacts", "deals", "activities", "users", "alembic_version"):
+        with pytest.raises(ProgrammingError, match="permission denied"):
+            _as_role(pg_engine, role, f"SELECT * FROM {table}")
+        with pytest.raises(ProgrammingError, match="permission denied"):
+            _as_role(pg_engine, role, f"DELETE FROM {table}")
+    # Even if someone grants a table again, row-level security shows no rows
+    with pg_engine.begin() as conn:
+        conn.exec_driver_sql(f"GRANT SELECT ON organizations TO {role}")
+    assert _as_role(pg_engine, role, "SELECT * FROM organizations") == []
+    # A table made later isn't granted to the browser roles either
+    with pg_engine.begin() as conn:
+        conn.exec_driver_sql("CREATE TABLE later (id int)")
+    with pytest.raises(ProgrammingError, match="permission denied"):
+        _as_role(pg_engine, role, "SELECT * FROM later")
+    record_user(ALEX)
+    assert _client(ALEX).get("/api/organizations").status_code == 200
+
+
+@pytest.mark.parametrize(
+    "claims",
+    [
+        {
+            "sub": "long-name",
+            "email": "jo@example.com",
+            "user_metadata": {"display_name": "J" * 300},
+        },
+        {"sub": "long-email", "email": "j" * 300 + "@example.com"},
+    ],
+    ids=["display name", "email instead of a name"],
+)
+def test_a_long_name_or_email_is_kept(pg_engine, claims):
+    """REC-07, decision 17: Supabase limits neither, so Postgres mustn't either."""
+    db.run_migrations(pg_engine)
+    user = user_from_claims(claims)
+    record_user(user)
+    with pg_engine.connect() as conn:
+        row = conn.execute(select(db.users).where(db.users.c.id == user.id)).mappings().one()
+    assert (row["name"], row["email"]) == (user.name, user.email)
+
+
+def test_billion_dollar_deals_save_and_total(pg_engine, db_file):
+    """REC-04, RULE-07, DASH-04, DASH-05: value times probability, and the totals, go past a
+    32-bit integer on Postgres without failing the save."""
+    db.run_migrations(pg_engine)
+    record_user(ALEX)
+    client = _client(ALEX)
+    org = client.post("/api/organizations", json={"name": "Big Ltd"}).json()
+    body = {"organization_id": org["id"], "value": 1_000_000_000, "probability": 75}
+    for n in range(3):
+        response = client.post("/api/deals", json={**body, "name": f"Big {n}"})
+        assert response.status_code == 201, response.text
+        assert response.json()["expected_revenue"] == 750_000_000
+    figures = client.get("/api/dashboard").json()
+    assert figures["open_pipeline_value"] == 3_000_000_000
+    assert figures["expected_revenue"] == 2_250_000_000
+    too_big = client.post("/api/deals", json={**body, "name": "Too big", "value": 1_000_000_001})
+    assert too_big.status_code == 422

@@ -7,6 +7,8 @@ const DARK_PANEL = "rgb(7, 26, 33)";
 const DARK_INK = "rgb(205, 216, 219)";
 const LIGHT_INK_MUTED = "rgb(79, 106, 117)";
 const DARK_INK_MUTED = "rgb(147, 169, 177)";
+/** The app's own scripts, blocked to test what the inline script in index.html does alone. */
+const APP_SCRIPTS = /\/(src|@vite|@react-refresh|@fs|node_modules)\//;
 
 const html = (page: Page) => page.locator("html");
 
@@ -117,15 +119,15 @@ test("dark mode stays on through every section and a detail page (APP-06)", asyn
 });
 
 test.describe("with the app's scripts blocked", () => {
-  // Blocking the app's scripts logs failed requests; here they are expected
-  test.use({ allowConsoleErrors: [/Failed to load resource/] });
+  // Blocking the app's scripts logs each blocked request; only those are expected
+  test.use({ expectedFailures: [{ url: APP_SCRIPTS, blocked: true }] });
 
   test("a remembered dark mode is set before the app's code runs, so nothing flashes (APP-05)", async ({
     page,
   }) => {
     await rememberDark(page);
     // Only the inline script in index.html can run
-    await page.route(/\/(src|@vite|@react-refresh|@fs|node_modules)\//, (route) => route.abort());
+    await page.route(APP_SCRIPTS, (route) => route.abort());
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(page.locator("#root")).toBeEmpty();
     await expect(html(page)).toHaveAttribute("data-theme", "dark");
@@ -135,7 +137,7 @@ test.describe("with the app's scripts blocked", () => {
     page,
   }) => {
     await page.emulateMedia({ colorScheme: "dark" });
-    await page.route(/\/(src|@vite|@react-refresh|@fs|node_modules)\//, (route) => route.abort());
+    await page.route(APP_SCRIPTS, (route) => route.abort());
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(page.locator("#root")).toBeEmpty();
     await expect(html(page)).toHaveAttribute("data-theme", "dark");

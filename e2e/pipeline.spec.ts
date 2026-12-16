@@ -190,7 +190,7 @@ test("late cards are tinted and read Late, <date>", async ({ page, api }) => {
 });
 
 test.describe("when the save fails", () => {
-  test.use({ allowConsoleErrors: [/500/] });
+  test.use({ expectedFailures: [{ url: /\/api\/deals\/\d+\/move$/, status: 500 }] });
 
   test("the card goes back and an error shows", async ({ page, api }) => {
     // PIPE-06

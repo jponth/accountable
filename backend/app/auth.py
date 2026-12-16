@@ -7,6 +7,7 @@ local mode it's one the backend signed itself for a built-in test user (AUTH-12)
 import hmac
 import logging
 import secrets
+import time
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from functools import cache
@@ -29,6 +30,7 @@ SUPABASE_ALGORITHMS = ["ES256", "RS256"]
 LAST_SEEN_EVERY = timedelta(hours=1)
 WRONG_DETAILS = "Email or password is wrong."
 JWKS_TIMEOUT_SECONDS = 10
+JWKS_REFRESH_COOLDOWN_SECONDS = 30
 
 logger = logging.getLogger(__name__)
 
@@ -121,9 +123,43 @@ def warm_signing_keys() -> None:
     if settings.mode != "supabase" or settings.supabase_url is None:
         return
     try:
-        jwks_client(settings.supabase_url).get_jwk_set()
-    except jwt.PyJWKClientError as error:
+        jwks_client(settings.supabase_url).get_signing_keys()
+    except Exception as error:  # Whatever went wrong, the app still starts
         logger.warning("Couldn't fetch Supabase's signing keys at startup: %s", error)
+
+
+_last_refresh: dict[str, float] = {}
+
+
+def _signing_key(supabase_url: str, token: str) -> jwt.PyJWK:
+    """AUTH-15: the key the token names. A malformed token, or one naming no key Supabase
+    has, is the token's fault (a 401). Anything wrong with fetching or reading the keys is
+    Supabase's (a 503), since the token may be fine."""
+    kid = jwt.get_unverified_header(token).get("kid")
+    client = jwks_client(supabase_url)
+    key = _matching_key(client, kid, refresh=False)
+    if key is None and _may_refresh(supabase_url):
+        key = _matching_key(client, kid, refresh=True)  # Supabase may have rotated its keys
+    if key is None:
+        raise jwt.InvalidTokenError("No signing key matches the token")
+    return key
+
+
+def _matching_key(client: jwt.PyJWKClient, kid: str | None, refresh: bool) -> jwt.PyJWK | None:
+    try:
+        keys = client.get_signing_keys(refresh=refresh)
+    except Exception as error:  # Unreachable, malformed or empty: Supabase's failure
+        raise SignInUnavailable() from error
+    return client.match_kid(keys, kid) if kid else None
+
+
+def _may_refresh(supabase_url: str) -> bool:
+    """At most one refetch per cooldown, so tokens naming unknown keys can't flood Supabase."""
+    now = time.monotonic()
+    if now - _last_refresh.get(supabase_url, float("-inf")) < JWKS_REFRESH_COOLDOWN_SECONDS:
+        return False
+    _last_refresh[supabase_url] = now
+    return True
 
 
 def _claims(token: str) -> dict[str, Any]:
@@ -131,7 +167,7 @@ def _claims(token: str) -> dict[str, Any]:
     if settings.mode == "local":
         return jwt.decode(token, local_key(), algorithms=["HS256"], issuer=LOCAL_ISSUER)
     assert settings.supabase_url is not None
-    key = jwks_client(settings.supabase_url).get_signing_key_from_jwt(token)
+    key = _signing_key(settings.supabase_url, token)
     return jwt.decode(
         token,
         key,
@@ -152,8 +188,6 @@ def user_from_claims(claims: dict[str, Any]) -> User:
 def check_token(token: str) -> User:
     try:
         claims = _claims(token)
-    except jwt.PyJWKClientConnectionError as error:
-        raise SignInUnavailable() from error
     except (jwt.PyJWTError, KeyError, ValueError) as error:
         raise NotSignedIn() from error
     if not claims.get("sub"):

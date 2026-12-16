@@ -182,12 +182,12 @@ Each test lists the spec IDs it proves, for `docs/trace_matrix.md`.
 - `test_seed.py` [SEED-01, SEED-13]: every sample record is added by "Sample data". The seed refuses a Postgres URL. `reset` keeps real users.
 - `test_search.py` [SRCH-02, SRCH-03, SRCH-06]: part of a name in any case finds an organization, a contact (by name and by email) and a deal (by name and by its organization). "zoë" finds "ZOË PARK". `%` and `_` are matched literally. The compiled Postgres query uses `lower(...) LIKE lower(...)`, not `ILIKE`.
 - `test_search_postgres.py` [SRCH-06]: the same cases on Postgres, when `ACCOUNTABLE_TEST_POSTGRES_URL` is set. Manual otherwise.
-- `test_postgres.py` [NFR-06, SEED-01, REC-01]: on Postgres, when `ACCOUNTABLE_TEST_POSTGRES_URL` is set: the migrations from empty and from the MVP, the sample data, and the main routes. Manual otherwise.
+- `test_postgres.py` [NFR-06, SEED-01, REC-01, REC-04, REC-07, RULE-07, AUTH-08]: on Postgres, when `ACCOUNTABLE_TEST_POSTGRES_URL` is set: the migrations from empty and from the MVP, the sample data, and the main routes. Manual otherwise.
 - `test_db.py`, `test_rules.py`, `test_api_*.py`, `test_dashboard.py`: as before, signed in, plus the new columns. `test_speed.py` [NFR-02]: every GET under 200 ms, signed in.
 
 ### Frontend unit tests (Vitest)
 
-- `api/auth.test.ts` [AUTH-05, AUTH-06, AUTH-07, AUTH-12, AUTH-15]: a 503 from `/api/auth/me` is tried again and never clears the session. Local mode signs in and keeps the token across a reload. Supabase mode calls supabase-js (mocked). Signing out clears the token and the query cache. `expired()` signs out.
+- `api/auth.test.ts` [AUTH-05, AUTH-06, AUTH-07, AUTH-12, AUTH-15, AUTH-16]: another tab's sign-out or sign-in is followed; a token naming someone else is never handed out. a 503 from `/api/auth/me` is tried again and never clears the session. Local mode signs in and keeps the token across a reload. Supabase mode calls supabase-js (mocked). Signing out clears the token and the query cache. `expired()` signs out.
 - `api/client.test.ts` [AUTH-06, AUTH-08]: sends the bearer token. A 401 ends the session.
 - `pages/SignIn/SignInPage.test.tsx` [AUTH-02, AUTH-03, AUTH-04, AUTH-13]: the fields, labels and button. No sign-up link. A wrong password shows the message, keeps the email and clears the password. The button reads "Signing in..." and is disabled while waiting. The "Local mode" tag shows only in local mode.
 - `App.test.tsx` [AUTH-01, AUTH-06]: signed out, any URL shows sign-in and keeps the URL. After signing in, that page shows.
@@ -211,6 +211,7 @@ Each test lists the spec IDs it proves, for `docs/trace_matrix.md`.
 ### Checked by hand
 
 - NFR-01, NFR-09, success criterion 6: `npm run dev` and `npm start` with the real `.env`, signed in against Supabase. Then the live database through the Supabase MCP server: tables, `alembic_version` at `0002`, sample data loaded once, the signed-in person in `users`, no row left with an empty `created_by`.
+- AUTH-08: on the live Supabase project, once `0004` has run, through the Supabase MCP server, read-only: `relrowsecurity` is on for every app table in `pg_class`, and `has_table_privilege('anon', ...)` and `has_table_privilege('authenticated', ...)` are false for each.
 - AUTH-14, decision 16: in the Supabase dashboard, Authentication settings, "Allow new users to sign up" and "Allow anonymous sign-ins" are both off.
 - NFR-06, NFR-07, NFR-08: the deployed app at its onrender.com address, signed in. The Render dashboard holds the three settings, and `render.yaml` holds no values.
 - NFR-02: one screen and one save on the awake Render service, under a second.
@@ -244,3 +245,11 @@ What Build did differently from the tables above, and why. The spec's area files
 - **After the branch review, Supabase's transaction pooler:** psycopg prepares a statement after five runs, which breaks on a transaction pooler. Reproduced against PgBouncer in transaction mode (10 errors in 200 queries, none with the fix). `make_engine` now passes `prepare_threshold=None` for Postgres.
 - **After the branch review, Postgres tests:** new `backend/tests/test_postgres.py` (migrations from empty and from the MVP, the sample data and the main routes), opt-in with `ACCOUNTABLE_TEST_POSTGRES_URL` like `test_search_postgres.py`, and refusing a URL that names Supabase. Both ran by hand on Postgres 17 in Docker, directly and through the pooler: 7 passed. SRCH-06 is marked manual in the trace matrix, since neither runs in `npm run check`.
 - **At Deploy, harness (`docs/IMPROVE.md`):** `backend/tests/test_trace_matrix.py` (a trace-matrix row naming a test that `npm run check` skips must say manual), a top-bar test in `e2e/smoke.spec.ts` [FEEL-01, LAY-01], `npm run test:postgres` (`scripts/test-postgres.mjs`), and `@playwright/mcp` pinned to 0.0.87 in `.mcp.json`.
+- **After the independent review (`docs/INDEPENDENT_REVIEW.md`):**
+  - Migration `0004`: row-level security on every table and no grants for Supabase's `anon` and `authenticated` roles, now or later, so the Data API reaches nothing (AUTH-08). Postgres only.
+  - Migration `0003`: `users.name` and `users.email` are `Text`, since Supabase limits neither (REC-07).
+  - `queries.expected_revenue` widens value to BigInteger before multiplying; a deal's value is capped at 1,000,000,000 in `schemas.py` and the deal form (REC-04).
+  - `auth._signing_key`: fetching and reading Supabase's keys is kept apart from checking the token, so a malformed or empty key response is a 503 and startup carries on; an unknown key id refetches at most every 30 seconds (AUTH-15).
+  - `auth.ts`: tabs follow each other's sign-out and sign-in, and `getToken` throws `SessionChanged` for a token naming someone else, which `client.ts` turns into a 401 without sending (new AUTH-16). Frontend test tokens are JWT-shaped (`fakeToken`), since the app now reads who a token names.
+  - The e2e console check allows only a named request with a named status (`expectedFailures`), not any line matching a pattern; NFR-05 says which. `e2e/console-check.spec.ts` tests the matcher. The ended-session e2e test now uses a refused token that still names Alex, as a real expired one does.
+  - Two comments listed ID ranges; now each ID.

@@ -4,23 +4,24 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
 import { LOCAL_TOKEN_KEY, resetAuthForTests } from "./api/auth";
 import { queryClient } from "./api/queryClient";
-import { contact, dashboard, organization } from "./test/fixtures";
+import { contact, dashboard, fakeToken, organization } from "./test/fixtures";
 import { mockFetch } from "./test/render";
 
 const ALEX = { id: "local-alex", name: "Alex Morgan", email: "alex@example.com" };
+const ALEX_TOKEN = fakeToken(ALEX.id);
 
 function renderAt(path: string, { signedIn = true } = {}) {
   window.history.pushState({}, "", path);
-  if (signedIn) localStorage.setItem(LOCAL_TOKEN_KEY, "alex-token");
+  if (signedIn) localStorage.setItem(LOCAL_TOKEN_KEY, ALEX_TOKEN);
   const fetchMock = mockFetch({
     "/api/auth/config": { mode: "local" },
     "/api/auth/me": (_url: URL, init?: RequestInit) =>
-      new Headers(init?.headers).get("Authorization") === "Bearer alex-token"
+      new Headers(init?.headers).get("Authorization") === `Bearer ${ALEX_TOKEN}`
         ? ALEX
         : new Response(JSON.stringify({ detail: "Not signed in" }), { status: 401 }),
     "/api/auth/local/sign-in": (_url: URL, init?: RequestInit) =>
       JSON.parse(String(init?.body)).password === "local-only"
-        ? { token: "alex-token", user: ALEX }
+        ? { token: ALEX_TOKEN, user: ALEX }
         : new Response(JSON.stringify({ detail: "Email or password is wrong." }), {
             status: 401,
           }),

@@ -1,5 +1,5 @@
 /** The only place the app calls fetch for records. JSON in and out, with the session's token. */
-import { endSession, getToken } from "./auth";
+import { SessionChanged, endSession, getToken } from "./auth";
 
 export type FieldErrors = Record<string, string>;
 
@@ -41,10 +41,17 @@ export async function api<T>(
 ): Promise<T> {
   const headers: Record<string, string> = {};
   if (options.body !== undefined) headers["Content-Type"] = "application/json";
+  let token: string | null;
+  try {
+    token = await getToken();
+  } catch (error) {
+    // AUTH-16: never sent, so it can't be saved under someone else's name
+    if (error instanceof SessionChanged) throw new ApiError(401, error.message);
+    throw error;
+  }
+  if (token) headers.Authorization = `Bearer ${token}`;
   let response: Response;
   try {
-    const token = await getToken();
-    if (token) headers.Authorization = `Bearer ${token}`;
     response = await fetch(`/api${path}`, {
       method: options.method ?? "GET",
       headers,

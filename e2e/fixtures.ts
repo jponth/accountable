@@ -8,9 +8,25 @@ import {
 } from "@playwright/test";
 import { WEB_URL, storageStatePath, tokenFor, type UserKey } from "./users";
 
+/** A request a test makes fail on purpose: refused with this status, or blocked outright. */
+export type ExpectedFailure = { url: RegExp; status: number } | { url: RegExp; blocked: true };
+
+/** NFR-05: the browser's own "Failed to load resource" line for one of these requests is the
+ * only console error a test may have. Anything else, even for another URL, still fails it. */
+export function isExpectedFailure(text: string, url: string, expected: ExpectedFailure[]) {
+  if (!text.startsWith("Failed to load resource:")) return false;
+  return expected.some(
+    (failure) =>
+      failure.url.test(url) &&
+      ("status" in failure
+        ? text.includes(`status of ${failure.status} (`)
+        : text.includes("net::ERR_")),
+  );
+}
+
 type Fixtures = {
-  /** Console messages a test expects, such as the failed request in the rollback test. */
-  allowConsoleErrors: RegExp[];
+  /** Requests the test makes fail on purpose, such as the save in the rollback test. */
+  expectedFailures: ExpectedFailure[];
   /** The API as Alex, who every test is signed in as unless it says otherwise. */
   api: Api;
 };
@@ -50,18 +66,19 @@ export function unique(prefix: string) {
 
 /** Every test fails on any console error or page error. */
 export const test = base.extend<Fixtures>({
-  allowConsoleErrors: [[], { option: true }],
+  expectedFailures: [[], { option: true }],
   api: async ({ playwright }, use) => {
     const request = await apiAs(playwright, "alex");
     await use(new Api(request));
     await request.dispose();
   },
-  page: async ({ page, allowConsoleErrors }, use) => {
+  page: async ({ page, expectedFailures }, use) => {
     const errors: string[] = [];
     page.on("console", (message) => {
       if (message.type() !== "error") return;
-      const text = message.text();
-      if (!allowConsoleErrors.some((pattern) => pattern.test(text))) errors.push(text);
+      const { url } = message.location();
+      if (!isExpectedFailure(message.text(), url, expectedFailures))
+        errors.push(`${message.text()} (${url})`);
     });
     page.on("pageerror", (error) => errors.push(`Page error: ${error.message}`));
     await use(page);

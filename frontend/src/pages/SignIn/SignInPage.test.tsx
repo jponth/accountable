@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetAuthForTests, startSession } from "../../api/auth";
+import { fakeToken } from "../../test/fixtures";
 import { mockFetch } from "../../test/render";
 import { SignInPage } from "./SignInPage";
 
@@ -16,7 +17,7 @@ function backend(mode: "local" | "supabase", signInAnswer?: () => Promise<Respon
       signInAnswer ??
       ((_url: URL, init?: RequestInit) =>
         JSON.parse(String(init?.body)).password === "local-only"
-          ? { token: "t", user: ALEX }
+          ? { token: fakeToken(ALEX.id), user: ALEX }
           : new Response(JSON.stringify({ detail: "Email or password is wrong." }), {
               status: 401,
             })),
