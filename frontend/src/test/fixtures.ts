@@ -87,6 +87,7 @@ export function activity(overrides: Partial<Activity> = {}): Activity {
     occurred_at: "2026-03-02T09:30:00",
     follow_up_date: null,
     follow_up_done: false,
+    follow_up_overdue: false,
     is_active: true,
     ...WHO,
     ...overrides,

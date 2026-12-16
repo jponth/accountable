@@ -50,7 +50,7 @@ Subagents live in `.claude/agents/`. When one must not change something, enforce
 
 - Leaving out Edit and Write doesn't make an agent read-only. Any tool that takes a path or filename can write files: Bash, and MCP tools such as Playwright's screenshot. Each one it gets needs a hook that limits what it can write and where
 - Test the hook with allowed and blocked input before calling the agent done
-- Existing hooks: `.claude/hooks/reviewer-readonly.mjs` (reviewer: read-only Bash), `.claude/hooks/ui-check-files.mjs` (ui-check: Playwright files only as bare names in `.playwright-mcp/`)
+- Existing hooks: `.claude/hooks/reviewer-readonly.mjs` (reviewer: read-only Bash), `.claude/hooks/ui-check-files.mjs` (ui-check: Playwright files only as `.playwright-mcp/<name>`)
 
 ## Testing
 

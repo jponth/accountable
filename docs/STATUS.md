@@ -173,6 +173,12 @@ Still to do by hand (the lead, with the real `.env`; not done in this session be
 - Set up Render from `render.yaml`, enter the three settings, sign in at the onrender.com address (NFR-06, NFR-07, NFR-08, success criterion 6); one screen and one save under a second once awake (NFR-02). If Render's Python runtime has no Node, see plan risk 3.
 - ui-check on the sign-in screen and the open user menu in both modes (LAY-07, LAY-08), and System switching on a real device.
 
+multi-user fixes after ui-check (2026-12-15). ui-check found three problems, all fixed (see "Departures during Build" in `plan.md`):
+- An overdue follow-up showed in the upcoming style on timelines (TL-02, RULE-08). The backend now sends `follow_up_overdue` with every activity, and the timeline shows "Follow up <date>, overdue" in `alert-text`. New tests: `test_timeline_marks_overdue_follow_ups` (backend), and an overdue case in `Timeline.test.tsx`.
+- The top bar ran past the right edge at about 1200px wide (FEEL-01, LAY-01). It now stays on one line down to 1024px, measured in the browser at 1024, 1100, 1101, 1181, 1200, 1261, 1280 and 1440px with no overflow.
+- ui-check's screenshots landed in the project root: Playwright MCP saves explicitly named files relative to the root. The hook now only allows `.playwright-mcp/<name>` (tested with allowed and blocked names), and `.mcp.json` sets `--output-dir .playwright-mcp`. `.mcp.json` changes take effect after Claude Code restarts.
+- Not fixed, minor: search keeps its text after Esc; "crm" in sample deal names; spacing around "·" on the deal header.
+
 ## Next
 
 - Phase 8 hand-over: walk through every section in a real browser against the mockups (success criterion 11).

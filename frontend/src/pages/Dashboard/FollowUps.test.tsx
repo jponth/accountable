@@ -17,6 +17,7 @@ function item(id: number, follow_up_date: string, is_overdue: boolean, days: num
     occurred_at: "2026-03-01T10:00:00",
     follow_up_date,
     follow_up_done: false,
+    follow_up_overdue: false,
     is_active: true,
     created_at: "2026-03-01T10:00:00",
     updated_at: "2026-03-01T10:00:00",

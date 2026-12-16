@@ -42,9 +42,14 @@ export function TopBar() {
         ))}
       </nav>
       <GlobalSearch />
-      <button type="button" className="btn btn-primary" onClick={() => setNewDeal(true)}>
+      <button
+        type="button"
+        className={`btn btn-primary ${styles.newDeal}`}
+        title="New deal"
+        onClick={() => setNewDeal(true)}
+      >
         <Plus size={15} aria-hidden="true" />
-        New deal
+        <span className={styles.newDealLabel}>New deal</span>
       </button>
       {user && <UserMenu user={user} />}
       <DealForm

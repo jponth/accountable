@@ -25,6 +25,11 @@ export function ActivityIcon({ type }: { type: ActivityType }) {
   );
 }
 
+function followUpClass(activity: Activity): string {
+  if (activity.follow_up_done) return styles.followUpDone;
+  return activity.follow_up_overdue ? styles.followUpOverdue : styles.followUp;
+}
+
 type Props = {
   activities: Activity[];
   /** Which record this timeline belongs to, so links point at the other one. */
@@ -57,9 +62,10 @@ export function Timeline({ activities, context, onEdit, onDeactivate, emptyActio
                 <Link to={`/contacts/${activity.contact_id}`}>{activity.contact_name}</Link>
               )}
               {activity.follow_up_date && (
-                <span className={activity.follow_up_done ? styles.followUpDone : styles.followUp}>
+                <span className={followUpClass(activity)}>
                   Follow up {shortDate(activity.follow_up_date)}
                   {activity.follow_up_done ? " (done)" : ""}
+                  {activity.follow_up_overdue ? ", overdue" : ""}
                 </span>
               )}
             </div>

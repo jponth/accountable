@@ -116,3 +116,22 @@ def test_list_newest_first_and_hides_inactive(client, make):
     assert ids == [gone, second, first]
     client.post(f"/api/contacts/{contact}/deactivate")
     assert client.get(f"/api/activities?contact_id={contact}").json() == []
+
+
+def test_timeline_marks_overdue_follow_ups(client, make):
+    """RULE-08, TL-02: only a follow-up that isn't done and is due before today is overdue."""
+    contact = make.contact()
+    ids = {
+        "overdue": make.activity(contact_id=contact, follow_up_date="2026-03-14"),
+        "today": make.activity(contact_id=contact, follow_up_date="2026-03-15"),
+        "done": make.activity(contact_id=contact, follow_up_date="2026-03-01", follow_up_done=True),
+        "none": make.activity(contact_id=contact),
+    }
+    timeline = client.get(f"/api/contacts/{contact}").json()["timeline"]
+    overdue = {a["id"]: a["follow_up_overdue"] for a in timeline}
+    assert overdue == {
+        ids["overdue"]: True,
+        ids["today"]: False,
+        ids["done"]: False,
+        ids["none"]: False,
+    }

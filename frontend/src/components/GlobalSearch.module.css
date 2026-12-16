@@ -1,6 +1,7 @@
 .wrap {
   position: relative;
-  width: 280px;
+  flex: 0 1 280px;
+  min-width: 160px;
   margin-left: auto;
 }
 
@@ -48,8 +49,8 @@
 .dropdown {
   position: absolute;
   top: calc(100% + 6px);
-  left: 0;
   right: 0;
+  width: max(100%, 320px);
   z-index: 40;
   background: var(--panel);
   border-radius: var(--radius-panel);

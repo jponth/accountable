@@ -53,6 +53,11 @@
   font-weight: 600;
 }
 
+.followUpOverdue {
+  color: var(--alert-text);
+  font-weight: 600;
+}
+
 .followUpDone {
   color: var(--ink-muted);
   text-decoration: line-through;

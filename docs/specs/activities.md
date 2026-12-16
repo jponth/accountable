@@ -30,5 +30,5 @@ Part of the spec. `docs/spec.md` has the summary of the whole product and the in
 
 **Timelines:**
 - **TL-01** Newest first.
-- **TL-02** Each entry shows its type icon, description, date and time, who added it (AUTH-11), and follow-up date if any.
+- **TL-02** Each entry shows its type icon, description, date and time, who added it (AUTH-11), and follow-up date if any. An overdue follow-up (RULE-08) reads "Follow up <date>, overdue" in `alert-text`, the same as on the dashboard.
 - **TL-03** Note, call and email entries have Edit and Deactivate.

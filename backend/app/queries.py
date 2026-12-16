@@ -64,13 +64,24 @@ def is_visible_activity() -> ColumnElement[bool]:
     )
 
 
-def activity_select(include_inactive: bool = False) -> Select:
-    """Activities with the names of the contact and deal they link to. Visible ones only,
-    unless include_inactive."""
+def is_overdue_followup(today: date | None = None) -> ColumnElement[bool]:
+    """RULE-08: an active activity's follow-up that isn't done and is due before today."""
+    return and_(
+        activities.c.is_active.is_(True),
+        activities.c.follow_up_date.is_not(None),
+        activities.c.follow_up_done.is_(False),
+        activities.c.follow_up_date < (today or clock.today()),
+    )
+
+
+def activity_select(include_inactive: bool = False, today: date | None = None) -> Select:
+    """Activities with the names of the contact and deal they link to, and whether the
+    follow-up is overdue. Visible ones only, unless include_inactive."""
     query = select(
         activities,
         _contact.c.name.label("contact_name"),
         _deal.c.name.label("deal_name"),
+        case((is_overdue_followup(today), True), else_=False).label("follow_up_overdue"),
     ).select_from(
         activities.outerjoin(_contact, activities.c.contact_id == _contact.c.id).outerjoin(
             _deal, activities.c.deal_id == _deal.c.id

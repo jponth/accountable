@@ -218,7 +218,7 @@ Each test lists the spec IDs it proves, for `docs/trace_matrix.md`.
 
 ## Departures during Build
 
-What Build did differently from the tables above, and why. The spec's area files needed no change for any of them.
+What Build did differently from the tables above, and why. The spec's area files needed no change for any of them, except the two fixes after ui-check at the end of this list.
 
 - **Built in order by one agent**, so `rules.py` took a required `user_id` from the start, with no temporary default for the sample user.
 - **New small files:** `frontend/src/api/queryClient.ts` (the query client, so `auth.ts` can clear it), `frontend/src/components/LocalModeTag.module.css`, `e2e/users.ts` (the test users, ports and saved sign-ins, shared by the config, global setup and fixtures), `backend/tests/search_cases.py` (the search cases both `test_search.py` and `test_search_postgres.py` run), `backend/migrations/script.py.mako` (Alembic's template for new migrations).
@@ -234,3 +234,6 @@ What Build did differently from the tables above, and why. The spec's area files
 - **`.gitleaks.toml`** allows two git-ignored folders: `playwright/.auth/` (the e2e sign-ins, local-mode tokens signed with a throwaway key) and `frontend/dist/` (minified supabase-js trips the generic key rule). `playwright/.auth/` is added to `.gitignore`.
 - **`e2e/pipeline.spec.ts`:** one test read the board straight after loading the page; it now waits for its card, since signing in adds a request before the board draws.
 - **`test_search_postgres.py`** wasn't run: Docker wasn't running on this computer and no other Postgres was to hand.
+- **After ui-check, overdue follow-ups on timelines:** the timeline showed an overdue follow-up in the upcoming style, because activities carried no overdue flag and only the dashboard worked it out. `queries.activity_select` now adds `follow_up_overdue` (RULE-08, against the server's today, like `is_late` on deals), `ActivityOut` returns it and `Timeline.tsx` shows "Follow up <date>, overdue" in `alert-text`. TL-02 in `docs/specs/activities.md` says so.
+- **After ui-check, the top bar at narrow widths:** it ran past the right edge between about 1100px and 1250px wide (FEEL-01). The search box now narrows from 280px to 160px, the wordmark, tabs and New deal button don't shrink, the tab icons go below 1260px (was 1180px) and the New deal label below 1100px. Files: `TopBar.tsx`, `TopBar.module.css`, `GlobalSearch.module.css`. LAY-01 in `docs/specs/design.md` says so.
+- **After ui-check, screenshot folder:** Playwright MCP 0.0.87 saves a file with an explicit name relative to the project root; `--output-dir` only covers automatically named files. So ui-check's screenshots landed in the root. `.claude/hooks/ui-check-files.mjs` now only allows `.playwright-mcp/<name>`, `.claude/agents/ui-check.md` and `AGENTS.md` say so, and `.mcp.json` passes `--output-dir .playwright-mcp` for the automatic files.

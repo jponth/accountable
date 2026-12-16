@@ -16,6 +16,7 @@ function activity(id: number, occurred_at: string, extra: Partial<Activity> = {}
     occurred_at,
     follow_up_date: null,
     follow_up_done: false,
+    follow_up_overdue: false,
     is_active: true,
     created_at: occurred_at,
     updated_at: occurred_at,
@@ -65,6 +66,26 @@ describe("Timeline", () => {
   it("shows the follow-up date", () => {
     const items = setup();
     expect(within(items[1]).getByText("Follow up Mar 20")).toBeInTheDocument();
+  });
+
+  it("marks an overdue follow-up in words and in the alert color (TL-02, RULE-08)", () => {
+    render(
+      <MemoryRouter>
+        <Timeline
+          activities={[
+            activity(1, "2026-03-01T09:00:00", {
+              follow_up_date: "2026-03-10",
+              follow_up_overdue: true,
+            }),
+          ]}
+          context="contact"
+          onEdit={vi.fn()}
+          onDeactivate={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+    const tag = screen.getByText("Follow up Mar 10, overdue");
+    expect(tag.className).toMatch(/followUpOverdue/);
   });
 
   it("says who added each entry (TL-02, AUTH-11)", () => {

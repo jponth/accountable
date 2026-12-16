@@ -254,6 +254,9 @@ class ActivityOut(_Who):
     occurred_at: datetime
     follow_up_date: date | None
     follow_up_done: bool
+    follow_up_overdue: bool = Field(
+        description="RULE-08: the follow-up isn't done and its date is before today"
+    )
     is_active: bool
 
 

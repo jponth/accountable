@@ -57,11 +57,39 @@
   color: var(--on-strong);
 }
 
-@media (max-width: 1180px) {
+.brandRow,
+.nav,
+.newDeal {
+  flex: none;
+}
+
+/* FEEL-01: still usable down to 1024px. First the tab icons go, then the
+   "New deal" label (the button keeps it as its name), while the search box narrows. */
+@media (max-width: 1260px) {
   .tab svg {
     display: none;
   }
   .bar {
     gap: 16px;
+  }
+}
+
+@media (max-width: 1100px) {
+  .tab {
+    padding: 7px 11px;
+  }
+  .bar {
+    gap: 12px;
+  }
+  .newDeal {
+    padding: 8px 10px;
+  }
+  .newDealLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
   }
 }

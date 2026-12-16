@@ -156,7 +156,7 @@ When a requirement or test changes, update the bracketed IDs in the plan that ow
 | ID | Requirement | Phase | Proved by | Notes |
 |---|---|---|---|---|
 | TL-01 | Newest first | 3 | `test_api_*.py`, `Timeline.test.tsx`, `activities.spec.ts` |  |
-| TL-02 | Each entry shows its type icon, description, date and time, who added it, and follow-up date if any | 3, mu 1 | `Timeline.test.tsx`, `who.spec.ts` |  |
+| TL-02 | Each entry shows its type icon, description, date and time, who added it, and follow-up date if any, marked when overdue | 3, mu 1 | `Timeline.test.tsx`, `who.spec.ts`, `test_api_activities.py` |  |
 | TL-03 | Note, call and email entries have Edit and Deactivate | 3 | `Timeline.test.tsx`, `activities.spec.ts`, `ContactDetailPage.test.tsx` |  |
 
 ## FORM: Forms
@@ -241,7 +241,7 @@ When a requirement or test changes, update the bracketed IDs in the plan that ow
 
 | ID | Requirement | Phase | Proved by | Notes |
 |---|---|---|---|---|
-| LAY-01 | Top bar: on the page background; wordmark, Local mode tag, tabs, search, New deal, user menu circle | 0, dm 2, mu 3 | `App.test.tsx`, manual | the order and the tag by test; the look by eye and ui-check |
+| LAY-01 | Top bar: on the page background; wordmark, Local mode tag, tabs, search, New deal, user menu circle; one line down to 1024px | 0, dm 2, mu 3 | `App.test.tsx`, manual | the order and the tag by test; the look by eye and ui-check; the narrow widths measured in the browser at 1024, 1100, 1101, 1181, 1200, 1261, 1280 and 1440px |
 | LAY-02 | Content: max width 1440px, 32px side padding, 18px gap between panels | 0 | manual | by eye at hand-over |
 | LAY-03 | Dashboard | 6, dm 4 | manual | by eye, against `c-ledger-dashboard.png`; dark mode in `docs/changes/dark-mode/dashboard-dark.png` |
 | LAY-04 | List pages: title on the left with the "New" button on the right | 4 | manual | by eye at hand-over |

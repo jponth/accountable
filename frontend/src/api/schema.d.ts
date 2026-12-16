@@ -511,6 +511,11 @@ export interface components {
             follow_up_date: string | null;
             /** Follow Up Done */
             follow_up_done: boolean;
+            /**
+             * Follow Up Overdue
+             * @description RULE-08: the follow-up isn't done and its date is before today
+             */
+            follow_up_overdue: boolean;
             /** Is Active */
             is_active: boolean;
         };
@@ -932,6 +937,11 @@ export interface components {
             follow_up_date: string | null;
             /** Follow Up Done */
             follow_up_done: boolean;
+            /**
+             * Follow Up Overdue
+             * @description RULE-08: the follow-up isn't done and its date is before today
+             */
+            follow_up_overdue: boolean;
             /** Is Active */
             is_active: boolean;
             /** Is Overdue */
