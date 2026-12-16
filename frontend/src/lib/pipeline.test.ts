@@ -26,6 +26,8 @@ function deal(stage: Stage, value: number, position: number, extra: Partial<Deal
     deactivated_with_org_id: null,
     created_at: "2026-01-01T00:00:00",
     updated_at: "2026-01-01T00:00:00",
+    created_by_name: "Sample data",
+    updated_by_name: "Sample data",
     ...extra,
   };
 }

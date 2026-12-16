@@ -2,14 +2,19 @@
 <html lang="en">
   <head>
     <script>
-      // Sets the remembered mode before anything draws, so light mode never flashes.
-      // The key matches THEME_STORAGE_KEY in src/lib/theme.ts.
+      // Sets the mode before anything draws, so the other one never flashes (APP-05).
+      // The key and values match src/lib/theme.ts. Nothing stored means System.
       try {
-        if (localStorage.getItem("accountable-theme") === "dark") {
+        var choice = localStorage.getItem("accountable-theme");
+        var dark =
+          choice === "dark" ||
+          (choice !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        if (dark) document.documentElement.dataset.theme = "dark";
+      } catch {
+        // Storage is blocked: follow the device
+        if (window.matchMedia("(prefers-color-scheme: dark)").matches) {
           document.documentElement.dataset.theme = "dark";
         }
-      } catch {
-        // Storage is blocked: light mode
       }
     </script>
     <meta charset="UTF-8" />

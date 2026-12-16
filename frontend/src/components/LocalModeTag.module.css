@@ -1,0 +1,11 @@
+/* LAY-01 */
+.tag {
+  display: inline-block;
+  border-radius: 6px;
+  padding: 2px 8px;
+  background: var(--secondary-tint);
+  color: var(--secondary-text);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}

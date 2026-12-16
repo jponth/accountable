@@ -1,8 +1,22 @@
-from datetime import date, datetime
+import os
 
-import pytest
+# NFR-10: the tests always run in local mode, whatever .env holds. Set before the app loads.
+os.environ["ACCOUNTABLE_LOCAL"] = "1"
+os.environ.pop("RENDER", None)
 
-from backend.app import clock, db, rules
+from datetime import date, datetime  # noqa: E402
+
+import pytest  # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
+
+from backend.app import clock, db, rules  # noqa: E402
+from backend.app.auth import LOCAL_USERS, User, local_token, record_user  # noqa: E402
+from backend.app.settings import reset_settings  # noqa: E402
+
+reset_settings()
+
+ALEX = LOCAL_USERS["alex@example.com"]
+SAM = LOCAL_USERS["sam@example.com"]
 
 PINNED_TODAY = date(2026, 3, 15)
 
@@ -27,17 +41,48 @@ def db_file(tmp_path, monkeypatch):
 def engine(db_file):
     engine = db.get_engine()
     db.create_all(engine)
+    for user in (ALEX, SAM):
+        record_user(user)
     return engine
+
+
+def _client(user: User | None) -> TestClient:
+    """A client for the app. Not entered with `with`, so the app's startup (migrations, and
+    the seed on an empty database) doesn't run: the `engine` fixture has made the tables."""
+    from backend.app.main import app
+
+    headers = {"Authorization": f"Bearer {local_token(user)}"} if user else {}
+    return TestClient(app, headers=headers)
 
 
 @pytest.fixture
 def client(engine):
-    from fastapi.testclient import TestClient
+    """Signed in as Alex."""
+    test_client = _client(ALEX)
+    yield test_client
+    test_client.close()
 
-    from backend.app.main import app
 
-    with TestClient(app) as test_client:
-        yield test_client
+@pytest.fixture
+def client_as(engine):
+    """client_as(SAM) is a client signed in as Sam."""
+    made: list[TestClient] = []
+
+    def make(user: User) -> TestClient:
+        made.append(_client(user))
+        return made[-1]
+
+    yield make
+    for test_client in made:
+        test_client.close()
+
+
+@pytest.fixture
+def anon_client(engine):
+    """Not signed in."""
+    test_client = _client(None)
+    yield test_client
+    test_client.close()
 
 
 def _parse_dates(data: dict) -> dict:
@@ -55,8 +100,9 @@ def _parse_dates(data: dict) -> dict:
 class Factory:
     """Small helpers for building records in tests."""
 
-    def __init__(self, engine):
+    def __init__(self, engine, user: User = ALEX):
         self.engine = engine
+        self.user_id = user.id
         self._n = 0
 
     def _name(self, prefix: str) -> str:
@@ -65,23 +111,27 @@ class Factory:
 
     def org(self, **kw) -> int:
         with self.engine.begin() as conn:
-            return rules.create_organization(conn, {"name": self._name("Org"), **kw})
+            return rules.create_organization(
+                conn, {"name": self._name("Org"), **kw}, user_id=self.user_id
+            )
 
     def contact(self, **kw) -> int:
         with self.engine.begin() as conn:
-            return rules.create_contact(conn, {"name": self._name("Contact"), **kw})
+            return rules.create_contact(
+                conn, {"name": self._name("Contact"), **kw}, user_id=self.user_id
+            )
 
     def deal(self, organization_id: int | None = None, **kw) -> int:
         if organization_id is None:
             organization_id = self.org()
         data = {"name": self._name("Deal"), "organization_id": organization_id, "value": 1000, **kw}
         with self.engine.begin() as conn:
-            return rules.create_deal(conn, _parse_dates(data))
+            return rules.create_deal(conn, _parse_dates(data), user_id=self.user_id)
 
     def activity(self, **kw) -> int:
         data = {"type": "note", "description": self._name("Activity"), **kw}
         with self.engine.begin() as conn:
-            return rules.log_activity(conn, _parse_dates(data))
+            return rules.log_activity(conn, _parse_dates(data), user_id=self.user_id)
 
     def row(self, table, record_id: int):
         from sqlalchemy import select
@@ -91,7 +141,7 @@ class Factory:
 
     def move(self, deal_id, stage, before_id=None, after_id=None):
         with self.engine.begin() as conn:
-            rules.move_deal(conn, deal_id, stage, before_id, after_id)
+            rules.move_deal(conn, deal_id, stage, before_id, after_id, user_id=self.user_id)
 
 
 @pytest.fixture

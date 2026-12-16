@@ -103,6 +103,7 @@ test("drag a card higher in its own column; after a refresh it's still there", a
     stage: "lost",
   });
   await page.goto("/pipeline");
+  await expect(card(page, lower.name)).toBeVisible();
   const names = () =>
     columnCards(page, "lost").evaluateAll((els) =>
       els.map((e) => e.getAttribute("data-deal-name")),

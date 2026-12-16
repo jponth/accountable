@@ -49,6 +49,7 @@ export function Timeline({ activities, context, onEdit, onDeactivate, emptyActio
             <p className={styles.description}>{activity.description}</p>
             <div className={styles.meta}>
               <span className="num">{dateTime(activity.occurred_at)}</span>
+              <span>Added by {activity.created_by_name}</span>
               {context === "contact" && activity.deal_id && activity.deal_name && (
                 <Link to={`/deals/${activity.deal_id}`}>{activity.deal_name}</Link>
               )}

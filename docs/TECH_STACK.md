@@ -11,7 +11,7 @@ Prefer popular, well-supported libraries to custom code, such as for the data ta
 
 ## Architecture
 
-Three pieces, all on one machine: a React app in the browser, a FastAPI server, and a SQLite file.
+Three pieces: a React app in the browser, a FastAPI server, and a database. The shared app runs as one web service on Render's free plan, with its data in Postgres on Supabase and sign-in through Supabase Auth. On this computer it runs against Supabase when `.env` holds the settings, or in local mode (a SQLite file and two built-in test users) when it doesn't. The tests always use local mode.
 
 ```
 Browser                         Backend (FastAPI, port 8000)            Disk
@@ -43,8 +43,10 @@ Browser                         Backend (FastAPI, port 8000)            Disk
   - TanStack Query keeps a cache of what the server returned. After a change, the hook invalidates the lists that change affects (for example, a deal move refreshes deals, which the pipeline board reads too, and the dashboard), so screens never go stale.
   - Plain React state holds only what's on screen: form inputs, open dialogs, table sort and search.
 - **A change, end to end.** Dragging a card to Won: the board moves the card at once, the hook calls `POST /api/deals/{id}/move`, the router checks the body, `rules.py` sets stage, position, probability and close date, makes the main contact a customer and logs a stage-change activity, all in one transaction, and the hook refreshes the affected lists. If the call fails, the card goes back and an error shows.
-- **Startup.** The backend creates the tables and seeds the sample data if the database file is new. `npm run dev` starts both servers; the tests start their own copies on other ports with their own database.
-- **Later.** Supabase replaces SQLite (Postgres, so SQLAlchemy Core carries over) and adds sign-in, and the app is deployed to Render. Keeping all data access in the backend means the frontend shouldn't need to change for that.
+- **Startup.** The backend reads its settings (`settings.py`), runs the Alembic migrations, and seeds the sample data if there are no organizations. `npm run dev` starts both servers; the tests start their own copies on other ports with their own database.
+- **Signing in.** The browser asks `GET /api/auth/config` which mode the backend is in. In Supabase mode it signs in with supabase-js, which keeps and renews the session; in local mode it posts to `/api/auth/local/sign-in` and keeps the token in localStorage. `api/client.ts` sends the token as `Authorization: Bearer` on every request. `auth.current_user` checks it on every record route (Supabase's tokens against the project's public signing keys, fetched once and cached; local ones against a key the backend made), records the person in `users`, and passes the user to the rules, which stamp `created_by` and `updated_by`. A 401 sends the browser back to sign-in.
+- **Settings.** `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`, from the environment or `.env` at the repo root: all three or none. `ACCOUNTABLE_LOCAL=1` forces local mode and ignores them; pytest, Playwright and CI set it. On Render (where `RENDER` is set) local mode is refused.
+- **Unmerged branches.** `npm run dev` with `.env` migrates the shared Supabase database at startup. Run a branch that changes the schema in local mode (`ACCOUNTABLE_LOCAL=1 npm run dev`) until it's merged.
 
 ## Layout
 
@@ -53,13 +55,17 @@ package.json            npm scripts and workspaces (frontend)
 pyproject.toml, uv.lock backend dependencies
 backend/
   app/
-    main.py             FastAPI app, mounts the routers under /api
-    db.py               engine, table definitions (SQLAlchemy Core), create_all
+    main.py             FastAPI app, mounts the routers under /api, serves frontend/dist when built
+    settings.py         local or Supabase mode, and the three settings
+    auth.py             current_user: checks the token, keeps the users table; local mode's test users
+    db.py               engine, table definitions (SQLAlchemy Core), run_migrations
     schemas.py          Pydantic models for requests and responses
     rules.py            business rules: stage probabilities, cascade, stage changes, won to customer
     queries.py          shared read definitions: open, late, expected revenue, follow-ups, visible activities
-    routers/            organizations, contacts, deals, activities, dashboard, search
-    seed.py             sample data, run on a new database and by npm run seed
+    routers/            auth, organizations, contacts, deals, activities, dashboard, search
+    seed.py             sample data, run on an empty database and by npm run seed
+  migrations/           Alembic: 0001 the MVP schema, 0002 users and who added each record
+  alembic.ini           for running Alembic by hand
   tests/                pytest
 frontend/
   src/
@@ -69,14 +75,15 @@ frontend/
     lib/                formatting (money, dates, percentages) and the stage list
     styles/             brand tokens and global styles
 e2e/                    Playwright Test
-data/                   the SQLite file (git-ignored)
+data/                   the local SQLite file and local mode's signing key (git-ignored)
+render.yaml             the Render web service
 ```
 
 ## Backend
 
-- **Dependencies:** `fastapi`, `uvicorn`, `sqlalchemy` (2.x, Core only), `pydantic`. Dev: `pytest`, `pytest-cov`, `httpx` (for FastAPI's TestClient), `ruff`, `ty`.
-- **Database file:** `data/accountable.db` by default, or the path in `ACCOUNTABLE_DB_PATH`. Foreign keys are switched on for every connection (`PRAGMA foreign_keys=ON`).
-- **Schema:** created with `metadata.create_all` when the database is new. There are no migrations in the MVP; Alembic arrives with Supabase. Changing the schema during the MVP means running `npm run seed`.
+- **Dependencies:** `fastapi`, `uvicorn`, `sqlalchemy` (2.x, Core only), `pydantic`, `alembic` (migrations), `psycopg[binary]` (Postgres driver), `pyjwt[crypto]` (checking and, in local mode, signing tokens). Dev: `pytest`, `pytest-cov`, `httpx` (for FastAPI's TestClient), `ruff`, `ty`.
+- **Database:** Supabase's Postgres from `DATABASE_URL`, or the SQLite file `data/accountable.db` (or the path in `ACCOUNTABLE_DB_PATH`). On SQLite, foreign keys are switched on for every connection, and `lower()` is replaced with Python's, which folds every letter as Postgres's does (search, decision 19).
+- **Schema:** Alembic migrations in `backend/migrations/`, run at every startup. A SQLite file made before migrations is marked as at `0001` and brought up from there. A schema change is a new migration, and `test_migrations.py` checks the migrations build exactly what `db.py` describes. The unit tests use `metadata.create_all`.
 - **Tables:** see Database below.
 - **Card order:** `position` is a float. A dropped card takes the midpoint of its new neighbors. If the gap gets too small (under 1e-6), the column is renumbered 1, 2, 3 and so on. A new card goes above the current top card.
 - **Business rules:** live in `rules.py`. Routers call them and never change linked records themselves. A move, a cascade or a stage change runs in one transaction, so it either happens completely or not at all.
@@ -176,7 +183,7 @@ CHECK that `contact_id` or `deal_id` is set. A stage-change activity sets both: 
 
 - **Expected revenue, late, open and overdue** are worked out in queries from the columns above, never stored, so they can't go out of date.
 - **Stage history** is the `stage_change` activities, not a separate table.
-- **Users and sign-in** arrive with Supabase.
+- **Passwords.** Supabase Auth holds them. The `users` table keeps only id, name, email and when the person was last seen.
 
 ## API
 
@@ -208,6 +215,11 @@ JSON over HTTP from FastAPI, under `/api`. Request and response bodies are the P
 | `GET /api/dashboard` | Every dashboard figure in one response: tiles, monthly series, funnel, follow-ups and recent activity |
 | `GET /api/followups` | Open follow-ups, split into overdue and upcoming |
 | `GET /api/search?q=` | Active organizations, contacts and deals matching `q` (2+ characters), up to 5 of each type |
+| `GET /api/auth/config` | Which mode, and in Supabase mode the project URL and publishable key. No token needed |
+| `POST /api/auth/local/sign-in` | Local mode only (404 otherwise): `{email, password}` gives `{token, user}`. No token needed |
+| `GET /api/auth/me` | The signed-in user |
+
+Every route needs a bearer token except `/api/health`, `/api/auth/config` and `/api/auth/local/sign-in` (AUTH-08). Record reads include `created_by_name` and `updated_by_name`.
 
 ## Frontend
 
@@ -220,11 +232,13 @@ JSON over HTTP from FastAPI, under `/api`. Request and response bodies are the P
   - Radix UI primitives: dialogs, dropdown menus, toggles, checkboxes, tooltips
   - Sonner: short save confirmations
   - lucide-react: icons
-  - `@fontsource` packages for Instrument Sans, Instrument Serif and JetBrains Mono, so the fonts are bundled and the app needs no internet connection
+  - `@fontsource` packages for Instrument Sans, Instrument Serif and JetBrains Mono, so the fonts are bundled
+  - `@supabase/supabase-js`: signing in against Supabase, keeping and renewing the session
 - **Styling:** plain CSS, no CSS framework.
   - `styles/tokens.css` holds the brand's colors, fonts, radii and shadow as CSS variables, named as in the spec (`--page`, `--panel`, `--ink`, `--primary-text` and so on), so no color is written anywhere else.
   - Each component has its own CSS Module (`Component.module.css`), which Vite supports with no extra packages.
-- **Talking to the backend:** in development Vite proxies `/api` to the backend, so the browser sees one address and there's no CORS setup.
+- **Talking to the backend:** in development Vite proxies `/api` to the backend; built, FastAPI serves the page and the API from one address. Either way there's no CORS setup.
+- **Session:** `api/auth.ts` holds who is signed in (`useSession()`), `signIn`, `signOut` and `getToken`. Signing out clears the TanStack Query cache before the sign-in screen draws. The app shell is keyed by user, so nothing on screen survives into the next session.
 - **Types from the backend:** `openapi-typescript` generates `api/schema.d.ts` from FastAPI's OpenAPI schema (`npm run gen:types`), and `api/types.ts` gives the generated types short names (`Deal`, `Contact` and so on). Nothing is copied from `schemas.py` by hand, so a backend field change shows up as a type error instead of a runtime bug.
 - **Query keys:** every TanStack Query key is defined in `api/keys.ts`, so a mutation in one file can invalidate another file's queries without repeating string literals.
 - **Pipeline moves:** the board updates at once (an optimistic update in TanStack Query), calls `POST /api/deals/{id}/move`, and on failure puts the card back and shows an error.
@@ -235,13 +249,15 @@ JSON over HTTP from FastAPI, under `/api`. Request and response bodies are the P
 
 Commands are npm scripts in a `package.json` at the repo root, with `frontend/` as an npm workspace, so they work the same on Mac, Linux and Windows:
 
-- `npm run dev` starts the backend (`uv run uvicorn` on port 8000, with reload) and the frontend (Vite on port 5173) together, using `concurrently`
+- `npm run dev` starts the backend (`uv run uvicorn` on port 8000, with reload) and the frontend (Vite on port 5173) together, using `concurrently`. The backend reads `.env` itself
+- `npm run build` builds the frontend into `frontend/dist`; `npm start` builds it and runs the backend on port 8000 serving both, as Render does
+- Render: `render.yaml` describes one free web service; the three settings are entered in Render's dashboard
 - `npm test` runs all the tests and fails if any test fails or unit test coverage (backend or frontend) is under 80%
 - `npm run check` runs every check: Prettier and ESLint (TypeScript, React Hooks and jsx-a11y recommended rules) on the frontend, `ruff format` and `ruff check` on the backend, a complexity limit of 15 per function, `tsc` and `ty`, gitleaks over the history and working tree, then `npm test`. `npm run check:quick` skips the end-to-end tests
 - `npm run format` fixes formatting with Prettier and `ruff format`
 - A lefthook pre-commit hook formats the staged files, then runs lint, type checks and gitleaks. `npm install` sets it up
 - CI (`.github/workflows/ci.yml`) runs gitleaks, then `npm run check:quick`, on every push to any branch. The end-to-end tests run only on the developer's computer, in `npm run check`
-- `npm run seed` resets the database to the sample data
+- `npm run seed` resets the local SQLite file to the sample data, keeping the people who signed in. It never touches Supabase
 - `npm run gen:types` regenerates the frontend's API types from the backend; `npm test` runs it first, so stale types fail the tests
 
 `docs/STATUS.md` says how to run the app. `README.md` is the course's own guide, so leave it as it is.
@@ -252,6 +268,6 @@ Commands are npm scripts in a `package.json` at the repo root, with `frontend/` 
 2. Unit tests for the backend, using pytest and FastAPI's TestClient: every business rule, every endpoint's validation, and the dashboard's figures against known data.
 3. End-to-end tests of the whole app in a browser, in `e2e/`, using Playwright Test (`@playwright/test`) with the installed Google Chrome (`channel: 'chrome'`). They start the app themselves on ports 8001 and 5174, so `npm test` needs nothing else running and doesn't clash with `npm run dev`.
 
-The tests use a database of their own: each pytest run uses a temporary file, and the end-to-end run uses a fresh seeded file in a temporary folder set through `ACCOUNTABLE_DB_PATH`. Running them never changes your data.
+The tests use a database of their own: each pytest run uses a temporary file, and the end-to-end run uses a fresh seeded file in a temporary folder set through `ACCOUNTABLE_DB_PATH`. Running them never changes your data. They run in local mode (`ACCOUNTABLE_LOCAL=1`), so they never read `.env` or reach Supabase. Playwright's `e2e/global-setup.ts` signs in Alex and Sam once and saves each to `playwright/.auth/`; every test starts signed in as Alex. `test_search_postgres.py` runs the search cases on a real Postgres when `ACCOUNTABLE_TEST_POSTGRES_URL` points at a throwaway one, and is skipped otherwise.
 
 The sample data is deterministic: a fixed random seed and dates relative to today, so tests can rely on its shape (every stage present, some late deals, some overdue follow-ups).

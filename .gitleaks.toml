@@ -8,4 +8,8 @@ paths = [
   '''^\.env$''',
   '''(^|/)node_modules/''',
   '''^\.venv/''',
+  # The built frontend (npm run build); minified library code trips the generic key rule
+  '''^frontend/dist/''',
+  # Local-mode test sign-ins saved by e2e/global-setup.ts, signed with a throwaway local key
+  '''^playwright/\.auth/''',
 ]

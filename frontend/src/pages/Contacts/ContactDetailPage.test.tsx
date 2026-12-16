@@ -134,4 +134,17 @@ describe("ContactDetailPage", () => {
     renderPage(undefined);
     expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't load this contact.");
   });
+
+  it("says who added it, and only that when nobody changed it since (AUTH-10)", async () => {
+    renderPage(
+      contactDetail({
+        created_by_name: "Jo Smith",
+        updated_by_name: "Jo Smith",
+        created_at: "2026-12-03T09:00:00",
+        updated_at: "2026-12-03T09:00:00",
+        timeline: [],
+      }),
+    );
+    expect(await screen.findByText(/Added by/)).toHaveTextContent(/^Added by Jo Smith, Dec 3$/);
+  });
 });

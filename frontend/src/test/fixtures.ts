@@ -11,6 +11,12 @@ import type {
 } from "../api/types";
 
 const STAMP = "2026-03-01T10:00:00";
+const WHO = {
+  created_at: STAMP,
+  updated_at: STAMP,
+  created_by_name: "Sample data",
+  updated_by_name: "Sample data",
+};
 
 export function organization(overrides: Partial<Organization> = {}): Organization {
   return {
@@ -20,8 +26,7 @@ export function organization(overrides: Partial<Organization> = {}): Organizatio
     industry: "Software",
     notes: null,
     is_active: true,
-    created_at: STAMP,
-    updated_at: STAMP,
+    ...WHO,
     contact_count: 2,
     open_deal_count: 1,
     open_pipeline_value: 12500,
@@ -42,8 +47,7 @@ export function contact(overrides: Partial<Contact> = {}): Contact {
     status: "lead",
     is_active: true,
     deactivated_with_org_id: null,
-    created_at: STAMP,
-    updated_at: STAMP,
+    ...WHO,
     ...overrides,
   };
 }
@@ -66,8 +70,7 @@ export function deal(overrides: Partial<Deal> = {}): Deal {
     is_late: false,
     is_active: true,
     deactivated_with_org_id: null,
-    created_at: STAMP,
-    updated_at: STAMP,
+    ...WHO,
     ...overrides,
   };
 }
@@ -85,8 +88,7 @@ export function activity(overrides: Partial<Activity> = {}): Activity {
     follow_up_date: null,
     follow_up_done: false,
     is_active: true,
-    created_at: STAMP,
-    updated_at: STAMP,
+    ...WHO,
     ...overrides,
   };
 }

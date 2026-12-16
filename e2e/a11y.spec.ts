@@ -11,6 +11,32 @@ for (const mode of ["light", "dark"]) {
       }
     });
 
+    test("axe finds no violations on the sign-in screen", async ({ browser }) => {
+      // NFR-04, APP-06, LAY-07
+      const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+      const page = await context.newPage();
+      if (mode === "dark") {
+        await page.addInitScript(() => localStorage.setItem("accountable-theme", "dark"));
+      }
+      await page.goto("/");
+      await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
+      const results = await new AxeBuilder({ page }).analyze();
+      expect(results.violations.map((v) => v.id)).toEqual([]);
+      await context.close();
+    });
+
+    test("axe finds no violations with the user menu open", async ({ page }) => {
+      // NFR-04, APP-06, LAY-08
+      await page.goto("/");
+      await expect(page.getByTestId("summary")).toBeVisible();
+      await page.getByRole("button", { name: /^Account menu for / }).click();
+      await expect(page.getByRole("menu")).toBeVisible();
+      const results = await new AxeBuilder({ page }).analyze();
+      expect(
+        results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`),
+      ).toEqual([]);
+    });
+
     for (const path of screens) {
       test(`axe finds no violations on ${path}`, async ({ page }) => {
         // NFR-04, APP-06

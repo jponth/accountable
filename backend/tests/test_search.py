@@ -1,3 +1,12 @@
+import pytest
+from sqlalchemy.dialects import postgresql
+
+from backend.app.db import organizations
+from backend.app.routers.search import matches
+
+from .search_cases import CASES
+
+
 def _names(results, kind):
     return [r["name"] for r in results[kind]]
 
@@ -45,3 +54,16 @@ def test_wildcards_are_literal(client, make):
     make.org(name="Plain")
     assert _names(client.get("/api/search?q=0%25").json(), "organizations") == ["100% Cotton"]
     assert client.get("/api/search?q=__").json()["organizations"] == []
+
+
+@pytest.mark.parametrize("case", CASES, ids=lambda case: case.__name__)
+def test_search_case(client, make, case):
+    """SRCH-02, SRCH-03, SRCH-06"""
+    case(client, make)
+
+
+def test_postgres_gets_lower_like_lower_not_ilike():
+    """SRCH-06, decision 19: the same SQL on both databases."""
+    sql = str(matches(organizations.c.name, "Ac%").compile(dialect=postgresql.dialect()))
+    assert sql.startswith("lower(organizations.name) LIKE lower(")
+    assert "ILIKE" not in sql.upper()

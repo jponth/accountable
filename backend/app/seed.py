@@ -1,14 +1,17 @@
-"""Deterministic sample data, with dates relative to today.
+"""Deterministic sample data, with dates relative to today, all added by "Sample data" (SEED-13).
 
-`python -m backend.app.seed` wipes the database and seeds it again."""
+`python -m backend.app.seed` wipes the local SQLite file and seeds it again. It never touches
+Supabase, whatever `.env` holds (SEED-01)."""
 
 import random
 from datetime import date, datetime, time, timedelta
 
-from sqlalchemy import Connection, Engine, select, update
+from sqlalchemy import Connection, Engine, insert, inspect, select, update
 
 from . import clock, db, rules
-from .db import contacts, deals
+from .db import SAMPLE_USER_ID, contacts, deals, users
+
+BY = SAMPLE_USER_ID
 
 ORGANIZATIONS = [
     ("Northwind Analytics", "northwindanalytics.com", "Software"),
@@ -191,6 +194,7 @@ OVERDUE_FOLLOW_UPS, UPCOMING_FOLLOW_UPS, DONE_FOLLOW_UPS = 5, 8, 6
 
 def seed(engine: Engine) -> None:
     with engine.begin() as conn:
+        db.ensure_sample_user(conn)
         _Seeder(conn, random.Random(42), clock.today()).run()
 
 
@@ -222,9 +226,9 @@ class _Seeder:
         self.log_activities()
         self.log_follow_ups()
         # A few inactive records, so "Show inactive" has something to show
-        rules.deactivate_organization(self.conn, self.org_ids[INACTIVE_ORG_INDEX])
-        rules.deactivate(self.conn, contacts, lone_contact["id"])
-        rules.deactivate(self.conn, deals, lone_deal["id"])
+        rules.deactivate_organization(self.conn, self.org_ids[INACTIVE_ORG_INDEX], BY)
+        rules.deactivate(self.conn, contacts, lone_contact["id"], BY)
+        rules.deactivate(self.conn, deals, lone_deal["id"], BY)
 
     # ------------------------------------------------------------ organizations and contacts
 
@@ -236,7 +240,7 @@ class _Seeder:
                 "industry": industry,
                 "notes": ORG_NOTES[index % len(ORG_NOTES)],
             }
-            self.org_ids.append(rules.create_organization(self.conn, org))
+            self.org_ids.append(rules.create_organization(self.conn, org, BY))
 
     def add_contacts(self) -> None:
         """About 3 per organization, plus a few on their own."""
@@ -270,6 +274,7 @@ class _Seeder:
                 "organization_id": self.org_ids[org_index] if has_org else None,
                 "status": status,
             },
+            BY,
             at=created,
         )
         self.contact_rows.append({"id": contact_id, "first": first, "org_index": org_index})
@@ -317,6 +322,7 @@ class _Seeder:
                 "stage": "new",
                 "value": value,
             },
+            BY,
             at=_at(created_day, rng),
         )
         self.walk_stage_history(deal_id, stage, created_day, final_day)
@@ -355,7 +361,7 @@ class _Seeder:
             days[-1] = final_day
         for next_stage, day in zip(path, days, strict=True):
             rules.apply_stage_change(
-                self.conn, deal_id, next_stage, at=_at(min(day, today), self.rng)
+                self.conn, deal_id, next_stage, BY, at=_at(min(day, today), self.rng)
             )
 
     def set_close_dates(self) -> None:
@@ -473,19 +479,34 @@ class _Seeder:
                 "follow_up_date": follow_up,
                 "follow_up_done": done,
             },
+            BY,
             at=_at(day, rng),
         )
 
 
+class RefusedOnPostgres(Exception):
+    pass
+
+
 def reset(engine: Engine) -> None:
-    """Wipe every table and seed the sample data again."""
-    db.drop_all(engine)
-    db.create_all(engine)
+    """Wipe every record and seed the sample data again. People who signed in are kept, so
+    their sessions still work. Only ever on SQLite (SEED-01)."""
+    if engine.dialect.name != "sqlite":
+        raise RefusedOnPostgres("The seed only resets the local SQLite file, never Postgres.")
+    people = []
+    if inspect(engine).has_table("users"):
+        with engine.connect() as conn:
+            people = [dict(r) for r in conn.execute(select(users)).mappings()]
+    db.rebuild(engine)
+    with engine.begin() as conn:
+        for person in people:
+            if person["id"] != SAMPLE_USER_ID:
+                conn.execute(insert(users).values(person))
     seed(engine)
 
 
 def main() -> None:
-    engine = db.get_engine()
+    engine = db.make_engine(db.db_path())  # The local file, even when .env names Supabase
     reset(engine)
     with engine.connect() as conn:
         counts = {

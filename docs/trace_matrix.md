@@ -1,6 +1,6 @@
 # Trace matrix
 
-Every requirement in the spec (`docs/spec.md` and its area files in `docs/specs/`), the plan phase that builds it, and what proves it. A plain phase number is a phase of `docs/changes/mvp/plan.md`; `dm N` is Phase N of `docs/changes/dark-mode/plan.md`. Test names are files from each plan's Proof section; the bracketed IDs on each test there are the source for this table.
+Every requirement in the spec (`docs/spec.md` and its area files in `docs/specs/`), the plan phase that builds it, and what proves it. A plain phase number is a phase of `docs/changes/mvp/plan.md`; `dm N` is Phase N of `docs/changes/dark-mode/plan.md`; `mu N` is Phase N of `docs/changes/multi-user/plan.md`. Test names are files from each plan's Proof section; the bracketed IDs on each test there are the source for this table.
 
 - **manual**: checked by eye or by code review, usually at hand-over (Phase 8).
 - **gap**: nothing proves it yet. Decide whether to add a test or check it by hand.
@@ -9,16 +9,16 @@ When a requirement or test changes, update the bracketed IDs in the plan that ow
 
 ## Summary
 
-- 119 requirements
-- 97 proved by automated tests
-- 22 checked by hand
+- 147 requirements
+- 123 proved by automated tests (some also checked by hand)
+- 24 checked by hand only
 - 0 gaps
 
 ## REC: Records
 
 | ID | Requirement | Phase | Proved by | Notes |
 |---|---|---|---|---|
-| REC-01 | Every record has `id`, `is_active` (default true), `created_at` and `updated_at` | 1 | `test_db.py`, `test_api_*.py`, `organizations.spec.ts` |  |
+| REC-01 | Every record has `id`, `is_active`, `created_at`, `updated_at`, `created_by` and `updated_by` | 1, mu 1 | `test_db.py`, `test_api_*.py`, `test_migrations.py`, `test_who.py`, `organizations.spec.ts` | `test_migrations.py`: an MVP file keeps its rows, credited to Sample data |
 | REC-02 | Organization | 1 | `test_api_*.py` |  |
 | REC-03 | Contact | 1 | `test_db.py`, `test_api_*.py` |  |
 | REC-04 | Deal | 1 | `test_db.py`, `test_api_*.py` |  |
@@ -44,17 +44,40 @@ When a requirement or test changes, update the bracketed IDs in the plan that ow
 | RULE-13 | Activities of an inactive contact or deal stay as they are but don't show... | 1, 2 | `test_api_*.py` |  |
 | RULE-14 | Reactivating: the record becomes active again with every field and link as it... | 1, 4 | `test_rules.py`, `organizations.spec.ts`, `contacts.spec.ts`, `OrganizationsPage.test.tsx`, `OrganizationDetailPage.test.tsx`, `ContactDetailPage.test.tsx`, `DealDetailPage.test.tsx` |  |
 | RULE-15 | Inactive records are left out of: default table views, pickers for new links,... | 2 | `test_api_*.py`, `test_dashboard.py`, `organizations.spec.ts`, `activities.spec.ts` |  |
+| RULE-16 | Who: adding sets `created_by` and `updated_by` to the signed-in user; any change sets `updated_by`, including stage-change entries, won to customer and the cascade | mu 1 | `test_who.py`, `who.spec.ts` |  |
 
 ## APP: App shell and navigation
 
 | ID | Requirement | Phase | Proved by | Notes |
 |---|---|---|---|---|
-| APP-01 | The app has a top bar with the product name, the five sections (Dashboard,... | 3, dm 2 | `smoke.spec.ts`, `deals.spec.ts`, `App.test.tsx` | `App.test.tsx` also proves the dark mode toggle sits after "New deal" |
+| APP-01 | The app has a top bar with the product name, the five sections, a global search box, a "New deal" button and the user menu | 3, dm 2, mu 3 | `smoke.spec.ts`, `deals.spec.ts`, `App.test.tsx`, `user-menu.spec.ts` | `App.test.tsx` also proves the user menu sits after "New deal" |
 | APP-02 | The URL reflects the screen, so refresh and the back button work (`/`,... | 3 | `smoke.spec.ts`, `App.test.tsx`, `ContactsPage.test.tsx` |  |
-| APP-03 | The app has a light mode and a dark mode. Light mode is the default | dm 2 | `theme.spec.ts`, `theme.test.ts` | a stored value other than "dark", or blocked storage, means light |
-| APP-04 | The dark mode toggle is an icon button: a moon in light mode, a sun in dark mode | dm 2 | `theme.spec.ts`, `ThemeToggle.test.tsx` | label, mouse, Enter and Space, and switching without a reload |
-| APP-05 | The browser remembers the choice, with no flash of the other mode | dm 2 | `theme.spec.ts`, `theme.test.ts`, `ThemeToggle.test.tsx` | `theme.spec.ts` proves the no-flash part with the app's scripts blocked |
-| APP-06 | Everything follows the mode | dm 3, dm 4 | `theme.spec.ts`, `a11y.spec.ts` | every screen, dialog, menu and state also walked by eye in dark mode (dm 4) |
+| APP-03 | Light, dark, and a theme choice of Light, Dark or System; System is the default | dm 2, mu 3 | `theme.spec.ts`, `theme.test.ts` | nothing stored, an unknown value or blocked storage means System |
+| APP-04 | The theme is chosen in the user menu and switches at once; on System, a device change switches too | dm 2, mu 3 | `theme.spec.ts`, `theme.test.ts`, `UserMenu.test.tsx` | `page.emulateMedia` switches the device with no reload |
+| APP-05 | The browser remembers the choice, through refresh, restart and signing out, with no flash, including on System | dm 2, mu 3 | `theme.spec.ts`, `theme.test.ts` | `theme.spec.ts` proves the no-flash part with the app's scripts blocked, for a stored Dark and for System on a dark device |
+| APP-06 | Everything follows the mode, the sign-in screen and user menu included | dm 3, dm 4, mu 3 | `theme.spec.ts`, `a11y.spec.ts` | every screen, dialog, menu and state also walked by eye in dark mode (dm 4); sign-in and the menu by ui-check (mu 3) |
+| APP-07 | The user menu: initials button labelled "Account menu for <name>", with name and email, Theme (Light, Dark, System) and Sign out | mu 3 | `UserMenu.test.tsx`, `user-menu.spec.ts`, `App.test.tsx` |  |
+| APP-08 | Initials from the name, or the first letter of an email | mu 3 | `initials.test.ts`, `user-menu.spec.ts` |  |
+| APP-09 | The menu works by keyboard: Enter or Space opens, arrows move, Enter picks, Esc closes and returns focus | mu 3 | `UserMenu.test.tsx`, `user-menu.spec.ts` |  |
+
+## AUTH: Sign-in and users
+
+| ID | Requirement | Phase | Proved by | Notes |
+|---|---|---|---|---|
+| REC-07 | User: id, name, email, last_seen_at; kept by the app from sign-in | mu 1 | `test_auth.py`, `test_db.py`, `test_migrations.py` |  |
+| AUTH-01 | Signed out, every page shows sign-in at its own URL, and lands there after | mu 1 | `App.test.tsx`, `auth.spec.ts` |  |
+| AUTH-02 | The sign-in screen: wordmark, email, password, "Sign in"; no sign-up or reset | mu 1 | `SignInPage.test.tsx`, `auth.spec.ts` |  |
+| AUTH-03 | A wrong email or password: one message, keeps the email, clears the password | mu 1 | `SignInPage.test.tsx`, `auth.test.ts`, `test_auth.py`, `auth.spec.ts` |  |
+| AUTH-04 | "Signing in..." and can't be pressed twice | mu 1 | `SignInPage.test.tsx` |  |
+| AUTH-05 | Signing in lasts across refreshes and restarts | mu 1 | `auth.test.ts`, `auth.spec.ts`, `test_auth.py` | Supabase's renewal by supabase-js, mocked in `auth.test.ts` |
+| AUTH-06 | When the session ends or the API refuses the token, back to sign-in at the same URL | mu 1 | `auth.test.ts`, `client.test.ts`, `App.test.tsx`, `auth.spec.ts` |  |
+| AUTH-07 | Sign out clears every record the browser holds; the next person never sees the last one's data | mu 1, mu 3 | `auth.test.ts`, `UserMenu.test.tsx`, `user-menu.spec.ts` | `user-menu.spec.ts` checks every request after Sam signs in carries Sam's token |
+| AUTH-08 | Every API route refuses without a valid token; only the built files, health, sign-in settings and local sign-in answer | mu 1 | `test_auth.py`, `test_serving.py`, `client.test.ts`, `auth.spec.ts` | the routes come from the OpenAPI list, so new ones are covered |
+| AUTH-09 | The user comes only from the checked token | mu 1 | `test_auth.py` |  |
+| AUTH-10 | Detail pages show who added it and who last changed it, and when | mu 1 | `AddedBy.test.tsx`, the three `*DetailPage.test.tsx`, `test_who.py`, `who.spec.ts` |  |
+| AUTH-11 | Each timeline entry and recent-activity row shows who added it | mu 1 | `Timeline.test.tsx`, `DashboardPage.test.tsx`, `test_who.py`, `who.spec.ts` |  |
+| AUTH-12 | Local mode: Alex Morgan and Sam Patel, password `local-only` | mu 1 | `test_auth.py`, `auth.test.ts`, every e2e spec (signed in by `global-setup.ts`) |  |
+| AUTH-13 | A "Local mode" tag beside the wordmark on every screen, sign-in included | mu 1 | `SignInPage.test.tsx`, `App.test.tsx`, `auth.spec.ts` |  |
 
 ## DASH: Dashboard
 
@@ -71,7 +94,7 @@ When a requirement or test changes, update the bracketed IDs in the plan that ow
 | DASH-09 | Bar chart: deals won per month, last 6 months | 2, 6 | `test_dashboard.py`, `dashboard.spec.ts`, `DashboardPage.test.tsx` |  |
 | DASH-10 | Sales funnel: one step per open stage, showing the value that has reached that... | 2, 6 | `test_dashboard.py`, `Funnel.test.tsx`, `dashboard.spec.ts` |  |
 | DASH-11 | Follow-ups: overdue first, then upcoming | 2, 6 | `test_dashboard.py`, `format.test.ts`, `FollowUps.test.tsx`, `activities.spec.ts`, `dashboard.spec.ts` |  |
-| DASH-12 | Recent activity: the latest 10 activities, including stage changes, each... | 2, 6 | `test_dashboard.py`, `dashboard.spec.ts`, `DashboardPage.test.tsx` |  |
+| DASH-12 | Recent activity: the latest 10 activities, including stage changes, each linking to its record and showing who added it | 2, 6, mu 1 | `test_dashboard.py`, `test_who.py`, `dashboard.spec.ts`, `DashboardPage.test.tsx`, `who.spec.ts` |  |
 
 ## ORG: Organizations screen
 
@@ -112,10 +135,11 @@ When a requirement or test changes, update the bracketed IDs in the plan that ow
 | ID | Requirement | Phase | Proved by | Notes |
 |---|---|---|---|---|
 | SRCH-01 | Pressing `/` anywhere outside a text field puts the cursor in the box | 7 | `GlobalSearch.test.tsx`, `search.spec.ts` |  |
-| SRCH-02 | Typing two or more characters shows a dropdown of matching organizations,... | 2, 7 | `test_search.py`, `GlobalSearch.test.tsx`, `search.spec.ts` |  |
-| SRCH-03 | Only active records are searched | 2, 7 | `test_search.py`, `search.spec.ts` |  |
+| SRCH-02 | Typing two or more characters shows a dropdown of matching organizations,... | 2, 7, mu 2 | `test_search.py`, `GlobalSearch.test.tsx`, `search.spec.ts` |  |
+| SRCH-03 | Only active records are searched | 2, 7, mu 2 | `test_search.py`, `search.spec.ts` |  |
 | SRCH-04 | Arrow keys move through the results, Enter opens one, and Esc closes the... | 7 | `GlobalSearch.test.tsx`, `search.spec.ts` |  |
 | SRCH-05 | When nothing matches, the dropdown says "No matches" | 7 | `GlobalSearch.test.tsx`, `search.spec.ts` |  |
+| SRCH-06 | A match is on any part of the text and ignores case, accented letters included, the same on SQLite and Postgres | mu 2 | `test_search.py`, `test_search_postgres.py`, `search.spec.ts` | `test_search_postgres.py` runs only with `ACCOUNTABLE_TEST_POSTGRES_URL`; `test_search.py` checks the Postgres SQL is `lower() LIKE lower()` |
 
 ## TBL: Every table
 
@@ -132,7 +156,7 @@ When a requirement or test changes, update the bracketed IDs in the plan that ow
 | ID | Requirement | Phase | Proved by | Notes |
 |---|---|---|---|---|
 | TL-01 | Newest first | 3 | `test_api_*.py`, `Timeline.test.tsx`, `activities.spec.ts` |  |
-| TL-02 | Each entry shows its type icon, description, date and time, and follow-up date... | 3 | `Timeline.test.tsx` |  |
+| TL-02 | Each entry shows its type icon, description, date and time, who added it, and follow-up date if any | 3, mu 1 | `Timeline.test.tsx`, `who.spec.ts` |  |
 | TL-03 | Note, call and email entries have Edit and Deactivate | 3 | `Timeline.test.tsx`, `activities.spec.ts`, `ContactDetailPage.test.tsx` |  |
 
 ## FORM: Forms
@@ -147,7 +171,7 @@ When a requirement or test changes, update the bracketed IDs in the plan that ow
 
 | ID | Requirement | Phase | Proved by | Notes |
 |---|---|---|---|---|
-| SEED-01 | Seeded when the database is new, and by `npm run seed` | 1 | `test_seed.py`, `smoke.spec.ts` | "seeded when new" via the e2e fresh database; `npm run seed` via `test_seed.py` |
+| SEED-01 | Seeded when the database is new, local or on Supabase, and by `npm run seed`, which resets the local file only | 1, mu 1 | `test_seed.py`, `test_migrations.py`, `smoke.spec.ts` | the seed refuses Postgres and uses the local file whatever `.env` holds; Supabase's one seed checked by hand (mu 1) |
 | SEED-02 | Dates are relative to the day it runs | 1 | `test_seed.py` | `test_seed_works_on_awkward_days` seeds on the 1st, the 31st and Dec 31 |
 | SEED-03 | About 15 organizations across at least 6 industries (software, manufacturing,... | 1 | `test_seed.py` |  |
 | SEED-04 | About 50 contacts at every status, most linked to an organization | 1 | `test_seed.py` |  |
@@ -159,16 +183,23 @@ When a requirement or test changes, update the bracketed IDs in the plan that ow
 | SEED-10 | Values range from $2,000 to $150,000 | 1 | `test_seed.py` |  |
 | SEED-11 | About 150 activities across contacts and deals, including stage-change entries... | 1 | `test_seed.py` |  |
 | SEED-12 | One inactive organization (with its contacts and open deals cascaded, and at... | 1 | `test_seed.py` |  |
+| SEED-13 | Every sample record and activity is added by "Sample data" | mu 1 | `test_seed.py`, `test_migrations.py`, `who.spec.ts` |  |
 
 ## NFR: Non-functional
 
 | ID | Requirement | Phase | Proved by | Notes |
 |---|---|---|---|---|
-| NFR-01 | Runs with `npm run dev`; no internet needed after install | 0, 8 | `smoke.spec.ts` | the "no internet" part is checked by hand with the network off |
-| NFR-02 | Every screen loads, and every action responds, in under a second with the... | 2 | `test_speed.py`, `smoke.spec.ts` |  |
+| NFR-01 | Runs with `npm run dev`: against Supabase with the settings, in local mode without them | 0, 8, mu 1 | `smoke.spec.ts`, manual | the e2e runs are local mode; Supabase sign-in by hand (mu 1); "no internet" by hand with the network off |
+| NFR-02 | Every screen loads, and every action responds, in under a second, here and on Render once awake | 2, mu 1 | `test_speed.py`, `smoke.spec.ts`, manual | signed in; Render by hand |
 | NFR-03 | Keyboard: every action can be done by keyboard, focus is always visible,... | 7 | `RecordDialog.test.tsx`, `pipeline.spec.ts`, `a11y.spec.ts`, `PipelinePage.test.tsx` |  |
 | NFR-04 | Text contrast is at least 4.5:1, or 3:1 for large text | 7, dm 1 | `a11y.spec.ts`, `tokens.test.ts` | axe runs in both modes; `tokens.test.ts` checks every text and background token pair in both modes |
 | NFR-05 | No errors in the browser console | 7 | every e2e spec (console check in `fixtures.ts`) |  |
+| NFR-06 | One web service on Render: FastAPI serves the built frontend and the API, migrations at every start, `render.yaml` | mu 1 | `test_serving.py`, `test_migrations.py`, manual | the deployed app by hand |
+| NFR-07 | On Render, the app refuses to start without all three settings | mu 1 | `test_settings.py` |  |
+| NFR-08 | Three settings, all or none, never in the repo; names the missing ones | mu 1 | `test_settings.py`, manual | `render.yaml` holds no values: by review |
+| NFR-09 | The built app runs here as Render runs it, with one command | mu 1 | manual | `npm start` with the real `.env` |
+| NFR-10 | `npm run check` and CI always run in local mode and never touch Supabase | mu 1 | `test_settings.py`, manual | Supabase logs checked by hand during a run with `.env` present |
+| NFR-11 | Every unit test under a second | mu 1, mu 2, mu 3 | manual | slowest durations recorded in STATUS |
 
 ## FEEL: Feel
 
@@ -210,12 +241,14 @@ When a requirement or test changes, update the bracketed IDs in the plan that ow
 
 | ID | Requirement | Phase | Proved by | Notes |
 |---|---|---|---|---|
-| LAY-01 | Top bar: sits straight on the page background, with no panel behind it | 0, dm 2 | `App.test.tsx` | the toggle's place by test; the rest by eye at hand-over |
+| LAY-01 | Top bar: on the page background; wordmark, Local mode tag, tabs, search, New deal, user menu circle | 0, dm 2, mu 3 | `App.test.tsx`, manual | the order and the tag by test; the look by eye and ui-check |
 | LAY-02 | Content: max width 1440px, 32px side padding, 18px gap between panels | 0 | manual | by eye at hand-over |
 | LAY-03 | Dashboard | 6, dm 4 | manual | by eye, against `c-ledger-dashboard.png`; dark mode in `docs/changes/dark-mode/dashboard-dark.png` |
 | LAY-04 | List pages: title on the left with the "New" button on the right | 4 | manual | by eye at hand-over |
-| LAY-05 | Detail pages: a header panel with name, key facts and actions | 4 | manual | by eye at hand-over |
+| LAY-05 | Detail pages: a header panel with name, who added and changed it, key facts and actions | 4, mu 1 | `AddedBy.test.tsx`, manual | the look by eye at hand-over |
 | LAY-06 | Pipeline: the open totals sit top right above the board | 5, dm 4 | manual | by eye, against `c-ledger-pipeline.png`; dark mode, including a lifted card, in dm 4 |
+| LAY-07 | Sign-in screen: one centered panel with wordmark, tagline, fields, button; error panel; note below | mu 1 | `SignInPage.test.tsx`, manual | the look by ui-check |
+| LAY-08 | User menu: a 240px panel menu under the button, groups spaced apart | mu 3 | manual | by ui-check in both modes |
 
 ## LIB: Components and libraries
 

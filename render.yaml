@@ -1,0 +1,21 @@
+# Accountable on Render's free plan: one web service that serves the built frontend and the
+# API (NFR-06). The three settings are entered in Render's dashboard; this file holds no values
+# (NFR-08). Without them the app refuses to start (NFR-07).
+services:
+  - type: web
+    name: accountable
+    runtime: python
+    plan: free
+    buildCommand: pip install uv && uv sync --frozen --no-dev && npm ci && npm run build
+    # Migrations run at startup, then the sample data if the database is empty
+    startCommand: uv run --no-dev uvicorn backend.app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: NODE_VERSION
+        value: "24"

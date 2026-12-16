@@ -20,6 +20,8 @@ function item(id: number, follow_up_date: string, is_overdue: boolean, days: num
     is_active: true,
     created_at: "2026-03-01T10:00:00",
     updated_at: "2026-03-01T10:00:00",
+    created_by_name: "Sample data",
+    updated_by_name: "Sample data",
     is_overdue,
     days,
   };

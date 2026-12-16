@@ -215,3 +215,22 @@ Each test lists the spec IDs it proves, for `docs/trace_matrix.md`.
 - NFR-10, success criterion 1: `npm run check` with the real `.env` present and with it renamed. Both pass, and the Supabase logs (`query_logs` through MCP) show no requests during the runs.
 - NFR-11: the slowest backend and frontend unit test durations, recorded in STATUS.
 - LAY-07, LAY-08, design: ui-check on the sign-in screen and the menu in both modes.
+
+## Departures during Build
+
+What Build did differently from the tables above, and why. The spec's area files needed no change for any of them.
+
+- **Built in order by one agent**, so `rules.py` took a required `user_id` from the start, with no temporary default for the sample user.
+- **New small files:** `frontend/src/api/queryClient.ts` (the query client, so `auth.ts` can clear it), `frontend/src/components/LocalModeTag.module.css`, `e2e/users.ts` (the test users, ports and saved sign-ins, shared by the config, global setup and fixtures), `backend/tests/search_cases.py` (the search cases both `test_search.py` and `test_search_postgres.py` run), `backend/migrations/script.py.mako` (Alembic's template for new migrations).
+- **Not changed:** `frontend/src/test/render.tsx`. Pages don't read the session; only the top bar does, and `App.test.tsx` signs in through the mocked backend instead.
+- **`routers/dashboard.py`:** the monthly series grouped by `strftime`, which Postgres doesn't have. It now groups by `extract(year)` and `extract(month)`, which SQLAlchemy writes for both databases.
+- **`db.py`:** `rebuild(engine)` drops every table and makes them again, stamped at the latest migration. `seed.reset` uses it, so `npm run seed` doesn't depend on the old file's version. `get_engine` passes the SQLite path, so a fresh checkout without `data/` gets the folder made.
+- **Local mode's signing key** sits beside the database file (`data/local-auth.key` for `npm run dev`, a temporary folder for the tests), so each test run has its own.
+- **`seed.main`** (`npm run seed`) always resets the local SQLite file, even when `.env` names Supabase, rather than refusing; `seed.reset` still refuses Postgres.
+- **Test clients don't run the app's startup**, which now seeds any database without organizations. `conftest.py`'s clients aren't entered with `with`; `test_seed.py` runs the startup on purpose.
+- **`AddedBy`** shows "Changed by" when the time differs or the person does: times are kept to the second, so someone else's change in the same second still shows.
+- **The user menu** draws the initials with CSS (`content: attr(data-initials)`), like an avatar picture, so the button's name is exactly APP-07's label and axe's label-in-name rule passes. It's non-modal and not portalled, so it stays inside the top bar's landmark and doesn't hide the page from screen readers; keyboard behavior (APP-09) is unchanged.
+- **`npm start`** runs on port 8000. An npm script can't read `PORT` with a default on Mac, Linux and Windows alike; `render.yaml` passes Render's `$PORT` itself. `render.yaml` also sets `NODE_VERSION` for the build.
+- **`.gitleaks.toml`** allows two git-ignored folders: `playwright/.auth/` (the e2e sign-ins, local-mode tokens signed with a throwaway key) and `frontend/dist/` (minified supabase-js trips the generic key rule). `playwright/.auth/` is added to `.gitignore`.
+- **`e2e/pipeline.spec.ts`:** one test read the board straight after loading the page; it now waits for its card, since signing in adds a request before the board draws.
+- **`test_search_postgres.py`** wasn't run: Docker wasn't running on this computer and no other Postgres was to hand.

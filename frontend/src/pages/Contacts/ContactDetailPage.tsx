@@ -4,6 +4,7 @@ import { Link, useParams } from "react-router-dom";
 import { useSetActivityActive } from "../../api/activities";
 import { useContact, useSetContactActive } from "../../api/contacts";
 import type { Activity } from "../../api/types";
+import { AddedBy } from "../../components/AddedBy";
 import { ActivityDialog } from "../../components/ActivityDialog";
 import { ErrorPanel } from "../../components/ErrorPanel";
 import { Fact } from "../../components/Fact";
@@ -58,6 +59,7 @@ export function ContactDetailPage() {
             <StatusPill status={c.status} />
             {!c.is_active && <InactivePill />}
           </div>
+          <AddedBy record={c} />
           <div className={layout.facts}>
             <Fact
               label="Organization"

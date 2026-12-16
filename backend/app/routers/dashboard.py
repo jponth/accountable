@@ -3,7 +3,7 @@
 from datetime import date
 
 from fastapi import APIRouter, Depends
-from sqlalchemy import Connection, func, select
+from sqlalchemy import Connection, extract, func, select
 
 from .. import clock, queries, schemas
 from ..db import OPEN_STAGES, deals
@@ -19,18 +19,19 @@ def monthly(conn: Connection, today: date) -> list[dict]:
     """DASH-08, DASH-09: revenue won and deals won per month, last 6 months including this one."""
     first = clock.month_start(today, MONTHS - 1)
     after = clock.month_start(today, -1)
-    month = func.strftime("%Y-%m", deals.c.close_date)
+    # extract() rather than strftime(), which Postgres doesn't have
+    year, month = extract("year", deals.c.close_date), extract("month", deals.c.close_date)
     rows = conn.execute(
-        select(month.label("month"), queries.total(deals.c.value), func.count())
+        select(year, month, queries.total(deals.c.value), func.count())
         .where(
             deals.c.is_active.is_(True),
             deals.c.stage == "won",
             deals.c.close_date >= first,
             deals.c.close_date < after,
         )
-        .group_by(month)
+        .group_by(year, month)
     ).all()
-    by_month = {r[0]: (int(r[1]), int(r[2])) for r in rows}
+    by_month = {f"{int(r[0]):04d}-{int(r[1]):02d}": (int(r[2]), int(r[3])) for r in rows}
     result = []
     for back in range(MONTHS - 1, -1, -1):
         key = clock.month_start(today, back).strftime("%Y-%m")

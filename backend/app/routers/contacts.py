@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, status
 from sqlalchemy import Connection
 
 from .. import db, queries, rules, schemas
+from ..auth import User, current_user
 from ..db import activities, contacts, deals
 from .common import many, one, read
 
@@ -27,9 +28,9 @@ def list_contacts(
 
 
 @router.post("", response_model=schemas.ContactOut, status_code=status.HTTP_201_CREATED)
-def create_contact(body: schemas.ContactCreate):
+def create_contact(body: schemas.ContactCreate, user: User = Depends(current_user)):
     with db.get_engine().begin() as conn:
-        contact_id = rules.create_contact(conn, body.model_dump())
+        contact_id = rules.create_contact(conn, body.model_dump(), user.id)
         return _get(conn, contact_id)
 
 
@@ -47,21 +48,23 @@ def get_contact(contact_id: int, conn: Connection = Depends(read)):
 
 
 @router.patch("/{contact_id}", response_model=schemas.ContactOut)
-def update_contact(contact_id: int, body: schemas.ContactUpdate):
+def update_contact(
+    contact_id: int, body: schemas.ContactUpdate, user: User = Depends(current_user)
+):
     with db.get_engine().begin() as conn:
-        rules.update_contact(conn, contact_id, body.changes())
+        rules.update_contact(conn, contact_id, body.changes(), user.id)
         return _get(conn, contact_id)
 
 
 @router.post("/{contact_id}/deactivate", response_model=schemas.ContactOut)
-def deactivate_contact(contact_id: int):
+def deactivate_contact(contact_id: int, user: User = Depends(current_user)):
     with db.get_engine().begin() as conn:
-        rules.deactivate(conn, contacts, contact_id)
+        rules.deactivate(conn, contacts, contact_id, user.id)
         return _get(conn, contact_id)
 
 
 @router.post("/{contact_id}/reactivate", response_model=schemas.ContactOut)
-def reactivate_contact(contact_id: int):
+def reactivate_contact(contact_id: int, user: User = Depends(current_user)):
     with db.get_engine().begin() as conn:
-        rules.reactivate(conn, contacts, contact_id)
+        rules.reactivate(conn, contacts, contact_id, user.id)
         return _get(conn, contact_id)

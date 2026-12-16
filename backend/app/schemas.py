@@ -107,15 +107,22 @@ class OrganizationUpdate(_Patch):
     notes: LongText = None
 
 
-class OrganizationOut(BaseModel):
+class _Who(BaseModel):
+    """REC-01, AUTH-10, AUTH-11: who added the record and who last changed it, by name."""
+
+    created_at: datetime
+    updated_at: datetime
+    created_by_name: str
+    updated_by_name: str
+
+
+class OrganizationOut(_Who):
     id: int
     name: str
     website: str | None
     industry: str | None
     notes: str | None
     is_active: bool
-    created_at: datetime
-    updated_at: datetime
 
 
 class OrganizationListItem(OrganizationOut):
@@ -151,7 +158,7 @@ class ContactUpdate(_Patch):
     status: Status | None = None
 
 
-class ContactOut(BaseModel):
+class ContactOut(_Who):
     id: int
     name: str
     email: str | None
@@ -163,8 +170,6 @@ class ContactOut(BaseModel):
     status: Status
     is_active: bool
     deactivated_with_org_id: int | None
-    created_at: datetime
-    updated_at: datetime
 
 
 # ---------------------------------------------------------------- deals
@@ -197,7 +202,7 @@ class DealMove(BaseModel):
     after_id: int | None = None
 
 
-class DealOut(BaseModel):
+class DealOut(_Who):
     id: int
     name: str
     organization_id: int
@@ -214,8 +219,6 @@ class DealOut(BaseModel):
     is_late: bool
     is_active: bool
     deactivated_with_org_id: int | None
-    created_at: datetime
-    updated_at: datetime
 
 
 # ---------------------------------------------------------------- activities
@@ -240,7 +243,7 @@ class ActivityUpdate(_Patch):
     follow_up_done: bool | None = None
 
 
-class ActivityOut(BaseModel):
+class ActivityOut(_Who):
     id: int
     type: ActivityType
     contact_id: int | None
@@ -252,8 +255,6 @@ class ActivityOut(BaseModel):
     follow_up_date: date | None
     follow_up_done: bool
     is_active: bool
-    created_at: datetime
-    updated_at: datetime
 
 
 class FollowUp(ActivityOut):
@@ -359,3 +360,30 @@ class SearchResults(BaseModel):
     organizations: list[OrganizationHit]
     contacts: list[ContactHit]
     deals: list[DealHit]
+
+
+# ---------------------------------------------------------------- signing in
+
+
+class User(BaseModel):
+    id: str
+    name: str
+    email: str
+
+
+class AuthConfig(BaseModel):
+    """What the browser needs to sign in. The publishable key is meant to be public."""
+
+    mode: Literal["local", "supabase"]
+    url: str | None = None
+    publishable_key: str | None = None
+
+
+class LocalSignIn(BaseModel):
+    email: str
+    password: str
+
+
+class LocalSession(BaseModel):
+    token: str
+    user: User

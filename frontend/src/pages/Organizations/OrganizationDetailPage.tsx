@@ -5,6 +5,7 @@ import { useSetContactActive } from "../../api/contacts";
 import { useSetDealActive } from "../../api/deals";
 import { useOrganization, useSetOrganizationActive } from "../../api/organizations";
 import type { Contact, Deal } from "../../api/types";
+import { AddedBy } from "../../components/AddedBy";
 import { DataTable } from "../../components/DataTable";
 import { ErrorPanel } from "../../components/ErrorPanel";
 import { Fact } from "../../components/Fact";
@@ -77,6 +78,7 @@ export function OrganizationDetailPage() {
             <h1>{org.name}</h1>
             {!org.is_active && <InactivePill />}
           </div>
+          <AddedBy record={org} />
           <div className={layout.facts}>
             <Fact label="Industry" value={org.industry ?? "Not set"} />
             <Fact label="Contacts" value={String(org.contact_count)} num />

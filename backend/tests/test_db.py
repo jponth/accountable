@@ -6,11 +6,19 @@ from sqlalchemy.exc import IntegrityError
 
 from backend.app import db
 
+from .conftest import ALEX
+
 NOW = datetime(2026, 3, 15, 12, 0)
 
 
 def _stamp(**kw):
-    return {"created_at": NOW, "updated_at": NOW, **kw}
+    return {
+        "created_at": NOW,
+        "updated_at": NOW,
+        "created_by": ALEX.id,
+        "updated_by": ALEX.id,
+        **kw,
+    }
 
 
 def test_foreign_keys_are_on(engine):
@@ -90,8 +98,34 @@ def test_data_survives_a_restart(engine, db_file):
     second.dispose()
 
 
-def test_is_new_database(db_file):
-    engine = db.get_engine()
-    assert db.is_new_database(engine)
-    db.create_all(engine)
-    assert not db.is_new_database(engine)
+def test_has_organizations(engine):
+    assert not db.has_organizations(engine)
+    with engine.begin() as conn:
+        conn.execute(insert(db.organizations).values(_stamp(name="Acme")))
+    assert db.has_organizations(engine)
+
+
+def test_record_needs_a_known_user(engine):
+    """REC-01: created_by and updated_by point at users, and both are required."""
+    with pytest.raises(IntegrityError), engine.begin() as conn:
+        conn.execute(insert(db.organizations).values(_stamp(name="x", created_by="nobody")))
+    with pytest.raises(IntegrityError), engine.begin() as conn:
+        conn.execute(insert(db.organizations).values(_stamp(name="x", updated_by=None)))
+
+
+def test_users_table(engine):
+    """REC-07: id, name, email and last_seen_at."""
+    assert set(db.users.c.keys()) == {"id", "name", "email", "last_seen_at"}
+    for table in (db.organizations, db.contacts, db.deals, db.activities):
+        assert {"created_by", "updated_by"} <= set(table.c.keys())
+
+
+def test_a_missing_data_folder_is_made(tmp_path, monkeypatch):
+    """NFR-01: the first start on a fresh checkout, before data/ exists."""
+    path = tmp_path / "not-yet" / "accountable.db"
+    monkeypatch.setenv("ACCOUNTABLE_DB_PATH", str(path))
+    db.reset_engine()
+    with db.get_engine().connect():
+        pass
+    assert path.exists()
+    db.reset_engine()

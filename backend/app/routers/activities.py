@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, status
 from sqlalchemy import Connection
 
 from .. import db, queries, rules, schemas
+from ..auth import User, current_user
 from ..db import activities
 from .common import many, one, read
 
@@ -34,28 +35,30 @@ def list_activities(
 
 
 @router.post("", response_model=schemas.ActivityOut, status_code=status.HTTP_201_CREATED)
-def create_activity(body: schemas.ActivityCreate):
+def create_activity(body: schemas.ActivityCreate, user: User = Depends(current_user)):
     with db.get_engine().begin() as conn:
-        activity_id = rules.log_activity(conn, body.model_dump())
+        activity_id = rules.log_activity(conn, body.model_dump(), user.id)
         return _get(conn, activity_id)
 
 
 @router.patch("/{activity_id}", response_model=schemas.ActivityOut)
-def update_activity(activity_id: int, body: schemas.ActivityUpdate):
+def update_activity(
+    activity_id: int, body: schemas.ActivityUpdate, user: User = Depends(current_user)
+):
     with db.get_engine().begin() as conn:
-        rules.update_activity(conn, activity_id, body.changes())
+        rules.update_activity(conn, activity_id, body.changes(), user.id)
         return _get(conn, activity_id)
 
 
 @router.post("/{activity_id}/deactivate", response_model=schemas.ActivityOut)
-def deactivate_activity(activity_id: int):
+def deactivate_activity(activity_id: int, user: User = Depends(current_user)):
     with db.get_engine().begin() as conn:
-        rules.deactivate(conn, activities, activity_id)
+        rules.deactivate(conn, activities, activity_id, user.id)
         return _get(conn, activity_id)
 
 
 @router.post("/{activity_id}/reactivate", response_model=schemas.ActivityOut)
-def reactivate_activity(activity_id: int):
+def reactivate_activity(activity_id: int, user: User = Depends(current_user)):
     with db.get_engine().begin() as conn:
-        rules.reactivate(conn, activities, activity_id)
+        rules.reactivate(conn, activities, activity_id, user.id)
         return _get(conn, activity_id)

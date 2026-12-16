@@ -1,0 +1,73 @@
+/* LAY-07: one panel, centered on the page background, no top bar */
+.page {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+
+.column {
+  display: grid;
+  gap: 14px;
+}
+
+.panel {
+  width: 360px;
+  background: var(--panel);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow);
+  padding: 32px;
+  display: grid;
+  gap: 14px;
+}
+
+.brandRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand {
+  font-weight: 700;
+  font-size: 22px;
+  letter-spacing: -0.02em;
+}
+
+.dot {
+  color: var(--primary-text);
+}
+
+.tagline {
+  font: italic 400 18px var(--font-serif);
+  color: var(--ink-muted);
+  margin-top: -8px;
+  margin-bottom: 4px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.label {
+  font-weight: 500;
+}
+
+.error {
+  background: var(--alert-tint);
+  color: var(--alert-text);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-weight: 500;
+}
+
+.submit {
+  width: 100%;
+  margin-top: 4px;
+}
+
+.note {
+  color: var(--ink-muted);
+  text-align: center;
+}

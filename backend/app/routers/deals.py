@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, status
 from sqlalchemy import Connection, case, select
 
 from .. import db, queries, rules, schemas
+from ..auth import User, current_user
 from ..db import STAGES, activities, contacts, deals
 from .common import many, one, read
 
@@ -23,9 +24,9 @@ def list_deals(include_inactive: bool = False, conn: Connection = Depends(read))
 
 
 @router.post("", response_model=schemas.DealOut, status_code=status.HTTP_201_CREATED)
-def create_deal(body: schemas.DealCreate):
+def create_deal(body: schemas.DealCreate, user: User = Depends(current_user)):
     with db.get_engine().begin() as conn:
-        deal_id = rules.create_deal(conn, body.model_dump())
+        deal_id = rules.create_deal(conn, body.model_dump(), user.id)
         return _get(conn, deal_id)
 
 
@@ -48,28 +49,28 @@ def get_deal(deal_id: int, conn: Connection = Depends(read)):
 
 
 @router.patch("/{deal_id}", response_model=schemas.DealOut)
-def update_deal(deal_id: int, body: schemas.DealUpdate):
+def update_deal(deal_id: int, body: schemas.DealUpdate, user: User = Depends(current_user)):
     with db.get_engine().begin() as conn:
-        rules.update_deal(conn, deal_id, body.changes())
+        rules.update_deal(conn, deal_id, body.changes(), user.id)
         return _get(conn, deal_id)
 
 
 @router.post("/{deal_id}/move", response_model=schemas.DealOut)
-def move_deal(deal_id: int, body: schemas.DealMove):
+def move_deal(deal_id: int, body: schemas.DealMove, user: User = Depends(current_user)):
     with db.get_engine().begin() as conn:
-        rules.move_deal(conn, deal_id, body.stage, body.before_id, body.after_id)
+        rules.move_deal(conn, deal_id, body.stage, body.before_id, body.after_id, user.id)
         return _get(conn, deal_id)
 
 
 @router.post("/{deal_id}/deactivate", response_model=schemas.DealOut)
-def deactivate_deal(deal_id: int):
+def deactivate_deal(deal_id: int, user: User = Depends(current_user)):
     with db.get_engine().begin() as conn:
-        rules.deactivate(conn, deals, deal_id)
+        rules.deactivate(conn, deals, deal_id, user.id)
         return _get(conn, deal_id)
 
 
 @router.post("/{deal_id}/reactivate", response_model=schemas.DealOut)
-def reactivate_deal(deal_id: int):
+def reactivate_deal(deal_id: int, user: User = Depends(current_user)):
     with db.get_engine().begin() as conn:
-        rules.reactivate(conn, deals, deal_id)
+        rules.reactivate(conn, deals, deal_id, user.id)
         return _get(conn, deal_id)

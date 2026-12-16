@@ -1,10 +1,22 @@
-import { type APIRequestContext, type Page, test as base, expect } from "@playwright/test";
+import {
+  type APIRequestContext,
+  type Browser,
+  type Page,
+  type PlaywrightWorkerArgs,
+  test as base,
+  expect,
+} from "@playwright/test";
+import { WEB_URL, storageStatePath, tokenFor, type UserKey } from "./users";
 
 type Fixtures = {
   /** Console messages a test expects, such as the failed request in the rollback test. */
   allowConsoleErrors: RegExp[];
+  /** The API as Alex, who every test is signed in as unless it says otherwise. */
   api: Api;
 };
+
+/** For tests that start signed out: `test.use(signedOut)`. */
+export const signedOut = { storageState: { cookies: [], origins: [] } };
 
 /** Reads and writes /api directly, to set up data and compare figures. */
 export class Api {
@@ -39,8 +51,10 @@ export function unique(prefix: string) {
 /** Every test fails on any console error or page error. */
 export const test = base.extend<Fixtures>({
   allowConsoleErrors: [[], { option: true }],
-  api: async ({ request }, use) => {
+  api: async ({ playwright }, use) => {
+    const request = await apiAs(playwright, "alex");
     await use(new Api(request));
+    await request.dispose();
   },
   page: async ({ page, allowConsoleErrors }, use) => {
     const errors: string[] = [];
@@ -88,4 +102,21 @@ export function moneyShortText(value: number) {
 /** Make an organization with records, through the API. */
 export async function makeOrg(api: Api, name = unique("E2E Org")) {
   return api.post("/organizations", { name, industry: "Testing" });
+}
+
+/** An API client signed in as this test user. */
+export async function apiAs(
+  playwright: PlaywrightWorkerArgs["playwright"],
+  user: UserKey,
+): Promise<APIRequestContext> {
+  return playwright.request.newContext({
+    baseURL: WEB_URL,
+    extraHTTPHeaders: { Authorization: `Bearer ${tokenFor(user)}` },
+  });
+}
+
+/** A page in a browser of its own, signed in as this test user. */
+export async function as(browser: Browser, user: UserKey): Promise<Page> {
+  const context = await browser.newContext({ storageState: storageStatePath(user) });
+  return context.newPage();
 }

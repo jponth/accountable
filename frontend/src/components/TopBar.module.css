@@ -5,6 +5,12 @@
   margin-bottom: 26px;
 }
 
+.brandRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
 .brand {
   font-weight: 700;
   font-size: 20px;
@@ -51,23 +57,11 @@
   color: var(--on-strong);
 }
 
-/* Sits right after "New deal", closer than the gap between the bar's groups */
-.themeToggle {
-  margin-left: -18px;
-  /* A square as tall as a text button: one line of text plus its padding */
-  width: calc(1.45em + 16px);
-  height: calc(1.45em + 16px);
-  padding: 0;
-}
-
 @media (max-width: 1180px) {
   .tab svg {
     display: none;
   }
   .bar {
     gap: 16px;
-  }
-  .themeToggle {
-    margin-left: -8px;
   }
 }

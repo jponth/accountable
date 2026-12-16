@@ -15,3 +15,8 @@
   font: italic 400 18px var(--font-serif);
   color: var(--ink-muted);
 }
+
+/* While the app finds out who is signed in: the page background, in the right mode */
+.loading {
+  min-height: 100vh;
+}

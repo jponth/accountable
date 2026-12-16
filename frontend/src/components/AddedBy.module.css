@@ -1,0 +1,6 @@
+/* LAY-05: small print under the name */
+.line {
+  color: var(--ink-muted);
+  font-size: 12px;
+  margin-top: 4px;
+}

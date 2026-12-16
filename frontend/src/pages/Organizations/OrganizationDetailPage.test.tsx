@@ -88,4 +88,18 @@ describe("OrganizationDetailPage", () => {
     renderPage(undefined);
     expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't load this organization.");
   });
+
+  it("says who added it and who changed it last (AUTH-10)", async () => {
+    renderPage(
+      organizationDetail({
+        created_by_name: "Jo Smith",
+        updated_by_name: "Sam Lee",
+        created_at: "2026-12-03T09:00:00",
+        updated_at: "2026-12-14T10:00:00",
+      }),
+    );
+    expect(await screen.findByText(/Added by/)).toHaveTextContent(
+      "Added by Jo Smith, Dec 3 · Changed by Sam Lee, Dec 14",
+    );
+  });
 });

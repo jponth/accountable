@@ -9,7 +9,13 @@ const LIGHT_INK_MUTED = "rgb(79, 106, 117)";
 const DARK_INK_MUTED = "rgb(147, 169, 177)";
 
 const html = (page: Page) => page.locator("html");
-const toggle = (page: Page, name: string) => page.getByRole("banner").getByRole("button", { name });
+
+/** APP-04: the theme is chosen in the user menu. */
+async function choose(page: Page, theme: "Light" | "Dark" | "System") {
+  await page.getByRole("button", { name: /^Account menu for / }).click();
+  await page.getByRole("menuitemradio", { name: theme }).click();
+  await expect(page.getByRole("menu")).toHaveCount(0);
+}
 
 function rememberDark(page: Page) {
   return page.addInitScript(() => {
@@ -33,22 +39,37 @@ async function expectBackground(locator: Locator, color: string) {
   await expect(locator).toHaveCSS("background-color", color);
 }
 
-test("a fresh browser opens in light mode (APP-03)", async ({ page }) => {
-  await page.goto("/");
-  await expect(html(page)).not.toHaveAttribute("data-theme");
-  await expectBackground(page.locator("body"), LIGHT_PAGE);
-  await expect(toggle(page, "Switch to dark mode")).toBeVisible();
-});
-
-test("the toggle switches to dark mode at once, and it is remembered (APP-04, APP-05, APP-06)", async ({
+test("a fresh browser is on System and follows the device, without a reload (APP-03, APP-04, decision 14)", async ({
   page,
 }) => {
+  // success criterion 5
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/");
+  await expect(html(page)).toHaveAttribute("data-theme", "dark");
+  await expectBackground(page.locator("body"), DARK_PAGE);
+  await page.evaluate(() => Object.assign(window, { samePageLoad: true }));
+
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect(html(page)).not.toHaveAttribute("data-theme");
+  await expectBackground(page.locator("body"), LIGHT_PAGE);
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(html(page)).toHaveAttribute("data-theme", "dark");
+  expect(await page.evaluate(() => "samePageLoad" in window)).toBe(true);
+
+  await page.getByRole("button", { name: /^Account menu for / }).click();
+  await expect(page.getByRole("menuitemradio", { name: "System" })).toBeChecked();
+});
+
+test("choosing Dark in the menu switches at once, and it is remembered (APP-04, APP-05, APP-06)", async ({
+  page,
+}) => {
+  // success criterion 5
   await page.goto("/");
   await expect(page.getByTestId("revenue-chart")).toBeVisible();
   // Marks this page load, so a reload would be noticed
   await page.evaluate(() => Object.assign(window, { samePageLoad: true }));
 
-  await toggle(page, "Switch to dark mode").click();
+  await choose(page, "Dark");
   await expect(html(page)).toHaveAttribute("data-theme", "dark");
   await expectBackground(page.locator("body"), DARK_PAGE);
   await expectBackground(page.getByRole("region", { name: "Key figures" }), DARK_PANEL);
@@ -58,10 +79,26 @@ test("the toggle switches to dark mode at once, and it is remembered (APP-04, AP
   await expect(html(page)).toHaveAttribute("data-theme", "dark");
   await expectBackground(page.locator("body"), DARK_PAGE);
 
-  await toggle(page, "Switch to light mode").click();
+  // A light device doesn't matter once Light or Dark is chosen
+  await page.emulateMedia({ colorScheme: "dark" });
+  await choose(page, "Light");
   await page.reload();
   await expect(html(page)).not.toHaveAttribute("data-theme");
   await expectBackground(page.locator("body"), LIGHT_PAGE);
+});
+
+test("the choice survives signing out, on the sign-in screen and after (APP-05, decision 12)", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await choose(page, "Dark");
+  await page.getByRole("button", { name: /^Account menu for / }).click();
+  await page.getByRole("menuitem", { name: "Sign out" }).click();
+  await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
+  await expect(html(page)).toHaveAttribute("data-theme", "dark");
+  await page.reload();
+  await expect(html(page)).toHaveAttribute("data-theme", "dark");
+  await expectBackground(page.locator("body"), DARK_PAGE);
 });
 
 test("dark mode stays on through every section and a detail page (APP-06)", async ({ page }) => {
@@ -93,18 +130,16 @@ test.describe("with the app's scripts blocked", () => {
     await expect(page.locator("#root")).toBeEmpty();
     await expect(html(page)).toHaveAttribute("data-theme", "dark");
   });
-});
 
-test("the toggle can be reached with Tab and pressed with Enter (APP-04, NFR-03)", async ({
-  page,
-}) => {
-  await page.goto("/");
-  await page.getByRole("banner").getByRole("button", { name: "New deal" }).focus();
-  await page.keyboard.press("Tab");
-  await expect(toggle(page, "Switch to dark mode")).toBeFocused();
-  await page.keyboard.press("Enter");
-  await expect(html(page)).toHaveAttribute("data-theme", "dark");
-  await expect(toggle(page, "Switch to light mode")).toBeFocused();
+  test("on System, a dark device is dark before the app's code runs (APP-05, decision 14)", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.route(/\/(src|@vite|@react-refresh|@fs|node_modules)\//, (route) => route.abort());
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await expect(page.locator("#root")).toBeEmpty();
+    await expect(html(page)).toHaveAttribute("data-theme", "dark");
+  });
 });
 
 test("charts, dialogs and save confirmations follow dark mode (APP-06, COL-07)", async ({
@@ -115,7 +150,7 @@ test("charts, dialogs and save confirmations follow dark mode (APP-06, COL-07)",
   await expect(revenueLine).toHaveAttribute("stroke", "#06d6a0");
   expect(await axisLabelFill(page)).toBe(LIGHT_INK_MUTED);
 
-  await toggle(page, "Switch to dark mode").click();
+  await choose(page, "Dark");
   await expect.poll(() => axisLabelFill(page)).toBe(DARK_INK_MUTED);
   // Series keep their color
   await expect(revenueLine).toHaveAttribute("stroke", "#06d6a0");

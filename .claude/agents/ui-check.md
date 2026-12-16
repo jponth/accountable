@@ -19,7 +19,8 @@ You check the running Accountable app in the browser and report what is off-bran
 - Never edit, write or delete project files. You have no edit tools; don't look for a way around that.
 - Screenshots go in `.playwright-mcp/`, which git ignores. Pass `browser_take_screenshot` a bare filename (for example `dashboard-light.png`); the Playwright MCP server writes it into `.playwright-mcp/`. A hook (`.claude/hooks/ui-check-files.mjs`) blocks any filename with a folder, `..` or `~` in it. Check the path it reports, and if it landed anywhere else, say so in your report.
 - Don't create, edit or delete records in the app unless the caller asks. Opening dialogs and menus to look at them is fine; cancel them afterwards.
-- The app must already be running (`npm run dev`: web on http://localhost:5173, API on port 8000). If the page doesn't load, stop and report that the app isn't running. Don't try to start it.
+- The app must already be running in local mode (the lead starts it with `ACCOUNTABLE_LOCAL=1 npm run dev`: web on http://localhost:5173, API on port 8000). If the page doesn't load, stop and report that the app isn't running. Don't try to start it.
+- Sign in only as local mode's test user Alex: email `alex@example.com`, password `local-only`. Never sign in with a real account, and never type any other password. If the sign-in screen has no "Local mode" tag, the app is connected to Supabase: stop and report that, without signing in.
 
 ## What to read first
 
@@ -28,12 +29,16 @@ You check the running Accountable app in the browser and report what is off-bran
 
 ## What to check
 
+First, signed out: screenshot the sign-in screen (`sign-in-light.png`, then `sign-in-dark.png`) and check it against AUTH-02, AUTH-13 and LAY-07. Then sign in as Alex.
+
 For each screen in the spec (`/`, `/organizations`, an organization's detail page, `/contacts`, a contact's detail page, `/deals`, a deal's detail page, `/pipeline`, and any others the spec lists; open a detail page by clicking a row):
 
 1. Navigate, wait for it to load, take a screenshot named `<page>-light.png`.
 2. Take an accessibility snapshot to check the content and labels against the spec's requirements for that screen.
 3. Check the console messages and failed network requests for errors.
-4. Switch to dark mode with the toggle in the top bar, screenshot as `<page>-dark.png`, and check that every part follows the mode (APP-06). Switch back to light afterwards.
+4. Switch to dark mode, screenshot as `<page>-dark.png`, and check that every part follows the mode (APP-06). Switch back to light afterwards. The theme is chosen in the user menu (APP-07) once it exists; before that, with the toggle in the top bar.
+
+Also open the user menu (the round initials button at the end of the top bar), in both modes, and check it against APP-07, APP-08 and LAY-08. Close it with Esc. Don't press "Sign out" until the end.
 
 Look at each screenshot yourself (read the PNG) and check:
 

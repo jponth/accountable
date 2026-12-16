@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { setTheme } from "../../lib/theme";
+import { setThemeChoice } from "../../lib/theme";
 import { useChartColors } from "./chartTheme";
 
 // jsdom doesn't apply our stylesheets, so the tokens are set on <html> by hand
@@ -41,7 +41,7 @@ describe("useChartColors", () => {
     setTokens(lightTokens);
     const { result } = renderHook(() => useChartColors());
     setTokens({ "--ink": "#cdd8db", "--ink-muted": "#93a9b1", "--grid": "#1a333c" });
-    act(() => setTheme("dark"));
+    act(() => setThemeChoice("dark"));
     expect(result.current).toMatchObject({
       primary: "#06d6a0",
       ink: "#cdd8db",

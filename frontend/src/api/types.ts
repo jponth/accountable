@@ -35,3 +35,6 @@ export type FunnelStep = S["FunnelStep"];
 export type StageFigure = S["StageFigure"];
 
 export type SearchResults = S["SearchResults"];
+
+export type User = S["User"];
+export type AuthConfig = S["AuthConfig"];

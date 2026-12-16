@@ -1,12 +1,13 @@
 # Status
 
-## Current stage: dark mode built on branch `dark-mode` (`docs/changes/dark-mode/plan.md`, Phases 0 to 5), reviewed and fixed, not yet merged
+## Current stage: multi-user built on branch `multi-user` (`docs/changes/multi-user/plan.md`, Phases 1 to 3), automated checks passing; the by-hand checks against Supabase and Render are still to do
 
 ## Run it
 
 - Install once: `npm install` (needs Node 24+, `uv`, and Google Chrome for the end-to-end tests)
-- Start: `npm run dev`, then open http://localhost:5173. The first start creates `data/accountable.db` with the sample data.
-- Reset to the sample data: `npm run seed`
+- Start: `npm run dev`, then open http://localhost:5173. With `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in `.env` it uses Supabase and real sign-in; without them it runs in local mode on `data/accountable.db`, signing in as `alex@example.com` or `sam@example.com` with the password `local-only`. Force local mode with `ACCOUNTABLE_LOCAL=1 npm run dev`
+- Run the built app as Render does: `npm start` (port 8000)
+- Reset the local file to the sample data: `npm run seed` (never touches Supabase)
 - Check everything: `npm run check` (lint, type checks, secrets scan, then `npm test`); `npm run check:quick` skips the end-to-end tests; `npm run format` fixes formatting
 - Test everything: `npm test` (regenerates API types, then backend, frontend and end-to-end tests). The e2e run starts its own servers on ports 8001 and 5174 with its own database, so it works alongside `npm run dev`.
 
@@ -145,6 +146,32 @@ multi-user Design, spec (docs only):
 - Changed: APP-01, APP-03, APP-04, APP-05, APP-06 and decisions 12, 14 (theme in the user menu, System as default); new APP-07, APP-08, APP-09 (user menu). SRCH-06 and decision 19 (case-insensitive search, same on both databases). REC-01 and new RULE-16 (created_by, updated_by). TL-02, DASH-12 (who added it). SEED-01, new SEED-13. NFR-01, NFR-02, new NFR-06, NFR-07, NFR-08, NFR-09, NFR-10, NFR-11 and decision 20 (Render, settings, local mode for checks). LAY-01, LAY-05, new LAY-07, LAY-08 (top bar, sign-in screen, user menu). `docs/spec.md` summary and index.
 
 multi-user Design, plan (docs only): `docs/changes/multi-user/plan.md`, with seven parts (A backend platform, B backend records, C frontend sign-in, D user menu, E who added it, F search, G running and deploying) and three phases. New dependencies proposed: alembic, psycopg, pyjwt, /supabase-js. AUTH-08 now names the three routes that answer without a token (health, sign-in settings, local sign-in), which the plan needs. Slowest unit tests today: 0.39s frontend, 0.15s backend.
+
+multi-user Build (2026-12-15), following `docs/changes/multi-user/plan.md`:
+- Phase 1, sign-in and the database: `settings.py` (local or Supabase mode, all three settings or none, refused on Render), Alembic migrations `0001` (the MVP schema) and `0002` (users, `created_by`, `updated_by`, existing rows credited to Sample data), `auth.py` (`current_user` on every record route, Supabase JWKS or local tokens, the `users` table), `routers/auth.py`, FastAPI serving `frontend/dist`. Every rule stamps who did it (RULE-16), and reads return the names. Frontend: `api/auth.ts` (supabase-js or local sign-in), the token on every request, a 401 back to sign-in, the sign-in screen, the Local mode tag, "Added by" on detail pages, timelines and recent activity. Playwright runs in local mode, signed in as Alex through `e2e/global-setup.ts`. `render.yaml`, `npm run build`, `npm start`, `ACCOUNTABLE_LOCAL=1` in CI, ui-check signs in as Alex only.
+- Phase 2, search: `lower(column) LIKE lower(pattern)` on both databases, with SQLite's `lower()` replaced by Python's, so "zoë" finds "ZOË PARK" on either.
+- Phase 3, the user menu: Light, Dark or System (the default, following the device live), the initials button with name, email, theme and Sign out. `ThemeToggle` is gone.
+
+Tests: `npm run check` passes with exit 0: 199 backend (98% coverage; 4 Postgres search tests skipped without a Postgres), 186 frontend unit (92.6% statements, 86.4% branches), 73 end-to-end. `docs/trace_matrix.md`: 147 requirements, 123 proved by automated tests, 24 by hand only, no gaps.
+
+NFR-11, slowest unit tests: backend 0.12s (`test_seed_is_deterministic_and_reset_restores`), frontend 0.38s (`GlobalSearch.test.tsx`).
+
+Choices made during Build (each in `plan.md` under "Departures during Build"):
+- The dashboard's monthly series used SQLite's `strftime`, which Postgres doesn't have; it now groups by `extract()`, which works on both. Found by reading the queries for Postgres-only gaps (plan risk 6).
+- A fresh checkout without `data/` would have failed to start; `get_engine` now makes the folder.
+- The user menu draws the initials with CSS and is non-modal and not portalled, so axe passes (label in name, landmarks, no `aria-hidden` over the focused button) with APP-07's exact label.
+- "Changed by" also shows when someone else changed it in the same second as it was added.
+- `npm start` uses port 8000; Render's start command passes `$PORT`.
+- `.gitleaks.toml` allows the git-ignored `playwright/.auth/` (test tokens) and `frontend/dist/` (a false positive in minified supabase-js).
+- `npm run seed` resets the local file even when `.env` names Supabase, rather than refusing.
+
+Still to do by hand (the lead, with the real `.env`; not done in this session because `npm run dev` with `.env` migrates the shared Supabase database):
+- Supabase's project uses asymmetric JWT signing keys (plan risk 2), or JWKS checking fails.
+- `npm run dev` and `npm start` sign in against Supabase (NFR-01, NFR-09). Through the Supabase MCP server, read-only: the tables, `alembic_version` at `0002`, the sample data loaded once, the signed-in person in `users`, no empty `created_by`.
+- `npm run check` with `.env` present and renamed, with no requests in Supabase's logs (NFR-10, success criterion 1).
+- `test_search_postgres.py` against a throwaway Postgres (Docker wasn't running), and a search by hand on the Supabase-backed app.
+- Set up Render from `render.yaml`, enter the three settings, sign in at the onrender.com address (NFR-06, NFR-07, NFR-08, success criterion 6); one screen and one save under a second once awake (NFR-02). If Render's Python runtime has no Node, see plan risk 3.
+- ui-check on the sign-in screen and the open user menu in both modes (LAY-07, LAY-08), and System switching on a real device.
 
 ## Next
 

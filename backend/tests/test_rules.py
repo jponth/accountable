@@ -6,7 +6,7 @@ from sqlalchemy import select
 from backend.app import rules
 from backend.app.db import activities, contacts, deals, organizations
 
-from .conftest import PINNED_TODAY
+from .conftest import ALEX, PINNED_TODAY
 
 
 def stage_changes(engine, deal_id):
@@ -47,9 +47,9 @@ def test_hand_probability_survives_edit_until_stage_change(make, engine):
     """RULE-01"""
     deal = make.deal(stage="proposal")
     with engine.begin() as conn:
-        rules.update_deal(conn, deal, {"probability": 63})
+        rules.update_deal(conn, deal, {"probability": 63}, user_id=ALEX.id)
     with engine.begin() as conn:
-        rules.update_deal(conn, deal, {"name": "Renamed"})
+        rules.update_deal(conn, deal, {"name": "Renamed"}, user_id=ALEX.id)
     assert make.row(deals, deal)["probability"] == 63
     make.move(deal, "negotiation")
     assert make.row(deals, deal)["probability"] == 75
@@ -61,7 +61,7 @@ def test_patch_stage_applies_move_rules(make, engine):
     deal = make.deal(stage="proposal", contact_id=contact, close_date=date(2026, 5, 1))
     with engine.begin() as conn:
         # Same probability as now: the person didn't type it, so it resets.
-        rules.update_deal(conn, deal, {"stage": "negotiation", "probability": 50})
+        rules.update_deal(conn, deal, {"stage": "negotiation", "probability": 50}, user_id=ALEX.id)
     row = make.row(deals, deal)
     assert row["probability"] == 75
     assert [a["description"] for a in stage_changes(engine, deal)] == [
@@ -69,10 +69,12 @@ def test_patch_stage_applies_move_rules(make, engine):
     ]
     with engine.begin() as conn:
         # A different probability is the person's own, and is kept.
-        rules.update_deal(conn, deal, {"stage": "proposal", "probability": 40})
+        rules.update_deal(conn, deal, {"stage": "proposal", "probability": 40}, user_id=ALEX.id)
     assert make.row(deals, deal)["probability"] == 40
     with engine.begin() as conn:
-        rules.update_deal(conn, deal, {"stage": "won", "close_date": date(2026, 9, 9)})
+        rules.update_deal(
+            conn, deal, {"stage": "won", "close_date": date(2026, 9, 9)}, user_id=ALEX.id
+        )
     row = make.row(deals, deal)
     assert row["close_date"] == PINNED_TODAY
     assert row["probability"] == 100
@@ -100,7 +102,7 @@ def test_move_within_stage_changes_only_position(make, engine):
     a = make.deal(org, stage="qualified")
     b = make.deal(org, stage="qualified")  # b is on top of a
     with engine.begin() as conn:
-        rules.update_deal(conn, a, {"probability": 33})
+        rules.update_deal(conn, a, {"probability": 33}, user_id=ALEX.id)
     make.move(b, "qualified", before_id=a, after_id=None)
     assert make.row(deals, b)["position"] > make.row(deals, a)["position"]
     assert make.row(deals, a)["probability"] == 33
@@ -190,7 +192,7 @@ def org_with_records(make, engine):
     active_contact = make.contact(organization_id=org)
     lone_inactive = make.contact(organization_id=org)
     with engine.begin() as conn:
-        rules.deactivate(conn, contacts, lone_inactive)
+        rules.deactivate(conn, contacts, lone_inactive, user_id=ALEX.id)
     open_deal = make.deal(org, stage="proposal", contact_id=active_contact)
     won = make.deal(org, stage="negotiation")
     make.move(won, "won")
@@ -219,7 +221,7 @@ def test_deactivating_organization_cascades(make, engine, org_with_records):
     """RULE-11"""
     r = org_with_records
     with engine.begin() as conn:
-        rules.deactivate_organization(conn, r["org"])
+        rules.deactivate_organization(conn, r["org"], user_id=ALEX.id)
     assert make.row(organizations, r["org"])["is_active"] is False
     for table, key in ((contacts, "active_contact"), (deals, "open_deal")):
         row = make.row(table, r[key])
@@ -236,9 +238,9 @@ def test_reactivating_organization_brings_back_exactly_the_cascade(make, engine,
     """RULE-14"""
     r = org_with_records
     with engine.begin() as conn:
-        rules.deactivate_organization(conn, r["org"])
+        rules.deactivate_organization(conn, r["org"], user_id=ALEX.id)
     with engine.begin() as conn:
-        rules.reactivate_organization(conn, r["org"])
+        rules.reactivate_organization(conn, r["org"], user_id=ALEX.id)
     assert make.row(organizations, r["org"])["is_active"] is True
     for table, key in ((contacts, "active_contact"), (deals, "open_deal")):
         row = make.row(table, r[key])
@@ -260,11 +262,11 @@ def test_deactivate_and_reactivate_touch_only_that_record(make, engine, table):
         for t, i in ((contacts, contact), (deals, deal), (activities, activity))
     }
     with engine.begin() as conn:
-        rules.deactivate(conn, table, target)
+        rules.deactivate(conn, table, target, user_id=ALEX.id)
     for t, i in ((contacts, contact), (deals, deal), (activities, activity)):
         assert make.row(t, i)["is_active"] is (t is not table)
     with engine.begin() as conn:
-        rules.reactivate(conn, table, target)
+        rules.reactivate(conn, table, target, user_id=ALEX.id)
     for t, i in ((contacts, contact), (deals, deal), (activities, activity)):
         after = dict(make.row(t, i))
         expected = {k: v for k, v in before[t.name].items() if k != "updated_at"}
@@ -284,7 +286,7 @@ def test_activity_on_deal_skips_inactive_main_contact(make, engine):
     contact = make.contact()
     deal = make.deal(contact_id=contact)
     with engine.begin() as conn:
-        rules.deactivate(conn, contacts, contact)
+        rules.deactivate(conn, contacts, contact, user_id=ALEX.id)
     activity = make.activity(deal_id=deal)
     assert make.row(activities, activity)["contact_id"] is None
 
@@ -294,7 +296,7 @@ def test_stage_change_skips_inactive_main_contact(make, engine):
     contact = make.contact()
     deal = make.deal(contact_id=contact, stage="new")
     with engine.begin() as conn:
-        rules.deactivate(conn, contacts, contact)
+        rules.deactivate(conn, contacts, contact, user_id=ALEX.id)
     make.move(deal, "qualified")
     [entry] = stage_changes(engine, deal)
     assert entry["contact_id"] is None
@@ -303,7 +305,7 @@ def test_stage_change_skips_inactive_main_contact(make, engine):
 def test_activity_needs_contact_or_deal(engine):
     """REC-06"""
     with pytest.raises(rules.FieldError) as error, engine.begin() as conn:
-        rules.log_activity(conn, {"type": "note", "description": "x"})
+        rules.log_activity(conn, {"type": "note", "description": "x"}, user_id=ALEX.id)
     assert error.value.field == "contact_id"
 
 
@@ -313,7 +315,7 @@ def test_stage_change_activity_cannot_be_edited(make, engine):
     make.move(deal, "qualified")
     [entry] = stage_changes(engine, deal)
     with pytest.raises(rules.Conflict), engine.begin() as conn:
-        rules.update_activity(conn, entry["id"], {"description": "x"})
+        rules.update_activity(conn, entry["id"], {"description": "x"}, user_id=ALEX.id)
 
 
 # ---------------------------------------------------------------- transactions
@@ -330,7 +332,7 @@ def test_failed_move_rolls_back(make, engine, monkeypatch):
 
     monkeypatch.setattr(rules, "insert", boom)
     with pytest.raises(RuntimeError), engine.begin() as conn:
-        rules.move_deal(conn, deal, "won", None, None)
+        rules.move_deal(conn, deal, "won", None, None, user_id=ALEX.id)
     assert dict(make.row(deals, deal)) == before
     assert make.row(contacts, contact)["status"] == "lead"
 
@@ -339,7 +341,7 @@ def test_failed_cascade_rolls_back(make, engine, org_with_records):
     """RULE-11"""
     r = org_with_records
     with pytest.raises(RuntimeError), engine.begin() as conn:
-        rules.deactivate_organization(conn, r["org"])
+        rules.deactivate_organization(conn, r["org"], user_id=ALEX.id)
         raise RuntimeError("crash partway")
     assert make.row(organizations, r["org"])["is_active"] is True
     assert make.row(contacts, r["active_contact"])["is_active"] is True

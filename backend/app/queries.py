@@ -5,10 +5,10 @@ A router that needs one imports it and never writes its own filter."""
 
 from datetime import date
 
-from sqlalchemy import ColumnElement, Select, and_, case, func, or_, select
+from sqlalchemy import ColumnElement, Select, Table, and_, case, func, or_, select
 
 from . import clock
-from .db import OPEN_STAGES, activities, contacts, deals, organizations
+from .db import OPEN_STAGES, activities, contacts, deals, organizations, users
 
 
 def is_open_deal() -> ColumnElement[bool]:
@@ -38,6 +38,19 @@ def total(expr: ColumnElement) -> ColumnElement:
     return func.coalesce(func.sum(expr), 0)
 
 
+def with_people(query: Select, table: Table) -> Select:
+    """AUTH-10, AUTH-11: add the names of who added the record and who last changed it."""
+    added = users.alias(f"{table.name}_added_by")
+    changed = users.alias(f"{table.name}_changed_by")
+    return (
+        query.add_columns(
+            added.c.name.label("created_by_name"), changed.c.name.label("updated_by_name")
+        )
+        .join(added, table.c.created_by == added.c.id)
+        .join(changed, table.c.updated_by == changed.c.id)
+    )
+
+
 _contact = contacts.alias("activity_contact")
 _deal = deals.alias("activity_deal")
 
@@ -65,7 +78,7 @@ def activity_select(include_inactive: bool = False) -> Select:
     )
     if not include_inactive:
         query = query.where(is_visible_activity())
-    return query
+    return with_people(query, activities)
 
 
 def visible_activities() -> Select:
@@ -85,7 +98,7 @@ def deal_select(today: date | None = None) -> Select:
     """Deals with organization and contact names, expected revenue and the late flag."""
     org = organizations.alias("deal_org")
     contact = contacts.alias("deal_contact")
-    return select(
+    query = select(
         deals,
         org.c.name.label("organization_name"),
         org.c.is_active.label("organization_is_active"),
@@ -97,16 +110,18 @@ def deal_select(today: date | None = None) -> Select:
             contact, deals.c.contact_id == contact.c.id
         )
     )
+    return with_people(query, deals)
 
 
 def contact_select() -> Select:
     """Contacts with their organization's name."""
     org = organizations.alias("contact_org")
-    return select(
+    query = select(
         contacts,
         org.c.name.label("organization_name"),
         org.c.is_active.label("organization_is_active"),
     ).select_from(contacts.outerjoin(org, contacts.c.organization_id == org.c.id))
+    return with_people(query, contacts)
 
 
 def organization_select() -> Select:
@@ -128,7 +143,7 @@ def organization_select() -> Select:
         .group_by(deals.c.organization_id)
         .subquery()
     )
-    return select(
+    query = select(
         organizations,
         func.coalesce(contact_counts.c.n, 0).label("contact_count"),
         func.coalesce(deal_stats.c.n, 0).label("open_deal_count"),
@@ -138,3 +153,4 @@ def organization_select() -> Select:
             contact_counts, contact_counts.c.organization_id == organizations.c.id
         ).outerjoin(deal_stats, deal_stats.c.organization_id == organizations.c.id)
     )
+    return with_people(query, organizations)

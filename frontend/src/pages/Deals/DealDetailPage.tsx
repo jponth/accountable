@@ -4,6 +4,7 @@ import { Link, useParams } from "react-router-dom";
 import { useSetActivityActive } from "../../api/activities";
 import { useDeal, useSetDealActive } from "../../api/deals";
 import type { Activity } from "../../api/types";
+import { AddedBy } from "../../components/AddedBy";
 import { ActivityDialog } from "../../components/ActivityDialog";
 import { ErrorPanel } from "../../components/ErrorPanel";
 import { Fact } from "../../components/Fact";
@@ -58,6 +59,7 @@ export function DealDetailPage() {
             <StageBadge stage={d.stage} />
             {!d.is_active && <InactivePill />}
           </div>
+          <AddedBy record={d} />
           <div className={layout.facts}>
             <Fact label="Value" value={money(d.value)} num />
             <Fact label="Probability" value={percent(d.probability)} num />

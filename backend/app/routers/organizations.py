@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, status
 from sqlalchemy import Connection
 
 from .. import db, queries, rules, schemas
+from ..auth import User, current_user
 from ..db import contacts, deals, organizations
 from .common import many, one, read
 
@@ -25,9 +26,9 @@ def list_organizations(include_inactive: bool = False, conn: Connection = Depend
 
 
 @router.post("", response_model=schemas.OrganizationListItem, status_code=status.HTTP_201_CREATED)
-def create_organization(body: schemas.OrganizationCreate):
+def create_organization(body: schemas.OrganizationCreate, user: User = Depends(current_user)):
     with db.get_engine().begin() as conn:
-        org_id = rules.create_organization(conn, body.model_dump())
+        org_id = rules.create_organization(conn, body.model_dump(), user.id)
         return _get(conn, org_id)
 
 
@@ -48,9 +49,11 @@ def get_organization(org_id: int, conn: Connection = Depends(read)):
 
 
 @router.patch("/{org_id}", response_model=schemas.OrganizationListItem)
-def update_organization(org_id: int, body: schemas.OrganizationUpdate):
+def update_organization(
+    org_id: int, body: schemas.OrganizationUpdate, user: User = Depends(current_user)
+):
     with db.get_engine().begin() as conn:
-        rules.update_organization(conn, org_id, body.changes())
+        rules.update_organization(conn, org_id, body.changes(), user.id)
         return _get(conn, org_id)
 
 
@@ -60,14 +63,14 @@ def deactivate_preview(org_id: int, conn: Connection = Depends(read)):
 
 
 @router.post("/{org_id}/deactivate", response_model=schemas.OrganizationListItem)
-def deactivate_organization(org_id: int):
+def deactivate_organization(org_id: int, user: User = Depends(current_user)):
     with db.get_engine().begin() as conn:
-        rules.deactivate_organization(conn, org_id)
+        rules.deactivate_organization(conn, org_id, user.id)
         return _get(conn, org_id)
 
 
 @router.post("/{org_id}/reactivate", response_model=schemas.OrganizationListItem)
-def reactivate_organization(org_id: int):
+def reactivate_organization(org_id: int, user: User = Depends(current_user)):
     with db.get_engine().begin() as conn:
-        rules.reactivate_organization(conn, org_id)
+        rules.reactivate_organization(conn, org_id, user.id)
         return _get(conn, org_id)

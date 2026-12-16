@@ -19,6 +19,8 @@ function activity(id: number, occurred_at: string, extra: Partial<Activity> = {}
     is_active: true,
     created_at: occurred_at,
     updated_at: occurred_at,
+    created_by_name: "Alex Morgan",
+    updated_by_name: "Alex Morgan",
     ...extra,
   };
 }
@@ -63,5 +65,27 @@ describe("Timeline", () => {
   it("shows the follow-up date", () => {
     const items = setup();
     expect(within(items[1]).getByText("Follow up Mar 20")).toBeInTheDocument();
+  });
+
+  it("says who added each entry (TL-02, AUTH-11)", () => {
+    render(
+      <MemoryRouter>
+        <Timeline
+          activities={[
+            activity(1, "2026-03-01T09:00:00", { created_by_name: "Alex Morgan" }),
+            activity(2, "2026-03-02T09:00:00", {
+              type: "stage_change",
+              created_by_name: "Sam Patel",
+            }),
+          ]}
+          context="contact"
+          onEdit={vi.fn()}
+          onDeactivate={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+    const items = within(screen.getByRole("list", { name: "Timeline" })).getAllByRole("listitem");
+    expect(items[0]).toHaveTextContent("Added by Sam Patel");
+    expect(items[1]).toHaveTextContent("Added by Alex Morgan");
   });
 });

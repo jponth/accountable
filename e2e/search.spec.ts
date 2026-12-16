@@ -1,4 +1,4 @@
-import { expect, nav, test } from "./fixtures";
+import { expect, nav, test, unique } from "./fixtures";
 
 test("/ focuses the search box from any screen", async ({ page }) => {
   // SRCH-01
@@ -51,4 +51,27 @@ test("Esc closes; nonsense shows No matches; an inactive record isn't found", as
   // The seed's inactive organization.
   await box.fill("Harbor & Pine");
   await expect(page.getByText("No matches")).toBeVisible();
+});
+
+test("part of a name in any case finds an organization, a contact and a deal", async ({
+  page,
+  api,
+}) => {
+  // SRCH-02, SRCH-06, success criterion 4
+  const org = await api.post("/organizations", { name: unique("Quokka Logistics") });
+  await api.post("/contacts", { name: unique("Ingrid Quokkason"), organization_id: org.id });
+  await api.post("/deals", { name: unique("Fleet renewal"), organization_id: org.id, value: 900 });
+  await page.goto("/");
+  const box = page.getByRole("combobox", { name: "Search everything" });
+  const results = page.getByRole("listbox", { name: "Search results" });
+  for (const q of ["QUOKKA", "quokka", "uOkKa"]) {
+    await box.fill(q);
+    await expect(results.getByRole("group", { name: "Organizations" }), q).toContainText(
+      "Quokka Logistics",
+    );
+    await expect(results.getByRole("group", { name: "Contacts" }), q).toContainText(
+      "Ingrid Quokkason",
+    );
+    await expect(results.getByRole("group", { name: "Deals" }), q).toContainText("Fleet renewal");
+  }
 });

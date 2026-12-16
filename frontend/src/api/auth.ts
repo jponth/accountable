@@ -1,0 +1,189 @@
+/**
+ * Who is signed in (AUTH-01 to AUTH-07 in docs/specs/accounts.md).
+ *
+ * Works the same way in both modes the backend can be in: in Supabase mode supabase-js signs
+ * in and keeps the session renewed; in local mode the backend's local sign-in gives a token
+ * that is kept in localStorage. Either way the backend's /api/auth/me says who the token is.
+ */
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { useSyncExternalStore } from "react";
+import { toast } from "sonner";
+import { queryClient } from "./queryClient";
+import type { AuthConfig, User } from "./types";
+
+export const LOCAL_TOKEN_KEY = "accountable-session";
+export const WRONG_DETAILS = "Email or password is wrong.";
+
+export type Session =
+  | { status: "loading"; mode: AuthConfig["mode"] | null; user: null }
+  | { status: "signedOut"; mode: AuthConfig["mode"]; user: null }
+  | { status: "signedIn"; mode: AuthConfig["mode"]; user: User };
+
+let session: Session = { status: "loading", mode: null, user: null };
+let config: AuthConfig | null = null;
+let supabase: SupabaseClient | null = null;
+const listeners = new Set<() => void>();
+
+function setSession(next: Session) {
+  session = next;
+  listeners.forEach((listener) => listener());
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+/** The signed-in user, or null, or loading while the app finds out. */
+export function useSession(): Session {
+  return useSyncExternalStore(subscribe, () => session);
+}
+
+export class SignInError extends Error {}
+
+// ---------------------------------------------------------------- storage
+
+function readLocalToken(): string | null {
+  try {
+    return localStorage.getItem(LOCAL_TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function writeLocalToken(token: string | null) {
+  try {
+    if (token) localStorage.setItem(LOCAL_TOKEN_KEY, token);
+    else localStorage.removeItem(LOCAL_TOKEN_KEY);
+  } catch {
+    // Storage is blocked: the session lasts for this page only
+  }
+}
+
+function supabaseClient(settings: AuthConfig): SupabaseClient {
+  // One client per page: supabase-js warns about two, and both would renew the session.
+  supabase ??= createClient(settings.url ?? "", settings.publishable_key ?? "", {
+    auth: { persistSession: true, autoRefreshToken: true },
+  });
+  return supabase;
+}
+
+// ---------------------------------------------------------------- talking to the backend
+
+async function loadConfig(): Promise<AuthConfig> {
+  config ??= await (await fetch("/api/auth/config")).json();
+  return config as AuthConfig;
+}
+
+/** The user the backend says the token belongs to, or null if it refuses it. */
+async function whoIs(token: string): Promise<User | null> {
+  const response = await fetch("/api/auth/me", { headers: { Authorization: `Bearer ${token}` } });
+  return response.ok ? ((await response.json()) as User) : null;
+}
+
+/** The token to send with each API request, renewed first if it's about to expire. */
+export async function getToken(): Promise<string | null> {
+  if (config?.mode === "supabase" && supabase) {
+    const { data } = await supabase.auth.getSession();
+    return data.session?.access_token ?? null;
+  }
+  return readLocalToken();
+}
+
+// ---------------------------------------------------------------- the session
+
+/** Finds out who is signed in, from a session kept by an earlier visit (AUTH-05). */
+export async function startSession(): Promise<void> {
+  let settings: AuthConfig;
+  try {
+    settings = await loadConfig();
+  } catch {
+    setSession({ status: "signedOut", mode: "local", user: null });
+    return;
+  }
+  if (settings.mode === "supabase") {
+    const client = supabaseClient(settings);
+    client.auth.onAuthStateChange((event) => {
+      // The session couldn't be renewed, or was ended in another tab (AUTH-06)
+      if (event === "SIGNED_OUT" && session.status === "signedIn") endSession();
+    });
+  }
+  const token = await getToken();
+  const user = token ? await whoIs(token) : null;
+  if (user) setSession({ status: "signedIn", mode: settings.mode, user });
+  else await clearSession(settings.mode);
+}
+
+async function localSignIn(email: string, password: string): Promise<string> {
+  const response = await fetch("/api/auth/local/sign-in", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password }),
+  });
+  if (response.status === 401) throw new SignInError(WRONG_DETAILS);
+  if (!response.ok) throw new SignInError(`Sign-in failed (${response.status})`);
+  const { token } = (await response.json()) as { token: string };
+  writeLocalToken(token);
+  return token;
+}
+
+async function supabaseSignIn(settings: AuthConfig, email: string, password: string) {
+  const { data, error } = await supabaseClient(settings).auth.signInWithPassword({
+    email,
+    password,
+  });
+  // Supabase answers 400 for a wrong email or a wrong password alike (AUTH-03)
+  if (error?.status === 400) throw new SignInError(WRONG_DETAILS);
+  if (error || !data.session) throw new SignInError(error?.message ?? "Sign-in failed");
+  return data.session.access_token;
+}
+
+/** Signs in, or throws a SignInError with the message to show. */
+export async function signIn(email: string, password: string): Promise<User> {
+  let settings: AuthConfig;
+  let token: string;
+  try {
+    settings = await loadConfig();
+    token =
+      settings.mode === "local"
+        ? await localSignIn(email, password)
+        : await supabaseSignIn(settings, email, password);
+  } catch (error) {
+    if (error instanceof SignInError) throw error;
+    throw new SignInError("Can't reach the server. Is it running?");
+  }
+  const user = await whoIs(token);
+  if (!user) throw new SignInError("Sign-in failed");
+  queryClient.clear();
+  setSession({ status: "signedIn", mode: settings.mode, user });
+  return user;
+}
+
+/** Forgets the session and everything fetched with it, before anything else can draw. */
+async function clearSession(mode: AuthConfig["mode"]) {
+  queryClient.clear();
+  toast.dismiss();
+  writeLocalToken(null);
+  setSession({ status: "signedOut", mode, user: null });
+  if (mode === "supabase" && supabase) await supabase.auth.signOut({ scope: "local" });
+}
+
+/** AUTH-07: "Sign out" in the user menu. */
+export async function signOut(): Promise<void> {
+  await clearSession(config?.mode ?? "local");
+}
+
+/** AUTH-06: the API refused the token, so the session is over. */
+export function endSession(): void {
+  if (session.status === "signedOut") return;
+  void clearSession(config?.mode ?? "local");
+}
+
+/** For tests: forget the loaded settings and the session, as a new page would. */
+export function resetAuthForTests() {
+  config = null;
+  supabase = null;
+  session = { status: "loading", mode: null, user: null };
+}

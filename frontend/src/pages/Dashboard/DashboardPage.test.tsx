@@ -132,4 +132,10 @@ describe("DashboardPage", () => {
     renderPage(undefined);
     expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't load the dashboard.");
   });
+
+  it("says who added each recent activity (DASH-12, AUTH-11)", async () => {
+    renderPage(dashboard({ recent_activity: [activity({ created_by_name: "Sam Patel" })] }));
+    const list = await screen.findByRole("list", { name: "Recent activity" });
+    expect(within(list).getByText("Added by Sam Patel")).toBeInTheDocument();
+  });
 });

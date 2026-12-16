@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import * as auth from "./auth";
 import { ApiError, api, query } from "./client";
 
 function respond(status: number, body?: unknown) {
@@ -20,6 +21,7 @@ async function failure(promise: Promise<unknown>): Promise<ApiError> {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe("api", () => {
@@ -76,6 +78,33 @@ describe("api", () => {
     const error = await failure(api("/deals"));
     expect(error.status).toBe(0);
     expect(error.message).toBe("Can't reach the server. Is it running?");
+  });
+});
+
+describe("signed in", () => {
+  it("sends the session's token with every request (AUTH-08)", async () => {
+    vi.spyOn(auth, "getToken").mockResolvedValue("alex-token");
+    respond(200, []);
+    await api("/deals");
+    expect(fetch).toHaveBeenCalledWith("/api/deals", {
+      method: "GET",
+      headers: { Authorization: "Bearer alex-token" },
+      body: undefined,
+    });
+  });
+
+  it("ends the session when the API answers 401 (AUTH-06)", async () => {
+    const ended = vi.spyOn(auth, "endSession").mockImplementation(() => {});
+    respond(401, { detail: "Not signed in" });
+    expect((await failure(api("/deals"))).status).toBe(401);
+    expect(ended).toHaveBeenCalledOnce();
+  });
+
+  it("leaves the session alone on other failures", async () => {
+    const ended = vi.spyOn(auth, "endSession").mockImplementation(() => {});
+    respond(404, { detail: "Deal not found" });
+    await failure(api("/deals/9"));
+    expect(ended).not.toHaveBeenCalled();
   });
 });
 

@@ -2,6 +2,7 @@
 
 import os
 from pathlib import Path
+from typing import Any
 
 from sqlalchemy import (
     Boolean,
@@ -20,18 +21,36 @@ from sqlalchemy import (
     Text,
     create_engine,
     event,
+    insert,
     inspect,
+    select,
 )
+
+from .settings import get_settings
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_DB_PATH = REPO_ROOT / "data" / "accountable.db"
+MIGRATIONS = REPO_ROOT / "backend" / "migrations"
+MVP_REVISION = "0001"
 
 STAGES = ("new", "qualified", "proposal", "negotiation", "won", "lost")
 OPEN_STAGES = ("new", "qualified", "proposal", "negotiation")
 STATUSES = ("lead", "qualified", "customer")
 ACTIVITY_TYPES = ("note", "call", "email", "stage_change")
 
+SAMPLE_USER_ID = "sample-data"
+SAMPLE_USER = {"id": SAMPLE_USER_ID, "name": "Sample data", "email": "sample-data@localhost"}
+
 metadata = MetaData()
+
+users = Table(
+    "users",
+    metadata,
+    Column("id", String(64), primary_key=True),
+    Column("name", String(200), nullable=False),
+    Column("email", String(254), nullable=False),
+    Column("last_seen_at", DateTime),
+)
 
 
 def _in_list(column: str, values: tuple[str, ...]) -> str:
@@ -39,19 +58,33 @@ def _in_list(column: str, values: tuple[str, ...]) -> str:
     return f"{column} IN ({quoted})"
 
 
-def _common() -> list[Column]:
+def _common(table: str) -> list[Column]:
     return [
         Column("id", Integer, primary_key=True, autoincrement=True),
         Column("is_active", Boolean, nullable=False, default=True, index=True),
         Column("created_at", DateTime, nullable=False),
         Column("updated_at", DateTime, nullable=False),
+        *_who(table),
+    ]
+
+
+def _who(table: str) -> list[Column]:
+    """REC-01, RULE-16: who added the record and who last changed it."""
+    return [
+        Column(
+            column,
+            String(64),
+            ForeignKey("users.id", ondelete="RESTRICT", name=f"fk_{table}_{column}"),
+            nullable=False,
+        )
+        for column in ("created_by", "updated_by")
     ]
 
 
 organizations = Table(
     "organizations",
     metadata,
-    *_common(),
+    *_common("organizations"),
     Column("name", String(200), nullable=False, index=True),
     Column("website", String(500)),
     Column("industry", String(100)),
@@ -61,7 +94,7 @@ organizations = Table(
 contacts = Table(
     "contacts",
     metadata,
-    *_common(),
+    *_common("contacts"),
     Column("name", String(200), nullable=False, index=True),
     Column("email", String(254)),
     Column("phone", String(50)),
@@ -85,7 +118,7 @@ contacts = Table(
 deals = Table(
     "deals",
     metadata,
-    *_common(),
+    *_common("deals"),
     Column("name", String(200), nullable=False, index=True),
     Column(
         "organization_id",
@@ -115,7 +148,7 @@ deals = Table(
 activities = Table(
     "activities",
     metadata,
-    *_common(),
+    *_common("activities"),
     Column("type", String(20), nullable=False),
     Column("contact_id", Integer, ForeignKey("contacts.id", ondelete="RESTRICT"), index=True),
     Column("deal_id", Integer, ForeignKey("deals.id", ondelete="RESTRICT"), index=True),
@@ -133,49 +166,121 @@ def db_path() -> Path:
     return Path(env) if env else DEFAULT_DB_PATH
 
 
-def make_engine(path: Path | str) -> Engine:
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    engine = create_engine(f"sqlite:///{path}")
+def database_url() -> str:
+    """Supabase's Postgres when the settings say so, otherwise the local SQLite file."""
+    return get_settings().database_url or f"sqlite:///{db_path()}"
+
+
+def _fold_case(value: Any) -> Any:
+    return value.lower() if isinstance(value, str) else value
+
+
+def make_engine(target: Path | str) -> Engine:
+    """An engine for a database URL, or for a SQLite file given as a path."""
+    url = str(target)
+    if "://" not in url:
+        Path(url).parent.mkdir(parents=True, exist_ok=True)
+        url = f"sqlite:///{url}"
+    if not url.startswith("sqlite"):
+        return create_engine(url, pool_pre_ping=True)
+    engine = create_engine(url)
 
     @event.listens_for(engine, "connect")
     def _on_connect(dbapi_conn, _record):
         cursor = dbapi_conn.cursor()
         cursor.execute("PRAGMA foreign_keys=ON")
         cursor.close()
+        # Decision 19: SQLite's lower() only folds A to Z. Python's folds every letter, like
+        # Postgres does, so search matches the same on both.
+        dbapi_conn.create_function("lower", 1, _fold_case, deterministic=True)
 
     return engine
 
 
 _engine: Engine | None = None
-_engine_path: Path | None = None
+_engine_url: str | None = None
 
 
 def get_engine() -> Engine:
-    """The app's engine, for the path in ACCOUNTABLE_DB_PATH (or the default)."""
-    global _engine, _engine_path
-    path = db_path()
-    if _engine is None or _engine_path != path:
+    """The app's engine: Supabase's Postgres, or the SQLite file in ACCOUNTABLE_DB_PATH."""
+    global _engine, _engine_url
+    url = database_url()
+    if _engine is None or _engine_url != url:
         if _engine is not None:
             _engine.dispose()
-        _engine = make_engine(path)
-        _engine_path = path
+        # A plain path for SQLite, so make_engine creates its folder on a fresh checkout
+        _engine = make_engine(get_settings().database_url or db_path())
+        _engine_url = url
     return _engine
 
 
 def reset_engine() -> None:
-    global _engine, _engine_path
+    global _engine, _engine_url
     if _engine is not None:
         _engine.dispose()
     _engine = None
-    _engine_path = None
+    _engine_url = None
 
 
-def is_new_database(engine: Engine) -> bool:
-    return not inspect(engine).has_table("organizations")
+def has_organizations(engine: Engine) -> bool:
+    with engine.connect() as conn:
+        return conn.execute(select(organizations.c.id).limit(1)).first() is not None
+
+
+def ensure_sample_user(conn) -> None:
+    """The "Sample data" user that owns the sample records (SEED-13). It can't sign in."""
+    if conn.execute(select(users.c.id).where(users.c.id == SAMPLE_USER_ID)).first() is None:
+        conn.execute(insert(users).values(SAMPLE_USER))
+
+
+def alembic_config(url: str | None = None):
+    from alembic.config import Config
+
+    config = Config()
+    config.set_main_option("script_location", str(MIGRATIONS))
+    if url is not None:
+        config.set_main_option("sqlalchemy.url", url)
+    return config
+
+
+def run_migrations(engine: Engine) -> None:
+    """Bring the database up to the latest schema, at startup, on SQLite and Postgres.
+
+    A SQLite file made before migrations has the MVP's tables but no version, so it's marked
+    as being at the first migration rather than built again."""
+    from alembic import command
+
+    config = alembic_config()
+    tables = inspect(engine).get_table_names()
+    with engine.connect() as conn:
+        if engine.dialect.name == "sqlite":
+            # Batch migrations copy whole tables; SQLite checks foreign keys only outside them.
+            conn.exec_driver_sql("PRAGMA foreign_keys=OFF")
+        config.attributes["connection"] = conn
+        if "organizations" in tables and "alembic_version" not in tables:
+            command.stamp(config, MVP_REVISION)
+        command.upgrade(config, "head")
+        conn.commit()
+        if engine.dialect.name == "sqlite":
+            conn.exec_driver_sql("PRAGMA foreign_keys=ON")
+
+
+def rebuild(engine: Engine) -> None:
+    """Drop every table and make them again, marked as at the latest migration."""
+    from alembic import command
+
+    metadata.drop_all(engine)
+    with engine.begin() as conn:
+        conn.exec_driver_sql("DROP TABLE IF EXISTS alembic_version")
+    metadata.create_all(engine)
+    config = alembic_config()
+    with engine.begin() as conn:
+        config.attributes["connection"] = conn
+        command.stamp(config, "head")
 
 
 def create_all(engine: Engine) -> None:
+    """Tables straight from the definitions above, for unit tests. The app uses migrations."""
     metadata.create_all(engine)
 
 

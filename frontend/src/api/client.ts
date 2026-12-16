@@ -1,4 +1,5 @@
-/** The only place the app calls fetch. JSON in and out. */
+/** The only place the app calls fetch for records. JSON in and out, with the session's token. */
+import { endSession, getToken } from "./auth";
 
 export type FieldErrors = Record<string, string>;
 
@@ -38,16 +39,22 @@ export async function api<T>(
   path: string,
   options: { method?: string; body?: unknown } = {},
 ): Promise<T> {
+  const headers: Record<string, string> = {};
+  if (options.body !== undefined) headers["Content-Type"] = "application/json";
   let response: Response;
   try {
+    const token = await getToken();
+    if (token) headers.Authorization = `Bearer ${token}`;
     response = await fetch(`/api${path}`, {
       method: options.method ?? "GET",
-      headers: options.body === undefined ? undefined : { "Content-Type": "application/json" },
+      headers,
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
     });
   } catch {
     throw new ApiError(0, "Can't reach the server. Is it running?");
   }
+  // AUTH-06: the API refused the token, so the session is over and sign-in shows
+  if (response.status === 401) endSession();
   const text = await response.text();
   const body = text ? JSON.parse(text) : null;
   if (!response.ok) throw parseError(response.status, body);

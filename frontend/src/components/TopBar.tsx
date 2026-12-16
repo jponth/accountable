@@ -1,9 +1,11 @@
 import { Building2, Columns3, Handshake, LayoutDashboard, Plus, Users } from "lucide-react";
 import { useState } from "react";
+import { useSession } from "../api/auth";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { DealForm } from "../pages/Deals/DealForm";
 import { GlobalSearch } from "./GlobalSearch";
-import { ThemeToggle } from "./ThemeToggle";
+import { LocalModeTag } from "./LocalModeTag";
+import { UserMenu } from "./UserMenu";
 import styles from "./TopBar.module.css";
 
 const SECTIONS = [
@@ -17,11 +19,15 @@ const SECTIONS = [
 export function TopBar() {
   const [newDeal, setNewDeal] = useState(false);
   const navigate = useNavigate();
+  const { user } = useSession();
   return (
     <header className={styles.bar}>
-      <Link to="/" className={styles.brand} aria-label="Accountable, go to dashboard">
-        Accountable<span className={styles.dot}>.</span>
-      </Link>
+      <div className={styles.brandRow}>
+        <Link to="/" className={styles.brand} aria-label="Accountable, go to dashboard">
+          Accountable<span className={styles.dot}>.</span>
+        </Link>
+        <LocalModeTag />
+      </div>
       <nav className={styles.nav} aria-label="Sections">
         {SECTIONS.map(({ to, label, icon: Icon, end }) => (
           <NavLink
@@ -40,7 +46,7 @@ export function TopBar() {
         <Plus size={15} aria-hidden="true" />
         New deal
       </button>
-      <ThemeToggle className={styles.themeToggle} />
+      {user && <UserMenu user={user} />}
       <DealForm
         open={newDeal}
         onOpenChange={setNewDeal}

@@ -4,6 +4,77 @@
  */
 
 export interface paths {
+    "/api/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Health */
+        get: operations["health_api_health_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Auth Config */
+        get: operations["auth_config_api_auth_config_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/local/sign-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign In Locally
+         * @description AUTH-12: local mode's test users. Answers 404 outside local mode.
+         */
+        post: operations["sign_in_locally_api_auth_local_sign_in_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Me */
+        get: operations["me_api_auth_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/organizations": {
         parameters: {
             query?: never;
@@ -371,23 +442,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/health": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Health */
-        get: operations["health_api_health_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -417,6 +471,20 @@ export interface components {
         };
         /** ActivityOut */
         ActivityOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Created By Name */
+            created_by_name: string;
+            /** Updated By Name */
+            updated_by_name: string;
             /** Id */
             id: number;
             /**
@@ -445,16 +513,6 @@ export interface components {
             follow_up_done: boolean;
             /** Is Active */
             is_active: boolean;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
         };
         /** ActivityUpdate */
         ActivityUpdate: {
@@ -468,6 +526,21 @@ export interface components {
             follow_up_date?: string | null;
             /** Follow Up Done */
             follow_up_done?: boolean | null;
+        };
+        /**
+         * AuthConfig
+         * @description What the browser needs to sign in. The publishable key is meant to be public.
+         */
+        AuthConfig: {
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "local" | "supabase";
+            /** Url */
+            url?: string | null;
+            /** Publishable Key */
+            publishable_key?: string | null;
         };
         /** ContactCreate */
         ContactCreate: {
@@ -490,6 +563,20 @@ export interface components {
         };
         /** ContactDetail */
         ContactDetail: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Created By Name */
+            created_by_name: string;
+            /** Updated By Name */
+            updated_by_name: string;
             /** Id */
             id: number;
             /** Name */
@@ -515,16 +602,6 @@ export interface components {
             is_active: boolean;
             /** Deactivated With Org Id */
             deactivated_with_org_id: number | null;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
             /** Deals */
             deals: components["schemas"]["DealOut"][];
             /** Timeline */
@@ -543,6 +620,20 @@ export interface components {
         };
         /** ContactOut */
         ContactOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Created By Name */
+            created_by_name: string;
+            /** Updated By Name */
+            updated_by_name: string;
             /** Id */
             id: number;
             /** Name */
@@ -568,16 +659,6 @@ export interface components {
             is_active: boolean;
             /** Deactivated With Org Id */
             deactivated_with_org_id: number | null;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
         };
         /** ContactUpdate */
         ContactUpdate: {
@@ -658,6 +739,20 @@ export interface components {
         };
         /** DealDetail */
         DealDetail: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Created By Name */
+            created_by_name: string;
+            /** Updated By Name */
+            updated_by_name: string;
             /** Id */
             id: number;
             /** Name */
@@ -693,16 +788,6 @@ export interface components {
             is_active: boolean;
             /** Deactivated With Org Id */
             deactivated_with_org_id: number | null;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
             /** Contact Status */
             contact_status: ("lead" | "qualified" | "customer") | null;
             /** Contact Is Active */
@@ -738,6 +823,20 @@ export interface components {
         };
         /** DealOut */
         DealOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Created By Name */
+            created_by_name: string;
+            /** Updated By Name */
+            updated_by_name: string;
             /** Id */
             id: number;
             /** Name */
@@ -773,16 +872,6 @@ export interface components {
             is_active: boolean;
             /** Deactivated With Org Id */
             deactivated_with_org_id: number | null;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
         };
         /** DealUpdate */
         DealUpdate: {
@@ -803,6 +892,20 @@ export interface components {
         };
         /** FollowUp */
         FollowUp: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Created By Name */
+            created_by_name: string;
+            /** Updated By Name */
+            updated_by_name: string;
             /** Id */
             id: number;
             /**
@@ -831,16 +934,6 @@ export interface components {
             follow_up_done: boolean;
             /** Is Active */
             is_active: boolean;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
             /** Is Overdue */
             is_overdue: boolean;
             /**
@@ -881,6 +974,19 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** LocalSession */
+        LocalSession: {
+            /** Token */
+            token: string;
+            user: components["schemas"]["User"];
+        };
+        /** LocalSignIn */
+        LocalSignIn: {
+            /** Email */
+            email: string;
+            /** Password */
+            password: string;
+        };
         /** MonthFigure */
         MonthFigure: {
             /**
@@ -908,6 +1014,20 @@ export interface components {
         };
         /** OrganizationDetail */
         OrganizationDetail: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Created By Name */
+            created_by_name: string;
+            /** Updated By Name */
+            updated_by_name: string;
             /** Id */
             id: number;
             /** Name */
@@ -920,16 +1040,6 @@ export interface components {
             notes: string | null;
             /** Is Active */
             is_active: boolean;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
             /** Contact Count */
             contact_count: number;
             /** Open Deal Count */
@@ -952,6 +1062,20 @@ export interface components {
         };
         /** OrganizationListItem */
         OrganizationListItem: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Created By Name */
+            created_by_name: string;
+            /** Updated By Name */
+            updated_by_name: string;
             /** Id */
             id: number;
             /** Name */
@@ -964,16 +1088,6 @@ export interface components {
             notes: string | null;
             /** Is Active */
             is_active: boolean;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
             /** Contact Count */
             contact_count: number;
             /** Open Deal Count */
@@ -1022,6 +1136,15 @@ export interface components {
             /** Late Deals */
             late_deals: number;
         };
+        /** User */
+        User: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Email */
+            email: string;
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -1044,6 +1167,101 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    health_api_health_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
+                };
+            };
+        };
+    };
+    auth_config_api_auth_config_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthConfig"];
+                };
+            };
+        };
+    };
+    sign_in_locally_api_auth_local_sign_in_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LocalSignIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocalSession"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    me_api_auth_me_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["User"];
+                };
+            };
+        };
+    };
     list_organizations_api_organizations_get: {
         parameters: {
             query?: {
@@ -1917,28 +2135,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    health_api_health_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: string;
-                    };
                 };
             };
         };

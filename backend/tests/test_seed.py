@@ -5,7 +5,9 @@ import pytest
 from sqlalchemy import select
 
 from backend.app import clock, db, rules, seed
-from backend.app.db import activities, contacts, deals, organizations
+from backend.app.db import SAMPLE_USER_ID, activities, contacts, deals, organizations, users
+
+from .conftest import ALEX
 
 
 def _rows(engine, table):
@@ -120,8 +122,8 @@ def test_seed_is_deterministic_and_reset_restores(engine):
     seed.reset(engine)
     first = {t.name: _without_timestamps(_rows(engine, t)) for t in db.metadata.sorted_tables}
     with engine.begin() as conn:
-        rules.create_organization(conn, {"name": "Changed"})
-        rules.update_contact(conn, 1, {"name": "Someone else"})
+        rules.create_organization(conn, {"name": "Changed"}, ALEX.id)
+        rules.update_contact(conn, 1, {"name": "Someone else"}, ALEX.id)
     seed.reset(engine)
     second = {t.name: _without_timestamps(_rows(engine, t)) for t in db.metadata.sorted_tables}
     assert first == second
@@ -149,5 +151,68 @@ def test_new_database_is_seeded_on_startup(db_file):
     with TestClient(app) as client:
         assert client.get("/api/health").status_code == 200
     engine = db.get_engine()
-    assert not db.is_new_database(engine)
     assert len(_rows(engine, organizations)) == 15
+
+
+def test_every_sample_record_is_added_by_sample_data(seeded, engine):
+    """SEED-13: every record and activity, stage changes included."""
+    for rows in seeded.values():
+        assert {r["created_by"] for r in rows} == {SAMPLE_USER_ID}
+        assert {r["updated_by"] for r in rows} == {SAMPLE_USER_ID}
+    [sample] = [u for u in _rows_by_id(engine) if u["id"] == SAMPLE_USER_ID]
+    assert sample["name"] == "Sample data"
+
+
+def _rows_by_id(engine):
+    with engine.connect() as conn:
+        return [dict(r) for r in conn.execute(select(users)).mappings()]
+
+
+def test_reset_keeps_people_who_signed_in(engine):
+    """SEED-01: `npm run seed` wipes the records but not the people, so sessions still work."""
+    seed.reset(engine)
+    ids = {u["id"] for u in _rows_by_id(engine)}
+    assert {ALEX.id, SAMPLE_USER_ID} <= ids
+    assert len(_rows(engine, organizations)) == 15
+
+
+def test_reset_refuses_postgres():
+    """SEED-01: the seed never resets Supabase."""
+    engine = db.make_engine("postgresql+psycopg://nobody@localhost:1/none")
+    with pytest.raises(seed.RefusedOnPostgres):
+        seed.reset(engine)
+
+
+def test_seed_command_uses_the_local_file_whatever_the_settings(db_file, monkeypatch):
+    """SEED-01: `npm run seed` resets the SQLite file even when Supabase settings exist."""
+    from backend.app import settings
+
+    supabase = settings.Settings(
+        mode="supabase",
+        database_url="postgresql+psycopg://nobody@localhost:1/none",
+        supabase_url="https://example.supabase.co",
+        publishable_key="sb_publishable_x",
+    )
+    monkeypatch.setattr(db, "get_settings", lambda: supabase)
+    seed.main()
+    local = db.make_engine(db_file)
+    assert len(_rows(local, organizations)) == 15
+    local.dispose()
+
+
+def test_startup_seeds_only_an_empty_database(db_file):
+    """SEED-01: a restart doesn't seed again, and a database with records isn't touched."""
+    from fastapi.testclient import TestClient
+
+    from backend.app.main import app
+
+    with TestClient(app):
+        pass
+    engine = db.get_engine()
+    with engine.begin() as conn:
+        rules.create_organization(conn, {"name": "Kept"}, SAMPLE_USER_ID)
+    with TestClient(app):
+        pass
+    names = [o["name"] for o in _rows(engine, organizations)]
+    assert len(names) == 16
+    assert "Kept" in names

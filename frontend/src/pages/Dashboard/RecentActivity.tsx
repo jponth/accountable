@@ -22,6 +22,7 @@ export function RecentActivity({ activities, today }: { activities: Activity[]; 
                 <Link to={`/contacts/${a.contact_id}`}>{a.contact_name}</Link>
               ) : null}
             </div>
+            <div className={styles.addedBy}>Added by {a.created_by_name}</div>
           </div>
           <span className={styles.due}>{activityWhen(a.occurred_at, today)}</span>
         </li>

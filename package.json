@@ -7,6 +7,8 @@
   ],
   "scripts": {
     "dev": "concurrently -k -n api,web \"uv run uvicorn backend.app.main:app --reload --reload-dir backend --port 8000\" \"npm run dev -w frontend\"",
+    "build": "npm run build -w frontend",
+    "start": "npm run build && uv run uvicorn backend.app.main:app --port 8000",
     "seed": "uv run python -m backend.app.seed",
     "gen:types": "uv run python -m backend.app.main > frontend/openapi.json && openapi-typescript frontend/openapi.json -o frontend/src/api/schema.d.ts",
     "format": "prettier --write frontend e2e playwright.config.ts && uv run ruff format backend",
