@@ -235,6 +235,11 @@ Build `project_delivery`, phases 1, 2 and 3 (2026-12-16), built straight through
 - ui-check, run on a seeded throwaway database, found the percentage bars never filled and the Stage list was cut off by the dialog's edge; both fixed, with end-to-end checks that failed before the fix, plus the deal panel's indented figure (see `plan.md`). It also noted, not changed: the date field shows the browser's own date format, the search placeholder is cut short at 1024px, and one sample deal is named "Northwind crm rollout".
 - Checks: `npm run check` passes (266 backend, 245 frontend, 91 end-to-end). `npm run test:postgres` passed twice, at the end of phase 1 and of phase 3 (13 tests, including row-level security on every table, ties on one date and accented stage names); the row-level security test was made to fail once with `0005`'s lock-down taken out. `docs/trace_matrix.md` has rows for every new ID (177 requirements, 0 gaps), and `docs/TECH_STACK.md` describes the packages, tables and routes.
 
+Sample deliveries and a second ui-check (2026-12-17):
+- The shared Supabase database was seeded before deliveries existed, so its won deals had none (the seed only runs on an empty database). Added by hand, as "Sample data", for the 13 won deals without one: 4 Not started, 2 Started, 5 Work in progress (10% to 90%), 2 Completed. The 2 deliveries added through the app were left alone.
+- ui-check, signed in, every page in both modes: nothing broken. The one finding from this change: the local seed's Work in progress deliveries only reached 31%, because each took a random 1 to 4 updates. Fixed: the count is now spread from 1 to 4 by age, so the list shows low and high percentages (SEED-14 in `sample-data.md` and `plan.md` updated; `test_seed.py` checks that 1 and 4 both appear). Noted, not changed, because they come from before this change: phone numbers wrap mid-number in the Contacts table at 1200px, and some sample deals share a name.
+- Checks: `npm run check` passes (266 backend, 245 frontend, 91 end-to-end).
+
 ## Next
 
 - Phase 8 hand-over: walk through every section in a real browser against the mockups (success criterion 11).

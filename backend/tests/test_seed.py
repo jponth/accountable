@@ -251,7 +251,10 @@ def test_deliveries_shape(seeded, engine, pinned_today):
         percents = [u["percent_complete"] for u in ordered]
         assert percents == sorted(percents)
     in_progress = [r for r in listed if r["status"] == "work_in_progress"]
-    assert all(1 <= len(per_delivery[r["delivery_id"]]) <= 4 for r in in_progress)
+    counts = [len(per_delivery[r["delivery_id"]]) for r in in_progress]
+    assert all(1 <= n <= 4 for n in counts)
+    # Spread across the range, not left to chance, so the list shows low and high percentages
+    assert {1, 4} <= set(counts)
 
     stage_names = {s["id"]: s["name"] for s in _rows(engine, delivery_stages)}
     used = {stage_names[u["delivery_stage_id"]] for u in updates}

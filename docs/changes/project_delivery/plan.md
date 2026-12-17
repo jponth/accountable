@@ -69,7 +69,7 @@ Interface for parts D, E and F: the routes and models in the API table, through 
 
 | File | Change |
 |---|---|
-| `backend/app/seed.py` | SEED-14: deliveries for the won deals, a third Not started, a few Started, most of the rest Work in progress with 1 to 4 updates, 2 Completed. Updates dated after the deal's close date and never after today, percentages rising, using the five starting names and "Data migration". All added by "Sample data" (SEED-13). Deterministic like the rest of the seed. |
+| `backend/app/seed.py` | SEED-14: deliveries for the won deals, a third Not started, a few Started, most of the rest Work in progress with 1 to 4 updates (spread over that range by age, not random, so the list shows low and high percentages), 2 Completed. Updates dated after the deal's close date and never after today, percentages rising, using the five starting names and "Data migration". All added by "Sample data" (SEED-13). Deterministic like the rest of the seed. |
 | `backend/tests/test_seed.py` | See Proof. |
 
 ### Phase 2: UI, the Deals screen
@@ -174,7 +174,7 @@ Each test lists the spec IDs it proves, for `docs/trace_matrix.md`. Tests in `np
   - None of these writes an activity.
 - `test_api_deliveries.py` (new) [DLV-01, DLV-03, DLV-06, DLV-08, DLV-09, DLV-10, DEAL-04, RULE-17, RULE-20, RULE-21, RULE-22, RULE-23, RULE-24, AUTH-08]: each route's response shape; 422 bodies name the field and carry the spec's message; 404 for a deal outside RULE-17; 409 for an inactive deal; a deal says whether it has a delivery; `test_auth.py` already lists routes from the app, so the new ones refuse a missing token with no change to it.
 - `test_who.py` [RULE-25, AUTH-10, AUTH-11]: Alex assigns, Sam changes: added by Alex, changed by Sam. Sam adds an update and Alex edits it. Adding an update leaves the delivery's `updated_by` alone. The names come back on the detail read.
-- `test_seed.py` [SEED-13, SEED-14]: every won deal is listed; all four statuses appear, Completed twice; every delivery's percentages rise by date; no date is before the deal's close date or after today; "Data migration" is used; everything is added by "Sample data".
+- `test_seed.py` [SEED-13, SEED-14]: every won deal is listed; all four statuses appear, Completed twice; every delivery's percentages rise by date; Work in progress deliveries include one with 1 update and one with 4; no date is before the deal's close date or after today; "Data migration" is used; everything is added by "Sample data".
 - `test_speed.py` [NFR-02]: `GET /api/deliveries` and `GET /api/deliveries/{id}` under 200 ms on the sample data.
 - `test_postgres.py` [AUTH-08, RULE-19, REC-10, NFR-06], manual (`npm run test:postgres`): every table, the new ones included, has row-level security and no grants for the browser roles; the list on Postgres with two updates on one date; stage names with accented capitals match.
 

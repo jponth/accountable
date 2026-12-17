@@ -432,7 +432,10 @@ class _Seeder:
         for index, deal in enumerate([*started, *in_progress, *completed]):
             delivery_id = self.add_delivery(deal, PROJECT_MANAGERS[index % len(PROJECT_MANAGERS)])
             if deal in in_progress:
-                self.add_delivery_updates(delivery_id, deal.close_date, self.rng.randint(1, 4))
+                # Spread from 1 to 4 updates, the longest running furthest along, so the list
+                # shows the whole range of percentages rather than whatever the dice give
+                count = 1 + in_progress.index(deal) * 4 // len(in_progress)
+                self.add_delivery_updates(delivery_id, deal.close_date, count)
             elif deal in completed:
                 self.add_delivery_updates(delivery_id, deal.close_date, len(DELIVERY_STEPS))
 
