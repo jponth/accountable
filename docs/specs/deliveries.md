@@ -10,7 +10,7 @@ A won deal is delivered as a project. Its delivery has a project manager and a h
 
 22\. **Delivery status is worked out, never stored.** It follows from the project manager and the active updates (RULE-18) each time it's shown, so editing or deactivating an update can't leave a stale status behind, and nobody sets it by hand.
 
-23\. **A delivery is active when its deal is active.** It has no Deactivate or Reactivate of its own. Deactivating the deal, on its own or with its organization (RULE-11), hides the delivery and its updates; reactivating the deal brings them back as they were. A wrong update is fixed by editing it or making that update inactive.
+23\. **A delivery is active when its deal is active.** It has no Deactivate or Reactivate of its own. Deactivating the deal, on its own or with its organization (RULE-11), hides the delivery and its updates; reactivating the deal brings them back as they were. While the deal is inactive, its delivery and updates can't be changed. A wrong update is fixed by editing it or making that update inactive.
 
 24\. **Delivery stage names are one shared list that grows.** It starts with Planning, Design, Build, Test and Handover. A name typed that isn't on the list is added for everyone. Names match ignoring case and spaces at either end, so "build " picks Build rather than adding a second one. Renaming or removing a name isn't in the product yet.
 
