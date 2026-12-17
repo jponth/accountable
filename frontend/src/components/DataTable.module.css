@@ -166,3 +166,29 @@
   font: italic 400 18px var(--font-serif);
   color: var(--ink-muted);
 }
+
+/* A row's menu, a panel menu like the user menu (LAY-08) */
+.menu {
+  min-width: 220px;
+  background: var(--panel);
+  border-radius: 10px;
+  box-shadow: var(--shadow-lifted);
+  padding: 5px;
+  z-index: 60;
+}
+
+.menuItem {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+  outline: none;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.menuItem[data-highlighted] {
+  background: var(--hover);
+}

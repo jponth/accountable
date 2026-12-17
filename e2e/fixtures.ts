@@ -50,6 +50,12 @@ export class Api {
     return response.json();
   }
 
+  async put<T = any>(path: string, body: unknown): Promise<T> {
+    const response = await this.request.put(`/api${path}`, { data: body });
+    expect(response.ok(), `PUT ${path}: ${await response.text()}`).toBeTruthy();
+    return response.json();
+  }
+
   async patch<T = any>(path: string, body: unknown): Promise<T> {
     const response = await this.request.patch(`/api${path}`, { data: body });
     expect(response.ok(), `PATCH ${path}`).toBeTruthy();

@@ -19,7 +19,7 @@ Browser                         Backend (FastAPI, port 8000)            Disk
 | pages/              |         | routers/   HTTP in and out,    |      | data/             |
 |   screens           |         |            Pydantic checks     |      |   accountable.db  |
 | components/         |  JSON   |    |                           |      |   (SQLite)        |
-|   shared UI         | ------> | rules.py   business rules,     |      |                   |
+|   shared UI         | ------> | rules/     business rules,     |      |                   |
 | api/                |  /api   |            one transaction     | ---> |                   |
 |   TanStack Query    | <------ |    |       per change          |      |                   |
 |   hooks + fetch     |         | db.py      tables, engine      |      |                   |
@@ -31,9 +31,9 @@ Browser                         Backend (FastAPI, port 8000)            Disk
 - **One way in to the data.** The browser only talks to the API, and only the backend touches the database. There is no data kept in the browser between visits.
 - **Backend layers.** Each layer calls only the one below it:
   - `routers/` turn HTTP requests into calls and results into JSON. They hold no business logic.
-  - `rules.py` holds every rule from the spec (stage probabilities, the cascade, stage changes, won to customer, card order) and runs each change in one transaction.
+  - `rules/` holds every rule from the spec (stage probabilities, the cascade, stage changes, won to customer, card order, delivery updates) and runs each change in one transaction. One file per record type; `rules/__init__.py` re-exports every name, so callers write `rules.<name>`.
   - `db.py` defines the tables with SQLAlchemy Core. Reads for lists and the dashboard can go straight from a router to SQLAlchemy queries, since they change nothing.
-  - `queries.py` holds the definitions that reads share, written once as SQLAlchemy expressions: open deal, late deal, expected revenue, open follow-up, and which activities show. Routers import these and never write their own version, so every screen agrees on what "open" or "late" means.
+  - `queries.py` holds the definitions that reads share, written once as SQLAlchemy expressions: open deal, late deal, expected revenue, open follow-up, which activities show, and a delivery's latest update and status (RULE-18, RULE-19). Routers import these and never write their own version, so every screen agrees on what "open" or "late" means.
 - **Frontend layers.** Each layer calls only the one below it:
   - `pages/` are the screens and own the URL.
   - `components/` are shared pieces that get their data through props.
@@ -42,7 +42,7 @@ Browser                         Backend (FastAPI, port 8000)            Disk
   - The database is the only source of truth.
   - TanStack Query keeps a cache of what the server returned. After a change, the hook invalidates the lists that change affects (for example, a deal move refreshes deals, which the pipeline board reads too, and the dashboard), so screens never go stale.
   - Plain React state holds only what's on screen: form inputs, open dialogs, table sort and search.
-- **A change, end to end.** Dragging a card to Won: the board moves the card at once, the hook calls `POST /api/deals/{id}/move`, the router checks the body, `rules.py` sets stage, position, probability and close date, makes the main contact a customer and logs a stage-change activity, all in one transaction, and the hook refreshes the affected lists. If the call fails, the card goes back and an error shows.
+- **A change, end to end.** Dragging a card to Won: the board moves the card at once, the hook calls `POST /api/deals/{id}/move`, the router checks the body, `rules/deals.py` sets stage, position, probability and close date, makes the main contact a customer and logs a stage-change activity, all in one transaction, and the hook refreshes the affected lists. If the call fails, the card goes back and an error shows.
 - **Startup.** The backend reads its settings (`settings.py`), runs the Alembic migrations, and seeds the sample data if there are no organizations. `npm run dev` starts both servers; the tests start their own copies on other ports with their own database.
 - **Signing in.** The browser asks `GET /api/auth/config` which mode the backend is in. In Supabase mode it signs in with supabase-js, which keeps and renews the session; in local mode it posts to `/api/auth/local/sign-in` and keeps the token in localStorage. `api/client.ts` sends the token as `Authorization: Bearer` on every request. `auth.current_user` checks it on every record route (Supabase's tokens against the project's public signing keys, fetched once and cached; local ones against a key the backend made), records the person in `users`, and passes the user to the rules, which stamp `created_by` and `updated_by`. A 401 sends the browser back to sign-in. An anonymous Supabase session's token is refused (AUTH-14). If Supabase's keys can't be fetched, the answer is 503, not 401, so the browser keeps its session and tries again (AUTH-15); `lifespan` fetches the keys at startup. `auth._signing_key` keeps fetching and reading the keys (a 503 when it fails) apart from checking the token (a 401). Every tab shares the token in storage: `auth.ts` follows another tab's sign-out or sign-in (a `storage` event, or supabase-js's auth events), and `getToken` refuses to hand out a token naming someone other than this tab's person (AUTH-16).
 - **Settings.** `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`, from the environment or `.env` at the repo root: all three or none. `ACCOUNTABLE_LOCAL=1` forces local mode and ignores them; pytest, Playwright and CI set it. On Render (where `RENDER` is set) local mode is refused.
@@ -59,21 +59,25 @@ backend/
     settings.py         local or Supabase mode, and the three settings
     auth.py             current_user: checks the token, keeps the users table; local mode's test users
     db.py               engine, table definitions (SQLAlchemy Core), run_migrations
-    schemas.py          Pydantic models for requests and responses
-    rules.py            business rules: stage probabilities, cascade, stage changes, won to customer
-    queries.py          shared read definitions: open, late, expected revenue, follow-ups, visible activities
-    routers/            auth, organizations, contacts, deals, activities, dashboard, search
+    schemas/            Pydantic models for requests and responses, one file per record type
+    rules/              business rules, one file per record type: stage probabilities, cascade,
+                        stage changes, won to customer, project managers and delivery updates
+    queries.py          shared read definitions: open, late, expected revenue, follow-ups, visible
+                        activities, delivery rows and status
+    routers/            auth, organizations, contacts, deals, deliveries, activities, dashboard, search
     seed.py             sample data, run on an empty database and by npm run seed
   migrations/           Alembic: 0001 the MVP schema, 0002 users and who added each record,
-                        0003 names of any length, 0004 no Data API access on Postgres
+                        0003 names of any length, 0004 no Data API access on Postgres,
+                        0005 deliveries
   alembic.ini           for running Alembic by hand
   tests/                pytest
 frontend/
   src/
     api/                fetch client, generated types, query keys, TanStack Query hooks (one file per record type)
-    pages/              one folder per screen: Dashboard, Organizations, Contacts, Deals, Pipeline
-    components/         shared pieces: DataTable, RecordDialog, ConfirmDialog, Timeline, StageBadge
-    lib/                formatting (money, dates, percentages) and the stage list
+    pages/              one folder per screen: Dashboard, Organizations, Contacts, Deals, Deliveries, Pipeline
+    components/         shared pieces: DataTable, RecordDialog, ConfirmDialog, Timeline, StageBadge,
+                        the delivery dialogs and the stage picker
+    lib/                formatting (money, dates, percentages), the stage list and delivery statuses
     styles/             brand tokens and global styles
 e2e/                    Playwright Test
 data/                   the local SQLite file and local mode's signing key (git-ignored)
@@ -83,19 +87,19 @@ render.yaml             the Render web service
 ## Backend
 
 - **Dependencies:** `fastapi`, `uvicorn`, `sqlalchemy` (2.x, Core only), `pydantic`, `alembic` (migrations), `psycopg[binary]` (Postgres driver), `pyjwt[crypto]` (checking and, in local mode, signing tokens). Dev: `pytest`, `pytest-cov`, `httpx` (for FastAPI's TestClient), `ruff`, `ty`.
-- **Database:** Supabase's Postgres from `DATABASE_URL`, or the SQLite file `data/accountable.db` (or the path in `ACCOUNTABLE_DB_PATH`). On SQLite, foreign keys are switched on for every connection, and `lower()` is replaced with Python's, which folds every letter as Postgres's does (search, decision 19). On Postgres, psycopg never prepares statements (`prepare_threshold=None`), because Supabase's transaction pooler, the usual way in from Render, which has no IPv6, hands each transaction to any server connection. Migration `0004` turns on row-level security, with no policies, on every table and takes the grants away from Supabase's `anon` and `authenticated` roles, so the Data API reaches nothing; the backend connects as the owner, which row-level security doesn't apply to.
+- **Database:** Supabase's Postgres from `DATABASE_URL`, or the SQLite file `data/accountable.db` (or the path in `ACCOUNTABLE_DB_PATH`). On SQLite, foreign keys are switched on for every connection, and `lower()` is replaced with Python's, which folds every letter as Postgres's does (search, decision 19). On Postgres, psycopg never prepares statements (`prepare_threshold=None`), because Supabase's transaction pooler, the usual way in from Render, which has no IPv6, hands each transaction to any server connection. Migration `0004` turns on row-level security, with no policies, on every table and takes the grants away from Supabase's `anon` and `authenticated` roles, so the Data API reaches nothing (`0005` does the same for the delivery tables, since row-level security is per table); the backend connects as the owner, which row-level security doesn't apply to.
 - **Schema:** Alembic migrations in `backend/migrations/`, run at every startup. A SQLite file made before migrations is marked as at `0001` and brought up from there. A schema change is a new migration, and `test_migrations.py` checks the migrations build exactly what `db.py` describes. The unit tests use `metadata.create_all`.
 - **Tables:** see Database below.
 - **Card order:** `position` is a float. A dropped card takes the midpoint of its new neighbors. If the gap gets too small (under 1e-6), the column is renumbered 1, 2, 3 and so on. A new card goes above the current top card.
-- **Business rules:** live in `rules.py`. Routers call them and never change linked records themselves. A move, a cascade or a stage change runs in one transaction, so it either happens completely or not at all.
-- **Growing past the MVP:** `rules.py` and `schemas.py` hold all four record types while there are only four. When new record types arrive, each becomes a package with one file per record (`rules/deals.py`, `schemas/deals.py` and so on). Not before.
+- **Business rules:** live in `rules/`. Routers call them and never change linked records themselves. A move, a cascade or a stage change runs in one transaction, so it either happens completely or not at all.
+- **One file per record type:** `rules/` and `schemas/` are packages, split when deliveries arrived: `organizations.py`, `contacts.py`, `deals.py`, `activities.py`, `deliveries.py`, with what they share in `_shared.py` (and `users.py`, `dashboard.py`, `search.py` in `schemas/`). Each `__init__.py` re-exports every name.
 - **Validation:** Pydantic models check required fields, ranges (value at least 0, probability 0 to 100) and that an activity has a contact or a deal. A bad request gets a 422 with the field name, which the frontend shows beside that field.
 - **Today:** the server's local date. Late deals, overdue follow-ups, the dashboard's months and the sample data's dates all use it.
 - **Dashboard:** `GET /api/dashboard` works out every figure with SQL aggregates, in one response, so the page makes one request.
 
 ## Database
 
-Four tables, defined with SQLAlchemy Core in `backend/app/db.py`. The fields and their meaning come from the spec's record tables (REC-01, REC-02, REC-03, REC-04, REC-06 in `docs/specs/`); this is how they're stored.
+The record tables, defined with SQLAlchemy Core in `backend/app/db.py`, with `users`. The fields and their meaning come from the spec's record tables (REC-01, REC-02, REC-03, REC-04, REC-06, REC-08, REC-09, REC-10 in `docs/specs/`); this is how they're stored.
 
 ```
 organizations 1 ---- * contacts        contacts.organization_id (optional)
@@ -104,6 +108,9 @@ contacts      1 ---- * deals           deals.contact_id, the main contact (optio
 contacts      1 ---- * activities      activities.contact_id (optional)
 deals         1 ---- * activities      activities.deal_id (optional, but one of the two is required)
 organizations 1 ---- * contacts, deals deactivated_with_org_id (set only by the cascade)
+deals         1 ---- 0..1 deliveries   deliveries.deal_id (unique)
+deliveries    1 ---- * delivery_updates
+delivery_stages 1 -- * delivery_updates
 ```
 
 ### Conventions
@@ -124,7 +131,7 @@ organizations 1 ---- * contacts, deals deactivated_with_org_id (set only by the 
   - Timestamps are the server's local time with no time zone, which matches "today" being the server's local date. Time zones arrive with Supabase.
   - Short text has a length limit (`String(n)`), so the same definitions work on Postgres later. Long text is `Text`.
   - Fixed lists (stage, status, activity type) are `String` columns with a `CHECK` constraint, not separate lookup tables.
-- **Foreign keys** are switched on for every connection and use `ON DELETE RESTRICT`. Nothing is deleted, so this only guards against mistakes. The database never cascades anything; making records inactive is done by `rules.py`.
+- **Foreign keys** are switched on for every connection and use `ON DELETE RESTRICT`. Nothing is deleted, so this only guards against mistakes. The database never cascades anything; making records inactive is done by `rules/`.
 - **Blank optional text** is saved as `NULL`, not an empty string.
 
 ### organizations
@@ -180,15 +187,44 @@ Stages are stored in lower case and shown with a capital letter by the frontend 
 
 CHECK that `contact_id` or `deal_id` is set. A stage-change activity sets both: the deal and its main contact, if it has one.
 
+### deliveries
+
+No `is_active`: a delivery is active when its deal is (decision 23). A row is added when the first project manager is assigned (decision 21), so a Won deal without one has none.
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `id`, `created_at`, `updated_at`, `created_by`, `updated_by` | | no | as every table, without `is_active` |
+| `deal_id` | Integer | no | FK to `deals.id`, unique |
+| `project_manager` | Text | no | a name, not a user |
+
+### delivery_updates
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `delivery_id` | Integer | no | FK to `deliveries.id`, indexed |
+| `delivery_stage_id` | Integer | no | FK to `delivery_stages.id` |
+| `percent_complete` | Integer | no | CHECK between 0 and 100 |
+| `reported_on` | Date | no | not after today, checked by `rules/deliveries.py` |
+
+### delivery_stages
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `id`, `created_at`, `created_by` | | no | no `updated_*` or `is_active`: names aren't renamed or removed yet |
+| `name` | Text | no | as first typed |
+| `name_key` | Text | no | unique; the name trimmed and folded with Python's `lower()`, as search folds (decision 19), so names match ignoring case on both databases |
+
+The five starting names are added by "Sample data", by migration `0005` and by `db.ensure_delivery_stages` for tables made from the definitions.
+
 ### What the database doesn't hold
 
-- **Expected revenue, late, open and overdue** are worked out in queries from the columns above, never stored, so they can't go out of date.
+- **Expected revenue, late, open and overdue** are worked out in queries from the columns above, never stored, so they can't go out of date. So is a delivery's status (decision 22).
 - **Stage history** is the `stage_change` activities, not a separate table.
 - **Passwords.** Supabase Auth holds them. The `users` table keeps only id, name, email (both `Text`, any length) and when the person was last seen.
 
 ## API
 
-JSON over HTTP from FastAPI, under `/api`. Request and response bodies are the Pydantic models in `schemas.py`.
+JSON over HTTP from FastAPI, under `/api`. Request and response bodies are the Pydantic models in `schemas/`.
 
 - List endpoints return active records only, unless `include_inactive=true` is passed.
 - Records are never deleted, so there are no `DELETE` endpoints.
@@ -207,12 +243,19 @@ JSON over HTTP from FastAPI, under `/api`. Request and response bodies are the P
 | `POST /api/contacts`, `GET/PATCH /api/contacts/{id}` | Add, get (with organization, deals and timeline), edit |
 | `POST /api/contacts/{id}/deactivate`, `/reactivate` | Make inactive or active |
 | `GET /api/deals` | List deals, with expected revenue and a late flag |
-| `POST /api/deals`, `GET/PATCH /api/deals/{id}` | Add (at the top of its stage's column), get (with links and timeline), edit. A stage change through `PATCH` applies the same rules as a move. |
+| `POST /api/deals`, `GET/PATCH /api/deals/{id}` | Add (at the top of its stage's column), get (with links, timeline and whether it has a delivery), edit. A stage change through `PATCH` applies the same rules as a move. |
 | `POST /api/deals/{id}/move` | Body `{stage, before_id, after_id}`. Changes stage and position in one transaction and applies the stage rules |
 | `POST /api/deals/{id}/deactivate`, `/reactivate` | Make inactive or active |
 | `GET /api/activities` | List activities, newest first; `?contact_id=` or `?deal_id=` for a timeline |
 | `POST /api/activities`, `PATCH /api/activities/{id}` | Log or edit a note, call or email. Stage-change entries can't be edited. |
 | `POST /api/activities/{id}/deactivate`, `/reactivate` | Make inactive or active |
+| `GET /api/deliveries` | One row per deal from RULE-17, with status and the latest update; `?include_inactive=true` adds inactive deals'. `id` is the deal's |
+| `GET /api/deliveries/{deal_id}` | One deal's delivery with its links, who added and changed it, and every update, latest first. 404 for a deal outside RULE-17 |
+| `PUT /api/deliveries/{deal_id}/project-manager` | Body `{project_manager}`. Assigns the first, which starts the delivery, or changes it. 409 for an inactive deal, or one that isn't Won and has no delivery |
+| `POST /api/deliveries/{deal_id}/updates` | Body `{stage, percent_complete, reported_on}`. The stage is a name, matched ignoring case or added. 422 with the field for RULE-20, RULE-21, RULE-22 |
+| `PATCH /api/delivery-updates/{id}` | Edit an update, same checks |
+| `POST /api/delivery-updates/{id}/deactivate`, `/reactivate` | Make inactive or active; reactivating out of order is a 422 (RULE-24) |
+| `GET /api/delivery-stages` | The stage names: the five starting ones in order, then the rest A to Z |
 | `GET /api/dashboard` | Every dashboard figure in one response: tiles, monthly series, funnel, follow-ups and recent activity |
 | `GET /api/followups` | Open follow-ups, split into overdue and upcoming |
 | `GET /api/search?q=` | Active organizations, contacts and deals matching `q` (2+ characters), up to 5 of each type |
@@ -235,12 +278,13 @@ Every route needs a bearer token except `/api/health`, `/api/auth/config` and `/
   - lucide-react: icons
   - `@fontsource` packages for Instrument Sans, Instrument Serif and JetBrains Mono, so the fonts are bundled
   - `@supabase/supabase-js`: signing in against Supabase, keeping and renewing the session
+  - `downshift`: the delivery stage combobox (pick from the list or type a new name), following the ARIA combobox pattern
 - **Styling:** plain CSS, no CSS framework.
   - `styles/tokens.css` holds the brand's colors, fonts, radii and shadow as CSS variables, named as in the spec (`--page`, `--panel`, `--ink`, `--primary-text` and so on), so no color is written anywhere else.
   - Each component has its own CSS Module (`Component.module.css`), which Vite supports with no extra packages.
 - **Talking to the backend:** in development Vite proxies `/api` to the backend; built, FastAPI serves the page and the API from one address. Either way there's no CORS setup.
 - **Session:** `api/auth.ts` holds who is signed in (`useSession()`), `signIn`, `signOut` and `getToken`. Signing out clears the TanStack Query cache before the sign-in screen draws. The app shell is keyed by user, so nothing on screen survives into the next session.
-- **Types from the backend:** `openapi-typescript` generates `api/schema.d.ts` from FastAPI's OpenAPI schema (`npm run gen:types`), and `api/types.ts` gives the generated types short names (`Deal`, `Contact` and so on). Nothing is copied from `schemas.py` by hand, so a backend field change shows up as a type error instead of a runtime bug.
+- **Types from the backend:** `openapi-typescript` generates `api/schema.d.ts` from FastAPI's OpenAPI schema (`npm run gen:types`), and `api/types.ts` gives the generated types short names (`Deal`, `Contact` and so on). Nothing is copied from `schemas/` by hand, so a backend field change shows up as a type error instead of a runtime bug.
 - **Query keys:** every TanStack Query key is defined in `api/keys.ts`, so a mutation in one file can invalidate another file's queries without repeating string literals.
 - **Pipeline moves:** the board updates at once (an optimistic update in TanStack Query), calls `POST /api/deals/{id}/move`, and on failure puts the card back and shows an error.
 - **Forms:** plain React state, one shared `RecordDialog` with a field component for each input type. Required fields are checked in the browser before saving, and the backend's 422 field errors are shown beside their fields.

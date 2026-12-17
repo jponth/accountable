@@ -13,6 +13,8 @@ import { ContactsPage } from "./pages/Contacts/ContactsPage";
 import { DashboardPage } from "./pages/Dashboard/DashboardPage";
 import { DealDetailPage } from "./pages/Deals/DealDetailPage";
 import { DealsPage } from "./pages/Deals/DealsPage";
+import { DeliveriesPage } from "./pages/Deliveries/DeliveriesPage";
+import { DeliveryDetailPage } from "./pages/Deliveries/DeliveryDetailPage";
 import { OrganizationDetailPage } from "./pages/Organizations/OrganizationDetailPage";
 import { OrganizationsPage } from "./pages/Organizations/OrganizationsPage";
 import { PipelinePage } from "./pages/Pipeline/PipelinePage";
@@ -49,6 +51,8 @@ function Shell() {
           <Route path="/contacts/:id" element={<ContactDetailPage />} />
           <Route path="/deals" element={<DealsPage />} />
           <Route path="/deals/:id" element={<DealDetailPage />} />
+          <Route path="/deliveries" element={<DeliveriesPage />} />
+          <Route path="/deliveries/:dealId" element={<DeliveryDetailPage />} />
           <Route path="/pipeline" element={<PipelinePage />} />
           <Route path="*" element={<NotFound />} />
         </Routes>

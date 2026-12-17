@@ -55,11 +55,11 @@ def _version(engine: Engine) -> list[str]:
 def test_migrations_build_an_empty_database(pg_engine):
     """NFR-06: what Supabase gets on the first start matches the table definitions."""
     db.run_migrations(pg_engine)
-    assert _version(pg_engine) == ["0004"]
+    assert _version(pg_engine) == ["0005"]
     with pg_engine.connect() as conn:
         assert compare_metadata(MigrationContext.configure(conn), db.metadata) == []
     db.run_migrations(pg_engine)  # every start runs them again
-    assert _version(pg_engine) == ["0004"]
+    assert _version(pg_engine) == ["0005"]
 
 
 def test_migrating_from_the_mvp_credits_rows_to_sample_data(pg_engine):
@@ -160,15 +160,17 @@ def test_the_browser_roles_can_touch_no_table(pg_engine, db_file, role):
     _like_supabase(pg_engine)
     db.run_migrations(pg_engine)
     seed.seed(pg_engine)
-    for table in ("organizations", "contacts", "deals", "activities", "users", "alembic_version"):
+    # Every table, so one added later without row-level security fails here
+    for table in [*db.metadata.tables, "alembic_version"]:
         with pytest.raises(ProgrammingError, match="permission denied"):
             _as_role(pg_engine, role, f"SELECT * FROM {table}")
         with pytest.raises(ProgrammingError, match="permission denied"):
             _as_role(pg_engine, role, f"DELETE FROM {table}")
     # Even if someone grants a table again, row-level security shows no rows
-    with pg_engine.begin() as conn:
-        conn.exec_driver_sql(f"GRANT SELECT ON organizations TO {role}")
-    assert _as_role(pg_engine, role, "SELECT * FROM organizations") == []
+    for table in [*db.metadata.tables, "alembic_version"]:
+        with pg_engine.begin() as conn:
+            conn.exec_driver_sql(f"GRANT SELECT ON {table} TO {role}")
+        assert _as_role(pg_engine, role, f"SELECT * FROM {table}") == [], table
     # A table made later isn't granted to the browser roles either
     with pg_engine.begin() as conn:
         conn.exec_driver_sql("CREATE TABLE later (id int)")
@@ -217,3 +219,36 @@ def test_billion_dollar_deals_save_and_total(pg_engine, db_file):
     assert figures["expected_revenue"] == 2_250_000_000
     too_big = client.post("/api/deals", json={**body, "name": "Too big", "value": 1_000_000_001})
     assert too_big.status_code == 422
+
+
+def test_deliveries_on_postgres(pg_engine, db_file):
+    """RULE-19, REC-10, NFR-06: the latest update when two share a date, the status in the
+    list, and stage names with accented capitals matching as on SQLite."""
+    db.run_migrations(pg_engine)
+    seed.seed(pg_engine)
+    record_user(ALEX)
+    client = _client(ALEX)
+    for path in (
+        "/api/deliveries",
+        "/api/deliveries?include_inactive=true",
+        "/api/delivery-stages",
+    ):
+        assert client.get(path).status_code == 200, path
+    org = client.post("/api/organizations", json={"name": "Pg Deliveries"}).json()
+    body = {"name": "Pg won", "organization_id": org["id"], "value": 100, "stage": "won"}
+    deal = client.post("/api/deals", json=body).json()["id"]
+    client.put(f"/api/deliveries/{deal}/project-manager", json={"project_manager": "Raj"})
+    for stage, percent in (("Étude", 20), ("étude ", 30), ("ÉTUDE", 30)):
+        update = {"stage": stage, "percent_complete": percent, "reported_on": "2026-03-01"}
+        assert client.post(f"/api/deliveries/{deal}/updates", json=update).status_code == 201
+    row = next(r for r in client.get("/api/deliveries").json() if r["id"] == deal)
+    assert (row["status"], row["latest_stage"], row["latest_percent"]) == (
+        "work_in_progress",
+        "Étude",
+        30,
+    )
+    detail = client.get(f"/api/deliveries/{deal}").json()
+    assert [u["percent_complete"] for u in detail["updates"]] == [30, 30, 20]
+    names = [s["name"] for s in client.get("/api/delivery-stages").json()]
+    assert names.count("Étude") == 1
+    client.close()

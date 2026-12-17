@@ -6,6 +6,10 @@ import type {
   Dashboard,
   Deal,
   DealDetail,
+  DeliveryDetail,
+  DeliveryRow,
+  DeliveryStage,
+  DeliveryUpdate,
   Organization,
   OrganizationDetail,
 } from "../api/types";
@@ -109,6 +113,7 @@ export function dealDetail(overrides: Partial<DealDetail> = {}): DealDetail {
     ...deal(),
     contact_status: "qualified",
     contact_is_active: true,
+    has_delivery: false,
     timeline: [activity()],
     ...overrides,
   };
@@ -158,3 +163,90 @@ export function fakeToken(sub: string): string {
     btoa(JSON.stringify(value)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   return `${part({ alg: "none" })}.${part({ sub })}.test`;
 }
+
+/** A Work in progress delivery row, for the deal in `deal()`. */
+export function deliveryRow(overrides: Partial<DeliveryRow> = {}): DeliveryRow {
+  return {
+    id: 100,
+    name: "Acme platform",
+    is_active: true,
+    deal_stage: "won",
+    delivery_id: 500,
+    project_manager: "Raj Okafor",
+    status: "work_in_progress",
+    latest_stage: "Build",
+    latest_percent: 75,
+    latest_reported_on: "2026-12-03",
+    ...overrides,
+  };
+}
+
+/** A Not started row: a Won deal with no project manager yet. */
+export function notStartedRow(overrides: Partial<DeliveryRow> = {}): DeliveryRow {
+  return deliveryRow({
+    delivery_id: null,
+    project_manager: null,
+    status: "not_started",
+    latest_stage: null,
+    latest_percent: null,
+    latest_reported_on: null,
+    ...overrides,
+  });
+}
+
+export function deliveryUpdate(overrides: Partial<DeliveryUpdate> = {}): DeliveryUpdate {
+  return {
+    id: 700,
+    delivery_id: 500,
+    stage: "Build",
+    percent_complete: 75,
+    reported_on: "2026-12-03",
+    is_active: true,
+    ...WHO,
+    ...overrides,
+  };
+}
+
+export function deliveryDetail(overrides: Partial<DeliveryDetail> = {}): DeliveryDetail {
+  return {
+    ...deliveryRow(),
+    organization_id: 1,
+    organization_name: "Acme",
+    contact_id: 10,
+    contact_name: "Ada Lovelace",
+    value: 12500,
+    close_date: "2026-11-20",
+    ...WHO,
+    updates: [
+      deliveryUpdate(),
+      deliveryUpdate({
+        id: 699,
+        stage: "Planning",
+        percent_complete: 20,
+        reported_on: "2026-11-25",
+      }),
+    ],
+    ...overrides,
+  };
+}
+
+/** A delivery that hasn't started: no project manager, no who, no updates. */
+export function notStartedDetail(overrides: Partial<DeliveryDetail> = {}): DeliveryDetail {
+  return deliveryDetail({
+    ...notStartedRow(),
+    created_at: null,
+    updated_at: null,
+    created_by_name: null,
+    updated_by_name: null,
+    updates: [],
+    ...overrides,
+  });
+}
+
+export const deliveryStages: DeliveryStage[] = [
+  "Planning",
+  "Design",
+  "Build",
+  "Test",
+  "Handover",
+].map((name, index) => ({ id: index + 1, name }));

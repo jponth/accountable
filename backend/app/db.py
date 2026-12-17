@@ -19,6 +19,7 @@ from sqlalchemy import (
     String,
     Table,
     Text,
+    UniqueConstraint,
     create_engine,
     event,
     insert,
@@ -26,6 +27,7 @@ from sqlalchemy import (
     select,
 )
 
+from . import clock
 from .settings import get_settings
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -40,6 +42,9 @@ ACTIVITY_TYPES = ("note", "call", "email", "stage_change")
 
 SAMPLE_USER_ID = "sample-data"
 SAMPLE_USER = {"id": SAMPLE_USER_ID, "name": "Sample data", "email": "sample-data@localhost"}
+
+# Decision 24: the delivery stage list starts with these, in this order
+STARTING_DELIVERY_STAGES = ("Planning", "Design", "Build", "Test", "Handover")
 
 metadata = MetaData()
 
@@ -68,7 +73,7 @@ def _common(table: str) -> list[Column]:
     ]
 
 
-def _who(table: str) -> list[Column]:
+def _who(table: str, columns: tuple[str, ...] = ("created_by", "updated_by")) -> list[Column]:
     """REC-01, RULE-16: who added the record and who last changed it."""
     return [
         Column(
@@ -77,7 +82,7 @@ def _who(table: str) -> list[Column]:
             ForeignKey("users.id", ondelete="RESTRICT", name=f"fk_{table}_{column}"),
             nullable=False,
         )
-        for column in ("created_by", "updated_by")
+        for column in columns
     ]
 
 
@@ -160,6 +165,63 @@ activities = Table(
     CheckConstraint("contact_id IS NOT NULL OR deal_id IS NOT NULL", name="ck_activities_link"),
 )
 
+# REC-08: one per deal at most. No is_active: it's active when its deal is (decision 23).
+deliveries = Table(
+    "deliveries",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("deal_id", Integer, ForeignKey("deals.id", ondelete="RESTRICT"), nullable=False),
+    Column("project_manager", Text, nullable=False),
+    Column("created_at", DateTime, nullable=False),
+    Column("updated_at", DateTime, nullable=False),
+    *_who("deliveries"),
+    UniqueConstraint("deal_id", name="uq_deliveries_deal_id"),
+)
+
+# REC-10: one shared list that grows (decision 24)
+delivery_stages = Table(
+    "delivery_stages",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("name", Text, nullable=False),
+    # The name trimmed and folded like search folds it, so names match ignoring case
+    Column("name_key", Text, nullable=False),
+    Column("created_at", DateTime, nullable=False),
+    *_who("delivery_stages", ("created_by",)),
+    UniqueConstraint("name_key", name="uq_delivery_stages_name_key"),
+)
+
+# REC-09
+delivery_updates = Table(
+    "delivery_updates",
+    metadata,
+    *_common("delivery_updates"),
+    Column(
+        "delivery_id",
+        Integer,
+        ForeignKey("deliveries.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    ),
+    Column(
+        "delivery_stage_id",
+        Integer,
+        ForeignKey("delivery_stages.id", ondelete="RESTRICT"),
+        nullable=False,
+    ),
+    Column("percent_complete", Integer, nullable=False),
+    Column("reported_on", Date, nullable=False),
+    CheckConstraint(
+        "percent_complete BETWEEN 0 AND 100", name="ck_delivery_updates_percent_complete"
+    ),
+)
+
+
+def stage_key(name: str) -> str:
+    """Decision 24: "build " and "BUILD" are the same delivery stage as "Build". Python's
+    lower(), the same folding search uses (decision 19), so it's the same on both databases."""
+    return name.strip().lower()
+
 
 def db_path() -> Path:
     env = os.environ.get("ACCOUNTABLE_DB_PATH")
@@ -239,6 +301,20 @@ def ensure_sample_user(conn) -> None:
         conn.execute(insert(users).values(SAMPLE_USER))
 
 
+def ensure_delivery_stages(conn) -> None:
+    """The starting delivery stage names, added by "Sample data" (REC-10), if missing."""
+    ensure_sample_user(conn)
+    known = set(conn.execute(select(delivery_stages.c.name_key)).scalars())
+    stamp = clock.now()
+    for name in STARTING_DELIVERY_STAGES:
+        if stage_key(name) not in known:
+            conn.execute(
+                insert(delivery_stages).values(
+                    name=name, name_key=stage_key(name), created_at=stamp, created_by=SAMPLE_USER_ID
+                )
+            )
+
+
 def alembic_config(url: str | None = None):
     from alembic.config import Config
 
@@ -278,7 +354,7 @@ def rebuild(engine: Engine) -> None:
     metadata.drop_all(engine)
     with engine.begin() as conn:
         conn.exec_driver_sql("DROP TABLE IF EXISTS alembic_version")
-    metadata.create_all(engine)
+    create_all(engine)
     config = alembic_config()
     with engine.begin() as conn:
         config.attributes["connection"] = conn
@@ -288,6 +364,8 @@ def rebuild(engine: Engine) -> None:
 def create_all(engine: Engine) -> None:
     """Tables straight from the definitions above, for unit tests. The app uses migrations."""
     metadata.create_all(engine)
+    with engine.begin() as conn:
+        ensure_delivery_stages(conn)
 
 
 def drop_all(engine: Engine) -> None:

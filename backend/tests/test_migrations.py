@@ -31,7 +31,7 @@ def test_an_empty_database_matches_the_table_definitions(migrated):
     """REC-01, REC-07: the migrations build exactly what db.py describes."""
     with migrated.connect() as conn:
         assert compare_metadata(MigrationContext.configure(conn), db.metadata) == []
-    assert _version(migrated) == ["0004"]
+    assert _version(migrated) == ["0005"]
 
 
 def _schema(engine: Engine) -> dict[str, list[tuple]]:
@@ -47,7 +47,7 @@ def test_running_them_again_changes_nothing(migrated):
     before = _schema(migrated)
     db.run_migrations(migrated)
     assert _schema(migrated) == before
-    assert _version(migrated) == ["0004"]
+    assert _version(migrated) == ["0005"]
 
 
 def test_the_sample_data_user_is_made(migrated):
@@ -88,7 +88,7 @@ def mvp_file(tmp_path):
 def test_an_mvp_file_is_stamped_and_keeps_its_rows(mvp_file):
     """REC-01, NFR-06: rows made before sign-in show as added by Sample data."""
     db.run_migrations(mvp_file)
-    assert _version(mvp_file) == ["0004"]
+    assert _version(mvp_file) == ["0005"]
     with mvp_file.connect() as conn:
         org = conn.execute(select(db.organizations)).mappings().one()
         contact = conn.execute(select(db.contacts)).mappings().one()
@@ -130,3 +130,54 @@ def test_migrations_compile_for_postgres():
     assert "ADD CONSTRAINT fk_deals_created_by FOREIGN KEY(created_by) REFERENCES users" in sql
     assert "INSERT INTO users" in sql
     assert "UPDATE alembic_version SET version_num='0002'" in sql
+    for table in ("deliveries", "delivery_stages", "delivery_updates"):
+        assert f"CREATE TABLE {table}" in sql
+        assert f"ALTER TABLE public.{table} ENABLE ROW LEVEL SECURITY" in sql
+        assert f"REVOKE ALL ON public.{table} FROM anon" in sql
+    assert "INSERT INTO delivery_stages" in sql
+
+
+def _stage_names(engine: Engine) -> list[str]:
+    with engine.connect() as conn:
+        query = select(db.delivery_stages.c.name).order_by(db.delivery_stages.c.id)
+        return list(conn.execute(query).scalars())
+
+
+def test_running_them_again_adds_the_starting_stage_names_once(migrated):
+    """REC-10, NFR-06"""
+    db.run_migrations(migrated)
+    assert _stage_names(migrated) == list(db.STARTING_DELIVERY_STAGES)
+
+
+def test_deals_already_won_get_no_delivery(tmp_path):
+    """Decision 21: 0005 makes no delivery for a deal won before it; it shows as Not started."""
+    engine = db.make_engine(tmp_path / "won.db")
+    config = db.alembic_config()
+    with engine.begin() as conn:
+        config.attributes["connection"] = conn
+        command.upgrade(config, "0004")
+    stamp = {"created_at": NOW, "updated_at": NOW, "created_by": SAMPLE_USER_ID}
+    with engine.begin() as conn:
+        conn.execute(
+            insert(db.organizations).values(
+                id=1, name="Won Ltd", is_active=True, **stamp, updated_by=SAMPLE_USER_ID
+            )
+        )
+        conn.execute(
+            insert(db.deals).values(
+                name="Won deal",
+                organization_id=1,
+                stage="won",
+                value=100,
+                probability=100,
+                position=1,
+                is_active=True,
+                updated_by=SAMPLE_USER_ID,
+                **stamp,
+            )
+        )
+    db.run_migrations(engine)
+    with engine.connect() as conn:
+        assert conn.execute(select(db.deliveries)).all() == []
+    assert _stage_names(engine) == list(db.STARTING_DELIVERY_STAGES)
+    engine.dispose()

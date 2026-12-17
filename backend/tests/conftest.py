@@ -133,6 +133,22 @@ class Factory:
         with self.engine.begin() as conn:
             return rules.log_activity(conn, _parse_dates(data), user_id=self.user_id)
 
+    def delivery(self, deal_id: int, project_manager: str = "Raj Okafor") -> int:
+        """Assign a project manager, which starts the deal's delivery."""
+        with self.engine.begin() as conn:
+            return rules.set_project_manager(conn, deal_id, project_manager, user_id=self.user_id)
+
+    def delivery_update(
+        self, deal_id: int, percent: int, reported_on: str = "2026-03-01", stage: str = "Build"
+    ) -> int:
+        data = {
+            "stage": stage,
+            "percent_complete": percent,
+            "reported_on": date.fromisoformat(reported_on),
+        }
+        with self.engine.begin() as conn:
+            return rules.add_update(conn, deal_id, data, user_id=self.user_id)
+
     def row(self, table, record_id: int):
         from sqlalchemy import select
 

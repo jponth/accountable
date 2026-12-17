@@ -104,3 +104,30 @@ def test_reads_return_the_names(client, sam, make):
     assert recent["created_by_name"] == "Sam Patel"
     [listed] = client.get("/api/organizations").json()
     assert listed["created_by_name"] == "Alex Morgan"
+
+
+def test_deliveries_record_who(client, sam, make):
+    """RULE-25, AUTH-10, AUTH-11: Alex assigns, Sam changes; Sam adds an update and Alex
+    edits it; adding an update leaves the delivery's updated_by alone."""
+    from backend.app.db import deliveries, delivery_updates
+
+    deal = make.deal(stage="won")
+    client.put(f"/api/deliveries/{deal}/project-manager", json={"project_manager": "Raj"})
+    detail = sam.put(f"/api/deliveries/{deal}/project-manager", json={"project_manager": "Mei"})
+    delivery_id = detail.json()["delivery_id"]
+    assert _who(make, deliveries, delivery_id) == (ALEX.id, SAM.id)
+    assert (detail.json()["created_by_name"], detail.json()["updated_by_name"]) == (
+        "Alex Morgan",
+        "Sam Patel",
+    )
+
+    body = {"stage": "Build", "percent_complete": 30, "reported_on": "2026-03-01"}
+    added = sam.post(f"/api/deliveries/{deal}/updates", json=body).json()
+    client.put(f"/api/deliveries/{deal}/project-manager", json={"project_manager": "Raj"})
+    sam.post(f"/api/deliveries/{deal}/updates", json={**body, "percent_complete": 40})
+    assert _who(make, deliveries, delivery_id) == (ALEX.id, ALEX.id)
+
+    client.patch(f"/api/delivery-updates/{added['id']}", json={"percent_complete": 35})
+    assert _who(make, delivery_updates, added["id"]) == (SAM.id, ALEX.id)
+    shown = client.get(f"/api/deliveries/{deal}").json()["updates"][-1]
+    assert (shown["created_by_name"], shown["updated_by_name"]) == ("Sam Patel", "Alex Morgan")

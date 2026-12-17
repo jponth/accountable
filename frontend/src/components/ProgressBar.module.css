@@ -1,0 +1,29 @@
+/* LAY-09: the figure in JetBrains Mono, with a 64px bar, 6px tall and fully rounded */
+.progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+/* In tables and lists the figures line up */
+.aligned {
+  min-width: 3.2em;
+  text-align: right;
+}
+
+.track {
+  width: 64px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--grid);
+  overflow: hidden;
+  flex: none;
+}
+
+.fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--primary);
+}

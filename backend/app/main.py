@@ -9,11 +9,20 @@ from fastapi.responses import FileResponse, JSONResponse
 
 from . import db, rules, seed
 from .auth import current_user, warm_signing_keys
-from .routers import activities, auth, contacts, dashboard, deals, organizations, search
+from .routers import (
+    activities,
+    auth,
+    contacts,
+    dashboard,
+    deals,
+    deliveries,
+    organizations,
+    search,
+)
 from .settings import get_settings
 
 FRONTEND_DIST = db.REPO_ROOT / "frontend" / "dist"
-RECORD_ROUTERS = (organizations, contacts, deals, activities, dashboard, search)
+RECORD_ROUTERS = (organizations, contacts, deals, deliveries, activities, dashboard, search)
 
 
 @asynccontextmanager

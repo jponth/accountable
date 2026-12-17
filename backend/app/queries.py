@@ -1,6 +1,7 @@
 """Read definitions several routers share, each written once.
 
-"Open", "late", "expected revenue", "open follow-up" and "which activities show" live here.
+"Open", "late", "expected revenue", "open follow-up", "which activities show" and a
+delivery's status live here.
 A router that needs one imports it and never writes its own filter."""
 
 from datetime import date
@@ -19,7 +20,19 @@ from sqlalchemy import (
 )
 
 from . import clock
-from .db import OPEN_STAGES, activities, contacts, deals, organizations, users
+from .db import (
+    OPEN_STAGES,
+    STARTING_DELIVERY_STAGES,
+    activities,
+    contacts,
+    deals,
+    deliveries,
+    delivery_stages,
+    delivery_updates,
+    organizations,
+    stage_key,
+    users,
+)
 
 
 def is_open_deal() -> ColumnElement[bool]:
@@ -178,3 +191,125 @@ def organization_select() -> Select:
         ).outerjoin(deal_stats, deal_stats.c.organization_id == organizations.c.id)
     )
     return with_people(query, organizations)
+
+
+# ---------------------------------------------------------------- deliveries
+
+_latest = delivery_updates.alias("latest_update")
+_latest_stage = delivery_stages.alias("latest_stage")
+
+
+def _latest_update_id() -> ColumnElement[int]:
+    """RULE-19: the delivery's last active update, by date reported, then by when it was
+    added. A correlated subquery, which reads the same on SQLite and Postgres."""
+    rows = delivery_updates.c
+    return (
+        select(rows.id)
+        .where(rows.delivery_id == deliveries.c.id, rows.is_active.is_(True))
+        .order_by(rows.reported_on.desc(), rows.id.desc())
+        .limit(1)
+        .correlate(deliveries)
+        .scalar_subquery()
+    )
+
+
+def delivery_status() -> ColumnElement[str]:
+    """RULE-18, decision 22: never stored."""
+    return case(
+        (deliveries.c.id.is_(None), "not_started"),
+        (_latest.c.id.is_(None), "started"),
+        (_latest.c.percent_complete >= 100, "completed"),
+        else_="work_in_progress",
+    )
+
+
+def has_delivery_row() -> ColumnElement[bool]:
+    """RULE-17, leaving out whether the deal is active: Won, or it has a delivery."""
+    return or_(deals.c.stage == "won", deliveries.c.id.is_not(None))
+
+
+def _delivery_columns() -> list:
+    return [
+        deals.c.id,
+        deals.c.name,
+        deals.c.is_active,
+        deals.c.stage.label("deal_stage"),
+        deliveries.c.id.label("delivery_id"),
+        deliveries.c.project_manager,
+        delivery_status().label("status"),
+        _latest_stage.c.name.label("latest_stage"),
+        _latest.c.percent_complete.label("latest_percent"),
+        _latest.c.reported_on.label("latest_reported_on"),
+    ]
+
+
+def _with_delivery():
+    """Each deal with its delivery, if any, and that delivery's latest active update."""
+    return (
+        deals.outerjoin(deliveries, deliveries.c.deal_id == deals.c.id)
+        .outerjoin(_latest, _latest.c.id == _latest_update_id())
+        .outerjoin(_latest_stage, _latest_stage.c.id == _latest.c.delivery_stage_id)
+    )
+
+
+def delivery_rows(include_inactive: bool = False) -> Select:
+    """One row per deal from RULE-17, with its delivery, latest update and status."""
+    query = select(*_delivery_columns()).select_from(_with_delivery()).where(has_delivery_row())
+    if not include_inactive:
+        query = query.where(deals.c.is_active.is_(True))
+    return query
+
+
+def delivery_detail(deal_id: int) -> Select:
+    """DLV-08: one deal's row, active or not, with the deal's links and who added and last
+    changed the delivery (empty until a project manager is assigned)."""
+    org = organizations.alias("delivery_org")
+    contact = contacts.alias("delivery_contact")
+    added = users.alias("delivery_added_by")
+    changed = users.alias("delivery_changed_by")
+    return (
+        select(
+            *_delivery_columns(),
+            deals.c.organization_id,
+            org.c.name.label("organization_name"),
+            deals.c.contact_id,
+            contact.c.name.label("contact_name"),
+            deals.c.value,
+            deals.c.close_date,
+            deliveries.c.created_at,
+            deliveries.c.updated_at,
+            added.c.name.label("created_by_name"),
+            changed.c.name.label("updated_by_name"),
+        )
+        .select_from(
+            _with_delivery()
+            .join(org, deals.c.organization_id == org.c.id)
+            .outerjoin(contact, deals.c.contact_id == contact.c.id)
+            .outerjoin(added, deliveries.c.created_by == added.c.id)
+            .outerjoin(changed, deliveries.c.updated_by == changed.c.id)
+        )
+        .where(has_delivery_row(), deals.c.id == deal_id)
+    )
+
+
+def delivery_update_select() -> Select:
+    """Delivery updates with their stage name and who added and changed them, inactive ones
+    included."""
+    query = select(
+        delivery_updates,
+        delivery_stages.c.name.label("stage"),
+    ).select_from(
+        delivery_updates.join(
+            delivery_stages, delivery_updates.c.delivery_stage_id == delivery_stages.c.id
+        )
+    )
+    return with_people(query, delivery_updates)
+
+
+def delivery_stage_names() -> Select:
+    """Decision 24: the starting names in their order, then the rest A to Z."""
+    starting = {stage_key(name): index for index, name in enumerate(STARTING_DELIVERY_STAGES)}
+    order = case(starting, value=delivery_stages.c.name_key, else_=len(starting))
+    return select(delivery_stages.c.id, delivery_stages.c.name).order_by(
+        order, delivery_stages.c.name_key
+    )

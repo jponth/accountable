@@ -18,6 +18,7 @@ import { useDeactivation } from "../../components/useDeactivation";
 import { money, percent } from "../../lib/format";
 import { CloseDate } from "./columns";
 import { DealForm } from "./DealForm";
+import { DeliveryPanel } from "./DeliveryPanel";
 
 export function DealDetailPage() {
   const id = Number(useParams().id);
@@ -93,52 +94,55 @@ export function DealDetailPage() {
       </section>
 
       <div className={layout.columns}>
-        <section className="panel">
-          <div className="panel-head">
-            <h2>Details</h2>
-          </div>
-          <dl className={layout.details}>
-            <dt>Organization</dt>
-            <dd>
-              <Link to={`/organizations/${d.organization_id}`}>{d.organization_name}</Link>
-              {!d.organization_is_active && (
-                <>
-                  {" "}
-                  <InactivePill />
-                </>
-              )}
-            </dd>
-            <dt>Main contact</dt>
-            <dd>
-              {d.contact_id ? (
-                <>
-                  <Link to={`/contacts/${d.contact_id}`}>{d.contact_name}</Link>{" "}
-                  {d.contact_status && <StatusPill status={d.contact_status} />}
-                  {d.contact_is_active === false && (
-                    <>
-                      {" "}
-                      <InactivePill />
-                    </>
-                  )}
-                </>
-              ) : (
-                <span className="muted">None</span>
-              )}
-            </dd>
-            <dt>Stage</dt>
-            <dd>
-              <StageBadge stage={d.stage} />
-            </dd>
-            <dt>Value</dt>
-            <dd className="num">{money(d.value)}</dd>
-            <dt>Probability</dt>
-            <dd className="num">{percent(d.probability)}</dd>
-            <dt>Close date</dt>
-            <dd>
-              {d.close_date ? <CloseDate deal={d} /> : <span className="muted">Not set</span>}
-            </dd>
-          </dl>
-        </section>
+        <div className={layout.stack}>
+          <section className="panel">
+            <div className="panel-head">
+              <h2>Details</h2>
+            </div>
+            <dl className={layout.details}>
+              <dt>Organization</dt>
+              <dd>
+                <Link to={`/organizations/${d.organization_id}`}>{d.organization_name}</Link>
+                {!d.organization_is_active && (
+                  <>
+                    {" "}
+                    <InactivePill />
+                  </>
+                )}
+              </dd>
+              <dt>Main contact</dt>
+              <dd>
+                {d.contact_id ? (
+                  <>
+                    <Link to={`/contacts/${d.contact_id}`}>{d.contact_name}</Link>{" "}
+                    {d.contact_status && <StatusPill status={d.contact_status} />}
+                    {d.contact_is_active === false && (
+                      <>
+                        {" "}
+                        <InactivePill />
+                      </>
+                    )}
+                  </>
+                ) : (
+                  <span className="muted">None</span>
+                )}
+              </dd>
+              <dt>Stage</dt>
+              <dd>
+                <StageBadge stage={d.stage} />
+              </dd>
+              <dt>Value</dt>
+              <dd className="num">{money(d.value)}</dd>
+              <dt>Probability</dt>
+              <dd className="num">{percent(d.probability)}</dd>
+              <dt>Close date</dt>
+              <dd>
+                {d.close_date ? <CloseDate deal={d} /> : <span className="muted">Not set</span>}
+              </dd>
+            </dl>
+          </section>
+          <DeliveryPanel deal={d} />
+        </div>
         <section className="panel">
           <div className="panel-head">
             <h2>Timeline</h2>

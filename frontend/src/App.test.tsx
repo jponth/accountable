@@ -1,10 +1,17 @@
-import { act, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
 import { LOCAL_TOKEN_KEY, resetAuthForTests } from "./api/auth";
 import { queryClient } from "./api/queryClient";
-import { contact, dashboard, fakeToken, organization } from "./test/fixtures";
+import {
+  contact,
+  dashboard,
+  deliveryDetail,
+  deliveryRow,
+  fakeToken,
+  organization,
+} from "./test/fixtures";
 import { mockFetch } from "./test/render";
 
 const ALEX = { id: "local-alex", name: "Alex Morgan", email: "alex@example.com" };
@@ -29,9 +36,17 @@ function renderAt(path: string, { signedIn = true } = {}) {
     "/api/organizations": [organization()],
     "/api/contacts": [contact()],
     "/api/deals": [],
+    "/api/deliveries": [deliveryRow()],
+    "/api/deliveries/100": deliveryDetail(),
   });
   render(<App />);
   return { user: userEvent.setup(), fetchMock };
+}
+
+function cleanupAndRenderAt(path: string) {
+  cleanup();
+  queryClient.clear();
+  renderAt(path);
 }
 
 afterEach(() => {
@@ -42,7 +57,7 @@ afterEach(() => {
 });
 
 describe("App", () => {
-  it("has a top bar with the product name, the five sections and New deal (APP-01)", async () => {
+  it("has a top bar with the product name, the six sections and New deal (APP-01)", async () => {
     renderAt("/");
     expect(
       await screen.findByRole("link", { name: "Accountable, go to dashboard" }),
@@ -52,7 +67,7 @@ describe("App", () => {
       within(nav)
         .getAllByRole("link")
         .map((a) => a.textContent),
-    ).toEqual(["Dashboard", "Organizations", "Contacts", "Deals", "Pipeline"]);
+    ).toEqual(["Dashboard", "Organizations", "Contacts", "Deals", "Deliveries", "Pipeline"]);
     expect(screen.getByRole("button", { name: "New deal" })).toBeInTheDocument();
     expect(await screen.findByTestId("summary")).toBeInTheDocument();
   });
@@ -78,6 +93,19 @@ describe("App", () => {
   it("opens the screen the URL names, so refresh works (APP-02)", async () => {
     renderAt("/organizations");
     expect(await screen.findByRole("table", { name: "organizations" })).toBeInTheDocument();
+  });
+
+  it("opens the Deliveries list and a delivery from their URLs (APP-02)", async () => {
+    renderAt("/deliveries");
+    expect(await screen.findByRole("table", { name: "deliveries" })).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("navigation", { name: "Sections" })).getByRole("link", {
+        name: "Deliveries",
+      }),
+    ).toHaveAttribute("aria-current", "page");
+    cleanupAndRenderAt("/deliveries/100");
+    expect(await screen.findByRole("heading", { name: "Acme platform" })).toBeInTheDocument();
+    expect(screen.getByText("Delivery")).toBeInTheDocument();
   });
 
   it("opens the New deal dialog from the top bar (APP-01)", async () => {

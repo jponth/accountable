@@ -25,18 +25,25 @@ You check the running Accountable app in the browser and report what is off-bran
 ## What to read first
 
 1. The brand skill (loaded for you; also at `.claude/skills/brand/SKILL.md`): fonts, colors, tone.
-2. `docs/spec.md` and its area files in `docs/specs/`: the screen files (`app-shell.md`, `dashboard.md`, `organizations.md`, `contacts.md`, `deals.md`, `pipeline.md`, `search.md`, `activities.md`, `tables-and-forms.md`) for the pages and what each must show, and `design.md` for the look, colors, surfaces, layout and states.
+2. `docs/spec.md` and its area files in `docs/specs/`: the screen files (`app-shell.md`, `dashboard.md`, `organizations.md`, `contacts.md`, `deals.md`, `deliveries.md`, `pipeline.md`, `search.md`, `activities.md`, `tables-and-forms.md`) for the pages and what each must show, and `design.md` for the look, colors, surfaces, layout and states.
 
 ## What to check
 
 First, signed out: screenshot the sign-in screen (`.playwright-mcp/sign-in-light.png`, then `.playwright-mcp/sign-in-dark.png`) and check it against AUTH-02, AUTH-13 and LAY-07. Then sign in as Alex.
 
-For each screen in the spec (`/`, `/organizations`, an organization's detail page, `/contacts`, a contact's detail page, `/deals`, a deal's detail page, `/pipeline`, and any others the spec lists; open a detail page by clicking a row):
+For each screen in the spec (`/`, `/organizations`, an organization's detail page, `/contacts`, a contact's detail page, `/deals`, a deal's detail page, `/deliveries`, a delivery's detail page, `/pipeline`, and any others the spec lists; open a detail page by clicking a row):
 
 1. Navigate, wait for it to load, take a screenshot named `.playwright-mcp/<page>-light.png`.
 2. Take an accessibility snapshot to check the content and labels against the spec's requirements for that screen.
 3. Check the console messages and failed network requests for errors.
 4. Switch to dark mode, screenshot as `.playwright-mcp/<page>-dark.png`, and check that every part follows the mode (APP-06). Switch back to light afterwards. The theme is chosen in the user menu (APP-07) once it exists; before that, with the toggle in the top bar.
+
+For deliveries, also check:
+
+- `/deliveries` against DLV-01, DLV-02, DLV-03 and DLV-04, the status pills (COL-08) and the percentage bars (LAY-09), and a row's menu (DLV-05).
+- A delivery's detail page with updates, and one that is Not started (DLV-08, LAY-09).
+- A Won deal's detail page: the Delivery panel in the left column (DEAL-04).
+- The "Add update" dialog with the Stage list open (DLV-10): type a letter to see the list filter. Cancel without saving.
 
 Also open the user menu (the round initials button at the end of the top bar), in both modes, and check it against APP-07, APP-08 and LAY-08. Close it with Esc. Don't press "Sign out" until the end.
 

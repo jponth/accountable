@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, makeOrg, test, unique } from "./fixtures";
 
-const screens = ["/", "/organizations", "/contacts", "/deals", "/pipeline"];
+const screens = ["/", "/organizations", "/contacts", "/deals", "/deliveries", "/pipeline"];
 
 for (const mode of ["light", "dark"]) {
   test.describe(`${mode} mode`, () => {
@@ -92,6 +92,50 @@ for (const mode of ["light", "dark"]) {
       expect(
         results.violations.map((v) => `dialog ${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`),
       ).toEqual([]);
+    });
+
+    test("axe finds no violations on a delivery, its panel and both dialogs", async ({
+      page,
+      api,
+    }) => {
+      // NFR-03, NFR-04, APP-06, DEAL-04, DLV-08, DLV-09, DLV-10
+      const org = await makeOrg(api);
+      const deal = await api.post("/deals", {
+        name: unique("A11y Delivery"),
+        organization_id: org.id,
+        value: 100,
+        stage: "won",
+      });
+      await api.put(`/deliveries/${deal.id}/project-manager`, { project_manager: "Raj Okafor" });
+      await api.post(`/deliveries/${deal.id}/updates`, {
+        stage: "Build",
+        percent_complete: 40,
+        reported_on: "2026-01-05", // a fixed past date: the server's today may differ
+      });
+      const check = async (label: string, scope?: string) => {
+        const axe = new AxeBuilder({ page });
+        const results = await (scope ? axe.include(scope) : axe).analyze();
+        expect(
+          results.violations.map(
+            (v) => `${label} ${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`,
+          ),
+        ).toEqual([]);
+      };
+      await page.goto(`/deals/${deal.id}`);
+      await expect(page.getByRole("region", { name: "Delivery" })).toBeVisible();
+      await check("deal page");
+      await page.goto(`/deliveries/${deal.id}`);
+      await expect(page.getByRole("list", { name: "Updates" })).toBeVisible();
+      await check("delivery page");
+      await page.getByRole("button", { name: "Change project manager" }).click();
+      await expect(page.getByRole("dialog")).toBeVisible();
+      await check("project manager dialog", '[role="dialog"]');
+      await page.keyboard.press("Escape");
+      await page.getByRole("button", { name: "Add update" }).click();
+      const stage = page.getByRole("dialog").getByRole("combobox", { name: "Stage" });
+      await stage.press("ArrowDown");
+      await expect(page.getByRole("listbox").getByRole("option").first()).toBeVisible();
+      await check("update dialog, stage list open", '[role="dialog"]');
     });
   });
 }

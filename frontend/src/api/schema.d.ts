@@ -319,6 +319,142 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/deliveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Deliveries */
+        get: operations["list_deliveries_api_deliveries_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/deliveries/{deal_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Delivery */
+        get: operations["get_delivery_api_deliveries__deal_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/deliveries/{deal_id}/project-manager": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Project Manager */
+        put: operations["set_project_manager_api_deliveries__deal_id__project_manager_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/deliveries/{deal_id}/updates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Update */
+        post: operations["add_update_api_deliveries__deal_id__updates_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/delivery-updates/{update_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Edit Update */
+        patch: operations["edit_update_api_delivery_updates__update_id__patch"];
+        trace?: never;
+    };
+    "/api/delivery-updates/{update_id}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Deactivate Update */
+        post: operations["deactivate_update_api_delivery_updates__update_id__deactivate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/delivery-updates/{update_id}/reactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reactivate Update */
+        post: operations["reactivate_update_api_delivery_updates__update_id__reactivate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/delivery-stages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Stages */
+        get: operations["list_stages_api_delivery_stages_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/activities": {
         parameters: {
             query?: never;
@@ -797,6 +933,11 @@ export interface components {
             contact_status: ("lead" | "qualified" | "customer") | null;
             /** Contact Is Active */
             contact_is_active: boolean | null;
+            /**
+             * Has Delivery
+             * @description RULE-17: a project manager has been assigned
+             */
+            has_delivery: boolean;
             /** Timeline */
             timeline: components["schemas"]["ActivityOut"][];
         };
@@ -894,6 +1035,166 @@ export interface components {
             probability?: number | null;
             /** Close Date */
             close_date?: string | null;
+        };
+        /**
+         * DeliveryDetail
+         * @description DLV-08. Who added and changed the delivery is empty until a project manager is assigned.
+         */
+        DeliveryDetail: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /**
+             * Is Active
+             * @description The deal's: a delivery is active when its deal is
+             */
+            is_active: boolean;
+            /**
+             * Deal Stage
+             * @enum {string}
+             */
+            deal_stage: "new" | "qualified" | "proposal" | "negotiation" | "won" | "lost";
+            /** Delivery Id */
+            delivery_id: number | null;
+            /** Project Manager */
+            project_manager: string | null;
+            /**
+             * Status
+             * @description RULE-18, worked out on every read
+             * @enum {string}
+             */
+            status: "not_started" | "started" | "work_in_progress" | "completed";
+            /** Latest Stage */
+            latest_stage: string | null;
+            /** Latest Percent */
+            latest_percent: number | null;
+            /** Latest Reported On */
+            latest_reported_on: string | null;
+            /** Organization Id */
+            organization_id: number;
+            /** Organization Name */
+            organization_name: string;
+            /** Contact Id */
+            contact_id: number | null;
+            /** Contact Name */
+            contact_name: string | null;
+            /** Value */
+            value: number;
+            /** Close Date */
+            close_date: string | null;
+            /** Created At */
+            created_at: string | null;
+            /** Updated At */
+            updated_at: string | null;
+            /** Created By Name */
+            created_by_name: string | null;
+            /** Updated By Name */
+            updated_by_name: string | null;
+            /**
+             * Updates
+             * @description Inactive ones included, latest first
+             */
+            updates: components["schemas"]["DeliveryUpdateOut"][];
+        };
+        /**
+         * DeliveryRow
+         * @description One row of the Deliveries table (RULE-17, DLV-01). `id` is the deal's.
+         */
+        DeliveryRow: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /**
+             * Is Active
+             * @description The deal's: a delivery is active when its deal is
+             */
+            is_active: boolean;
+            /**
+             * Deal Stage
+             * @enum {string}
+             */
+            deal_stage: "new" | "qualified" | "proposal" | "negotiation" | "won" | "lost";
+            /** Delivery Id */
+            delivery_id: number | null;
+            /** Project Manager */
+            project_manager: string | null;
+            /**
+             * Status
+             * @description RULE-18, worked out on every read
+             * @enum {string}
+             */
+            status: "not_started" | "started" | "work_in_progress" | "completed";
+            /** Latest Stage */
+            latest_stage: string | null;
+            /** Latest Percent */
+            latest_percent: number | null;
+            /** Latest Reported On */
+            latest_reported_on: string | null;
+        };
+        /** DeliveryStageOut */
+        DeliveryStageOut: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+        };
+        /** DeliveryUpdateChange */
+        DeliveryUpdateChange: {
+            /** Stage */
+            stage?: string | null;
+            /** Percent Complete */
+            percent_complete?: number | null;
+            /** Reported On */
+            reported_on?: string | null;
+        };
+        /** DeliveryUpdateCreate */
+        DeliveryUpdateCreate: {
+            /**
+             * Stage
+             * @description A delivery stage name, added if it's new
+             */
+            stage: string;
+            /** Percent Complete */
+            percent_complete: number;
+            /**
+             * Reported On
+             * Format: date
+             */
+            reported_on: string;
+        };
+        /** DeliveryUpdateOut */
+        DeliveryUpdateOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Created By Name */
+            created_by_name: string;
+            /** Updated By Name */
+            updated_by_name: string;
+            /** Id */
+            id: number;
+            /** Delivery Id */
+            delivery_id: number;
+            /** Stage */
+            stage: string;
+            /** Percent Complete */
+            percent_complete: number;
+            /**
+             * Reported On
+             * Format: date
+             */
+            reported_on: string;
+            /** Is Active */
+            is_active: boolean;
         };
         /** FollowUp */
         FollowUp: {
@@ -1115,6 +1416,11 @@ export interface components {
             industry?: string | null;
             /** Notes */
             notes?: string | null;
+        };
+        /** ProjectManagerIn */
+        ProjectManagerIn: {
+            /** Project Manager */
+            project_manager: string;
         };
         /** SearchResults */
         SearchResults: {
@@ -1911,6 +2217,255 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_deliveries_api_deliveries_get: {
+        parameters: {
+            query?: {
+                include_inactive?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryRow"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_delivery_api_deliveries__deal_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deal_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_project_manager_api_deliveries__deal_id__project_manager_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deal_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectManagerIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_update_api_deliveries__deal_id__updates_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deal_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeliveryUpdateCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryUpdateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_update_api_delivery_updates__update_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                update_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeliveryUpdateChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryUpdateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deactivate_update_api_delivery_updates__update_id__deactivate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                update_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryUpdateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reactivate_update_api_delivery_updates__update_id__reactivate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                update_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryUpdateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_stages_api_delivery_stages_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryStageOut"][];
                 };
             };
         };

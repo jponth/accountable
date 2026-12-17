@@ -142,3 +142,100 @@ def test_postgres_never_prepares_statements(monkeypatch):
     db.make_engine("postgresql+psycopg://u:p@pooler.supabase.com:6543/postgres")
     assert seen["connect_args"] == {"prepare_threshold": None}
     assert seen["pool_pre_ping"] is True
+
+
+# ---------------------------------------------------------------- deliveries
+
+
+@pytest.fixture
+def won_deal_id(engine, org_id):
+    values = _stamp(
+        name="Won", organization_id=org_id, stage="won", value=1, probability=100, position=1
+    )
+    with engine.begin() as conn:
+        return conn.execute(insert(db.deals).values(values)).inserted_primary_key[0]
+
+
+def _delivery(engine, deal_id: int) -> int:
+    values = _stamp(deal_id=deal_id, project_manager="Raj")
+    with engine.begin() as conn:
+        return conn.execute(insert(db.deliveries).values(values)).inserted_primary_key[0]
+
+
+def test_delivery_tables(engine):
+    """REC-08, REC-09, REC-10, decision 23: the columns, and a delivery has no is_active."""
+    assert set(db.deliveries.c.keys()) == {
+        "id",
+        "deal_id",
+        "project_manager",
+        "created_at",
+        "updated_at",
+        "created_by",
+        "updated_by",
+    }
+    assert set(db.delivery_updates.c.keys()) == {
+        "id",
+        "is_active",
+        "created_at",
+        "updated_at",
+        "created_by",
+        "updated_by",
+        "delivery_id",
+        "delivery_stage_id",
+        "percent_complete",
+        "reported_on",
+    }
+    assert set(db.delivery_stages.c.keys()) == {
+        "id",
+        "name",
+        "name_key",
+        "created_at",
+        "created_by",
+    }
+
+
+def test_one_delivery_per_deal(engine, won_deal_id):
+    """REC-08"""
+    _delivery(engine, won_deal_id)
+    with pytest.raises(IntegrityError):
+        _delivery(engine, won_deal_id)
+
+
+@pytest.mark.parametrize("percent", [-1, 101])
+def test_percent_complete_is_0_to_100(engine, won_deal_id, percent):
+    """REC-09"""
+    delivery_id = _delivery(engine, won_deal_id)
+    with engine.connect() as conn:
+        stage_id = conn.execute(select(db.delivery_stages.c.id)).scalars().first()
+    values = _stamp(
+        is_active=True,
+        delivery_id=delivery_id,
+        delivery_stage_id=stage_id,
+        percent_complete=percent,
+        reported_on=NOW.date(),
+    )
+    with pytest.raises(IntegrityError), engine.begin() as conn:
+        conn.execute(insert(db.delivery_updates).values(values))
+
+
+def test_stage_names_are_unique_ignoring_case(engine):
+    """REC-10, decision 24: "  BUILD " has the same key as Build, so it's refused."""
+    assert db.stage_key("  BUILD ") == db.stage_key("Build") == "build"
+    values = {"name": "BUILD", "name_key": db.stage_key("  BUILD "), "created_at": NOW}
+    with pytest.raises(IntegrityError), engine.begin() as conn:
+        conn.execute(insert(db.delivery_stages).values(created_by=ALEX.id, **values))
+
+
+def test_the_starting_stage_names_are_added_by_sample_data(engine):
+    """REC-10, decision 24"""
+    with engine.connect() as conn:
+        rows = conn.execute(
+            select(db.delivery_stages.c.name, db.delivery_stages.c.created_by).order_by(
+                db.delivery_stages.c.id
+            )
+        ).all()
+    assert [r.name for r in rows] == list(db.STARTING_DELIVERY_STAGES)
+    assert {r.created_by for r in rows} == {db.SAMPLE_USER_ID}
+    with engine.begin() as conn:
+        db.ensure_delivery_stages(conn)  # adding them again adds nothing
+        assert len(conn.execute(select(db.delivery_stages.c.id)).all()) == 5

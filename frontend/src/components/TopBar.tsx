@@ -1,4 +1,12 @@
-import { Building2, Columns3, Handshake, LayoutDashboard, Plus, Users } from "lucide-react";
+import {
+  Building2,
+  Columns3,
+  Handshake,
+  LayoutDashboard,
+  PackageCheck,
+  Plus,
+  Users,
+} from "lucide-react";
 import { useState } from "react";
 import { useSession } from "../api/auth";
 import { Link, NavLink, useNavigate } from "react-router-dom";
@@ -13,6 +21,7 @@ const SECTIONS = [
   { to: "/organizations", label: "Organizations", icon: Building2, end: false },
   { to: "/contacts", label: "Contacts", icon: Users, end: false },
   { to: "/deals", label: "Deals", icon: Handshake, end: false },
+  { to: "/deliveries", label: "Deliveries", icon: PackageCheck, end: false },
   { to: "/pipeline", label: "Pipeline", icon: Columns3, end: false },
 ];
 

@@ -9,7 +9,16 @@ from datetime import date, datetime, time, timedelta
 from sqlalchemy import Connection, Engine, insert, inspect, select, update
 
 from . import clock, db, rules
-from .db import SAMPLE_USER_ID, contacts, deals, users
+from .db import (
+    SAMPLE_USER_ID,
+    contacts,
+    deals,
+    deliveries,
+    delivery_stages,
+    delivery_updates,
+    stage_key,
+    users,
+)
 
 BY = SAMPLE_USER_ID
 
@@ -167,6 +176,19 @@ FOLLOW_UPS = [
 
 OPEN_PATH = ["qualified", "proposal", "negotiation"]
 
+PROJECT_MANAGERS = ["Raj Okafor", "Mei Chen", "Tessa Walsh", "Andre Silva", "Priya Lindqvist"]
+# SEED-14: the five starting delivery stages and one added name, with the range of percentage
+# reached at each, in the order the work goes
+DELIVERY_STEPS = [
+    ("Planning", 5, 15),
+    ("Design", 20, 35),
+    ("Data migration", 40, 50),
+    ("Build", 55, 75),
+    ("Test", 80, 95),
+    ("Handover", 100, 100),
+]
+STARTED_DELIVERIES, COMPLETED_DELIVERIES = 3, 2
+
 
 def _month_end(start: date) -> date:
     return clock.month_start(start, -1) - timedelta(days=1)
@@ -229,6 +251,7 @@ class _Seeder:
         rules.deactivate_organization(self.conn, self.org_ids[INACTIVE_ORG_INDEX], BY)
         rules.deactivate(self.conn, contacts, lone_contact["id"], BY)
         rules.deactivate(self.conn, deals, lone_deal["id"], BY)
+        self.add_deliveries()
 
     # ------------------------------------------------------------ organizations and contacts
 
@@ -391,6 +414,58 @@ class _Seeder:
                     update(deals).where(deals.c.id == deal_id).values(position=float(position))
                 )
 
+    # ------------------------------------------------------------ deliveries
+
+    def add_deliveries(self) -> None:
+        """SEED-14. The most recently won third are Not started, the next few Started, the two
+        won longest ago Completed, and the rest Work in progress, so every update can fall
+        after its deal's close date."""
+        won = self.conn.execute(
+            select(deals.c.id, deals.c.close_date)
+            .where(deals.c.stage == "won", deals.c.is_active.is_(True))
+            .order_by(deals.c.close_date.desc(), deals.c.id)
+        ).all()
+        not_started = len(won) // 3
+        started = won[not_started : not_started + STARTED_DELIVERIES]
+        in_progress = won[not_started + STARTED_DELIVERIES : len(won) - COMPLETED_DELIVERIES]
+        completed = won[len(won) - COMPLETED_DELIVERIES :]
+        for index, deal in enumerate([*started, *in_progress, *completed]):
+            delivery_id = self.add_delivery(deal, PROJECT_MANAGERS[index % len(PROJECT_MANAGERS)])
+            if deal in in_progress:
+                self.add_delivery_updates(delivery_id, deal.close_date, self.rng.randint(1, 4))
+            elif deal in completed:
+                self.add_delivery_updates(delivery_id, deal.close_date, len(DELIVERY_STEPS))
+
+    def add_delivery(self, deal, project_manager: str) -> int:
+        day = min(deal.close_date + timedelta(days=1), self.today)
+        values = {"deal_id": deal.id, "project_manager": project_manager}
+        statement = insert(deliveries).values(rules._stamp_new(values, BY, _at(day, self.rng)))
+        return self.conn.execute(statement.returning(deliveries.c.id)).scalar_one()
+
+    def add_delivery_updates(self, delivery_id: int, closed: date, count: int) -> None:
+        """The first `count` steps, dated after the close date and never after today, with
+        rising percentages. A Completed delivery takes every step, ending at 100%."""
+        days = _days_between(closed + timedelta(days=1), self.today, count, self.rng)
+        for (stage, low, high), day in zip(DELIVERY_STEPS[:count], days, strict=True):
+            values = {
+                "delivery_id": delivery_id,
+                "delivery_stage_id": self.delivery_stage_id(stage),
+                "percent_complete": self.rng.randint(low, high),
+                "reported_on": day,
+                "is_active": True,
+            }
+            stamp = rules._stamp_new(values, BY, _at(day, self.rng))
+            self.conn.execute(insert(delivery_updates).values(stamp))
+
+    def delivery_stage_id(self, name: str) -> int:
+        query = select(delivery_stages.c.id).where(delivery_stages.c.name_key == stage_key(name))
+        found = self.conn.execute(query).scalar()
+        if found is not None:
+            return found
+        values = {"name": name, "name_key": stage_key(name), "created_at": clock.now()}
+        statement = insert(delivery_stages).values(created_by=BY, **values)
+        return self.conn.execute(statement.returning(delivery_stages.c.id)).scalar_one()
+
     # ------------------------------------------------------------ activities
 
     def pick_lone_records(self) -> tuple[dict, dict]:
@@ -511,7 +586,7 @@ def main() -> None:
     with engine.connect() as conn:
         counts = {
             t.name: conn.execute(select(t.c.id)).all().__len__()
-            for t in (db.organizations, db.contacts, db.deals, db.activities)
+            for t in (db.organizations, db.contacts, db.deals, db.activities, db.deliveries)
         }
     print(f"Seeded {db.db_path()}: " + ", ".join(f"{n} {k}" for k, n in counts.items()))
 

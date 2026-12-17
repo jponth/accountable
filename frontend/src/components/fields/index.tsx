@@ -34,13 +34,15 @@ export type FieldDef = {
 
 export type FieldValue = string | boolean;
 
-type Props = {
+export type FieldProps = {
   field: FieldDef;
   id: string;
   value: FieldValue;
   error?: string;
   onChange: (value: FieldValue) => void;
 };
+
+type Props = FieldProps;
 
 function Frame({
   field,

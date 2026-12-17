@@ -23,6 +23,15 @@ test("every section and a detail page of each kind loads with data in under a se
   await expect(bar.getByText("Accountable")).toBeVisible();
   await expect(bar.getByRole("combobox", { name: "Search everything" })).toBeVisible();
   await expect(bar.getByRole("button", { name: "New deal" })).toBeVisible();
+  // APP-01: the six sections, in order
+  await expect(page.getByRole("navigation", { name: "Sections" }).getByRole("link")).toHaveText([
+    "Dashboard",
+    "Organizations",
+    "Contacts",
+    "Deals",
+    "Deliveries",
+    "Pipeline",
+  ]);
 
   async function timed(action: () => Promise<void>, ready: () => Promise<void>) {
     const start = Date.now();
@@ -35,6 +44,7 @@ test("every section and a detail page of each kind loads with data in under a se
     ["Organizations", "organizations"],
     ["Contacts", "contacts"],
     ["Deals", "deals"],
+    ["Deliveries", "deliveries"],
   ] as const) {
     const ms = await timed(
       () => nav(page, section).click(),
@@ -65,6 +75,15 @@ test("every section and a detail page of each kind loads with data in under a se
   expect(dashboard).toBeLessThan(1000);
 });
 
+test("the Deliveries tab opens the Deliveries page", async ({ page }) => {
+  // APP-01, APP-02
+  await page.goto("/");
+  await nav(page, "Deliveries").click();
+  await expect(page).toHaveURL(/\/deliveries$/);
+  await expect(page.getByRole("heading", { name: "Deliveries", level: 1 })).toBeVisible();
+  await expect(nav(page, "Deliveries")).toHaveAttribute("aria-current", "page");
+});
+
 test("refresh and the back button keep the current screen", async ({ page }) => {
   // APP-02
   await page.goto("/");
@@ -91,7 +110,7 @@ test("refresh and the back button keep the current screen", async ({ page }) => 
 
 test("the top bar stays on one line, inside the page, down to 1024px wide", async ({ page }) => {
   // FEEL-01, LAY-01
-  for (const width of [1024, 1100, 1181, 1261, 1440]) {
+  for (const width of [1024, 1100, 1101, 1181, 1260, 1261, 1380, 1381, 1440]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/");
     await expect(page.getByRole("button", { name: "New deal" })).toBeVisible();

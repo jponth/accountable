@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { ApiError } from "../api/client";
 import styles from "./Dialog.module.css";
 import { useReturnFocus } from "./useReturnFocus";
-import { Field, type FieldDef, type FieldValue } from "./fields";
+import { Field, type FieldDef, type FieldProps, type FieldValue } from "./fields";
 
 export type Values = Record<string, FieldValue>;
 
@@ -21,6 +21,8 @@ type Props = {
   submitLabel?: string;
   /** Short confirmation shown after saving, such as "Deal saved". */
   successMessage?: string;
+  /** Draw a field with its own control, such as a combobox. Return undefined for the usual. */
+  renderField?: (props: FieldProps) => React.ReactNode | undefined;
 };
 
 export function RecordDialog(props: Props) {
@@ -31,6 +33,11 @@ export function RecordDialog(props: Props) {
         <Dialog.Overlay className={styles.overlay} />
         <Dialog.Content
           onCloseAutoFocus={returnFocus}
+          onEscapeKeyDown={(event) => {
+            // Esc closes an open list inside the dialog first, then the dialog (FORM-02)
+            if ((event.target as HTMLElement | null)?.getAttribute("aria-expanded") === "true")
+              event.preventDefault();
+          }}
           onOpenAutoFocus={(event) => {
             // Start in the first field, not on the Close button.
             const first = (event.currentTarget as HTMLElement | null)?.querySelector<HTMLElement>(
@@ -92,6 +99,7 @@ function RecordForm({
   onSubmit,
   submitLabel = "Save",
   successMessage,
+  renderField,
 }: Props) {
   const formId = useId();
   const [values, setValues] = useState<Values>(initialValues);
@@ -154,20 +162,23 @@ function RecordForm({
             {formError}
           </p>
         )}
-        {fieldList.map((field) => (
-          <div
-            key={field.name}
-            className={field.full || field.type === "textarea" ? styles.full : undefined}
-          >
-            <Field
-              field={field}
-              id={`${formId}-${field.name}`}
-              value={values[field.name] ?? ""}
-              error={errors[field.name] || undefined}
-              onChange={(v) => change(field.name, v)}
-            />
-          </div>
-        ))}
+        {fieldList.map((field) => {
+          const fieldProps: FieldProps = {
+            field,
+            id: `${formId}-${field.name}`,
+            value: values[field.name] ?? "",
+            error: errors[field.name] || undefined,
+            onChange: (v) => change(field.name, v),
+          };
+          return (
+            <div
+              key={field.name}
+              className={field.full || field.type === "textarea" ? styles.full : undefined}
+            >
+              {renderField?.(fieldProps) ?? <Field {...fieldProps} />}
+            </div>
+          );
+        })}
         <div className={styles.footer}>
           <Dialog.Close className="btn" type="button">
             Cancel

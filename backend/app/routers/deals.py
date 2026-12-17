@@ -3,7 +3,7 @@ from sqlalchemy import Connection, case, select
 
 from .. import db, queries, rules, schemas
 from ..auth import User, current_user
-from ..db import STAGES, activities, contacts, deals
+from ..db import STAGES, activities, contacts, deals, deliveries
 from .common import many, one, read
 
 router = APIRouter(prefix="/deals", tags=["deals"])
@@ -42,6 +42,8 @@ def get_deal(deal_id: int, conn: Connection = Depends(read)):
         ).first()
     deal["contact_status"] = contact.status if contact else None
     deal["contact_is_active"] = contact.is_active if contact else None
+    delivery = select(deliveries.c.id).where(deliveries.c.deal_id == deal_id)
+    deal["has_delivery"] = conn.execute(delivery).first() is not None
     deal["timeline"] = many(
         conn, queries.visible_activities().where(activities.c.deal_id == deal_id)
     )

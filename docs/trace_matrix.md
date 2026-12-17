@@ -9,9 +9,9 @@ When a requirement or test changes, update the bracketed IDs in the plan that ow
 
 ## Summary
 
-- 150 requirements
-- 127 proved by automated tests (some also checked by hand)
-- 23 checked by hand only
+- 177 requirements
+- 153 proved by automated tests (some also checked by hand)
+- 24 checked by hand only
 - 0 gaps
 
 ## REC: Records
@@ -24,6 +24,9 @@ When a requirement or test changes, update the bracketed IDs in the plan that ow
 | REC-04 | Deal, value 0 to 1,000,000,000 | 1 | `test_db.py`, `test_api_*.py`, `RecordDialog.test.tsx`, manual | `test_postgres.py` (billion-dollar deals save and total on Postgres) runs only with `npm run test:postgres` |
 | REC-05 | When adding or editing a deal, the main-contact picker lists the chosen... | 1, 4 | `DealForm.test.tsx` |  |
 | REC-06 | Activity | 1 | `test_db.py`, `test_rules.py`, `test_api_*.py`, `activities.spec.ts` |  |
+| REC-08 | Delivery: one per deal, project manager, no `is_active` | pd 1 | `test_db.py`, `test_migrations.py`, `test_rules_deliveries.py` |  |
+| REC-09 | Delivery update: stage, percentage 0 to 100, date reported | pd 1 | `test_db.py`, `test_migrations.py`, `test_api_deliveries.py` |  |
+| REC-10 | Delivery stage: name unique ignoring case; five starting names by Sample data | pd 1 | `test_db.py`, `test_migrations.py`, `test_rules_deliveries.py`, manual | accented capitals on Postgres by `test_postgres.py`, with `npm run test:postgres` |
 
 ## RULE: Rules
 
@@ -45,13 +48,23 @@ When a requirement or test changes, update the bracketed IDs in the plan that ow
 | RULE-14 | Reactivating: the record becomes active again with every field and link as it... | 1, 4 | `test_rules.py`, `organizations.spec.ts`, `contacts.spec.ts`, `OrganizationsPage.test.tsx`, `OrganizationDetailPage.test.tsx`, `ContactDetailPage.test.tsx`, `DealDetailPage.test.tsx` |  |
 | RULE-15 | Inactive records are left out of: default table views, pickers for new links,... | 2 | `test_api_*.py`, `test_dashboard.py`, `organizations.spec.ts`, `activities.spec.ts` |  |
 | RULE-16 | Who: adding sets `created_by` and `updated_by` to the signed-in user; any change sets `updated_by`, including stage-change entries, won to customer and the cascade | mu 1 | `test_who.py`, `who.spec.ts` |  |
+| RULE-17 | Which deals have a delivery row: every active Won deal, plus every active deal with a delivery | pd 1, pd 3 | `test_rules_deliveries.py`, `test_api_deliveries.py`, `test_seed.py`, `deliveries.spec.ts` |  |
+| RULE-18 | Delivery status: Not started, Started, Work in progress, Completed, worked out from the active updates | pd 1, pd 2 | `test_rules_deliveries.py`, `deliveryStatus.test.ts`, `deal-delivery.spec.ts` |  |
+| RULE-19 | Update order: date reported, then when added | pd 1, pd 3 | `test_rules_deliveries.py`, `DeliveryDetailPage.test.tsx`, `deliveries.spec.ts`, manual | ties on one date on Postgres by `test_postgres.py`, with `npm run test:postgres` |
+| RULE-20 | Percentage never goes down, when adding, editing and reactivating | pd 1, pd 2 | `test_rules_deliveries.py`, `test_api_deliveries.py`, `DeliveryUpdateDialog.test.tsx`, `deal-delivery.spec.ts`, `deliveries.spec.ts` |  |
+| RULE-21 | Date reported can't be after today | pd 1, pd 2 | `test_rules_deliveries.py`, `test_api_deliveries.py`, `DeliveryUpdateDialog.test.tsx` |  |
+| RULE-22 | An update needs a project manager | pd 1, pd 2 | `test_rules_deliveries.py`, `test_api_deliveries.py`, `DealDetailPage.test.tsx`, `DeliveryDetailPage.test.tsx`, `deal-delivery.spec.ts` |  |
+| RULE-23 | A deal that leaves Won keeps its delivery, shown with its stage | pd 1, pd 3 | `test_rules_deliveries.py`, `test_api_deliveries.py`, `DealDetailPage.test.tsx`, `deliveries.spec.ts` |  |
+| RULE-24 | Reactivating an update that would break RULE-20 is refused | pd 1, pd 3 | `test_rules_deliveries.py`, `test_api_deliveries.py`, `DeliveryDetailPage.test.tsx`, `deliveries.spec.ts` |  |
+| RULE-25 | Who: the first project manager sets created_by, a change sets updated_by; updates don't change the delivery's | pd 1, pd 3 | `test_rules_deliveries.py`, `test_who.py`, `deliveries.spec.ts` |  |
+| RULE-26 | No timeline entries for delivery changes | pd 1 | `test_rules_deliveries.py` |  |
 
 ## APP: App shell and navigation
 
 | ID | Requirement | Phase | Proved by | Notes |
 |---|---|---|---|---|
-| APP-01 | The app has a top bar with the product name, the five sections, a global search box, a "New deal" button and the user menu | 3, dm 2, mu 3 | `smoke.spec.ts`, `deals.spec.ts`, `App.test.tsx`, `user-menu.spec.ts` | `App.test.tsx` also proves the user menu sits after "New deal" |
-| APP-02 | The URL reflects the screen, so refresh and the back button work (`/`,... | 3 | `smoke.spec.ts`, `App.test.tsx`, `ContactsPage.test.tsx` |  |
+| APP-01 | The app has a top bar with the product name, the six sections, a global search box, a "New deal" button and the user menu | 3, dm 2, mu 3, pd 3 | `smoke.spec.ts`, `deals.spec.ts`, `App.test.tsx`, `user-menu.spec.ts` | `App.test.tsx` also proves the user menu sits after "New deal" |
+| APP-02 | The URL reflects the screen, so refresh and the back button work (`/`,... | 3, pd 3 | `smoke.spec.ts`, `App.test.tsx`, `ContactsPage.test.tsx` | `/deliveries` and `/deliveries/:dealId` by `App.test.tsx` and `smoke.spec.ts` |
 | APP-03 | Light, dark, and a theme choice of Light, Dark or System; System is the default | dm 2, mu 3 | `theme.spec.ts`, `theme.test.ts` | nothing stored, an unknown value or blocked storage means System |
 | APP-04 | The theme is chosen in the user menu and switches at once; on System, a device change switches too | dm 2, mu 3 | `theme.spec.ts`, `theme.test.ts`, `UserMenu.test.tsx` | `page.emulateMedia` switches the device with no reload |
 | APP-05 | The browser remembers the choice, through refresh, restart and signing out, with no flash, including on System | dm 2, mu 3 | `theme.spec.ts`, `theme.test.ts` | `theme.spec.ts` proves the no-flash part with the app's scripts blocked, for a stored Dark and for System on a dark device |
@@ -74,8 +87,8 @@ When a requirement or test changes, update the bracketed IDs in the plan that ow
 | AUTH-07 | Sign out clears every record the browser holds; the next person never sees the last one's data | mu 1, mu 3 | `auth.test.ts`, `UserMenu.test.tsx`, `user-menu.spec.ts` | `user-menu.spec.ts` checks every request after Sam signs in carries Sam's token |
 | AUTH-08 | Every API route refuses without a valid token; only the built files, health, sign-in settings and local sign-in answer | mu 1 | `test_auth.py`, `test_serving.py`, `client.test.ts`, `auth.spec.ts` | the routes come from the OpenAPI list, so new ones are covered; Supabase's Data API gets no table: `test_postgres.py`, with `npm run test:postgres`, and on the live project by hand (manual) |
 | AUTH-09 | The user comes only from the checked token | mu 1 | `test_auth.py` |  |
-| AUTH-10 | Detail pages show who added it and who last changed it, and when | mu 1 | `AddedBy.test.tsx`, the three `*DetailPage.test.tsx`, `test_who.py`, `who.spec.ts` |  |
-| AUTH-11 | Each timeline entry and recent-activity row shows who added it | mu 1 | `Timeline.test.tsx`, `DashboardPage.test.tsx`, `test_who.py`, `who.spec.ts` |  |
+| AUTH-10 | Detail pages show who added it and who last changed it, and when | mu 1, pd 3 | `AddedBy.test.tsx`, the four `*DetailPage.test.tsx`, `test_who.py`, `who.spec.ts`, `deliveries.spec.ts` | a delivery only once a project manager is assigned |
+| AUTH-11 | Each timeline entry, recent-activity row and delivery update shows who added it | mu 1, pd 3 | `Timeline.test.tsx`, `DashboardPage.test.tsx`, `DeliveryDetailPage.test.tsx`, `test_who.py`, `who.spec.ts`, `deliveries.spec.ts` |  |
 | AUTH-12 | Local mode: Alex Morgan and Sam Patel, password `local-only` | mu 1 | `test_auth.py`, `auth.test.ts`, every e2e spec (signed in by `global-setup.ts`) |  |
 | AUTH-13 | A "Local mode" tag beside the wordmark on every screen, sign-in included | mu 1 | `SignInPage.test.tsx`, `App.test.tsx`, `auth.spec.ts` |  |
 | AUTH-14 | An anonymous Supabase session's token is refused | mu 1 | `test_auth.py`, manual | the Supabase project's sign-up and anonymous settings checked by hand (mu 1) |
@@ -121,6 +134,22 @@ When a requirement or test changes, update the bracketed IDs in the plan that ow
 | DEAL-01 | Table with name, organization, main contact, stage, value, probability,... | 2, 4 | `test_api_*.py`, `deals.spec.ts`, `DealsPage.test.tsx` |  |
 | DEAL-02 | A late deal's close date shows in Raspberry with a "Late" badge | 2, 4 | `deals.spec.ts`, `DealDetailPage.test.tsx`, `DealsPage.test.tsx` |  |
 | DEAL-03 | Detail page: fields, links, timeline, "Log activity" | 4 | `test_api_*.py`, `deals.spec.ts`, `activities.spec.ts`, `DealDetailPage.test.tsx` |  |
+| DEAL-04 | A Won deal, or one with a delivery, shows a Delivery panel with its status, project manager, latest update and actions | pd 2 | `DealDetailPage.test.tsx`, `test_api_deliveries.py`, `deal-delivery.spec.ts`, `a11y.spec.ts` |  |
+
+## DLV: Deliveries screen
+
+| ID | Requirement | Phase | Proved by | Notes |
+|---|---|---|---|---|
+| DLV-01 | Table: deal name, status, project manager, stage, percentage, date reported | pd 1, pd 3 | `test_api_deliveries.py`, `DeliveriesPage.test.tsx`, `deliveries.spec.ts` |  |
+| DLV-02 | Status as a pill; sorts in progress order; starts sorted that way, then by name | pd 3 | `deliveryStatus.test.ts`, `DeliveriesPage.test.tsx`, `deliveries.spec.ts` |  |
+| DLV-03 | A deal that isn't Won shows "Now in <stage>" beside its name | pd 3 | `test_api_deliveries.py`, `DeliveriesPage.test.tsx`, `deliveries.spec.ts` |  |
+| DLV-04 | Search matches every column as shown | pd 3 | `DataTable.test.tsx`, `DeliveriesPage.test.tsx`, `deliveries.spec.ts` |  |
+| DLV-05 | No New button; a row's menu has Assign or Change project manager, and Add update | pd 3 | `DataTable.test.tsx`, `DeliveriesPage.test.tsx`, `deliveries.spec.ts` |  |
+| DLV-06 | Show inactive adds inactive deals' deliveries, with no Reactivate | pd 3 | `test_api_deliveries.py`, `DataTable.test.tsx`, `DeliveriesPage.test.tsx`, `deliveries.spec.ts` |  |
+| DLV-07 | The empty state reads "No won deals to deliver yet" | pd 3 | `DeliveriesPage.test.tsx` |  |
+| DLV-08 | Detail page: header, details, updates latest first with Edit, Deactivate and Show inactive | pd 1, pd 3 | `test_api_deliveries.py`, `DeliveryDetailPage.test.tsx`, `deliveries.spec.ts`, `a11y.spec.ts` |  |
+| DLV-09 | The project manager dialog: one required field, "Project manager saved" | pd 1, pd 2 | `test_api_deliveries.py`, `ProjectManagerDialog.test.tsx`, `deal-delivery.spec.ts`, `deliveries.spec.ts` |  |
+| DLV-10 | The update dialog: Stage (a list that takes typing), percentage, date (today by default); "Update saved" | pd 1, pd 2 | `test_api_deliveries.py`, `DeliveryUpdateDialog.test.tsx`, `DeliveryStagePicker.test.tsx`, `deal-delivery.spec.ts`, `a11y.spec.ts` |  |
 
 ## PIPE: Pipeline screen
 
@@ -148,10 +177,10 @@ When a requirement or test changes, update the bracketed IDs in the plan that ow
 
 | ID | Requirement | Phase | Proved by | Notes |
 |---|---|---|---|---|
-| TBL-01 | A search box that matches any text column | 3 | `DataTable.test.tsx`, `organizations.spec.ts` |  |
-| TBL-02 | Columns sort by clicking the heading; a second click reverses the sort | 3 | `DataTable.test.tsx`, `organizations.spec.ts`, `DealsPage.test.tsx` |  |
+| TBL-01 | A search box that matches any text column | 3, pd 3 | `DataTable.test.tsx`, `organizations.spec.ts` |  |
+| TBL-02 | Columns sort by clicking the heading; a second click reverses the sort | 3, pd 3 | `DataTable.test.tsx`, `organizations.spec.ts`, `DealsPage.test.tsx` |  |
 | TBL-03 | "New" button, plus Edit and Deactivate on each row | 3 | `organizations.spec.ts`, `contacts.spec.ts`, `OrganizationsPage.test.tsx`, `ContactsPage.test.tsx`, `DealsPage.test.tsx` |  |
-| TBL-04 | "Show inactive" toggle | 3 | `DataTable.test.tsx`, `organizations.spec.ts` |  |
+| TBL-04 | "Show inactive" toggle | 3, pd 3 | `DataTable.test.tsx`, `organizations.spec.ts` |  |
 | TBL-05 | Clicking a row opens its detail page | 3 | `DataTable.test.tsx`, `contacts.spec.ts` |  |
 
 ## TL: Timelines
@@ -166,9 +195,9 @@ When a requirement or test changes, update the bracketed IDs in the plan that ow
 
 | ID | Requirement | Phase | Proved by | Notes |
 |---|---|---|---|---|
-| FORM-01 | Add and edit open in a dialog, with required fields marked and errors shown... | 3 | `RecordDialog.test.tsx`, `organizations.spec.ts` |  |
-| FORM-02 | Esc closes the dialog | 3 | `RecordDialog.test.tsx` |  |
-| FORM-03 | Saving shows a short confirmation ("Deal saved") | 3 | `organizations.spec.ts`, `deals.spec.ts`, `activities.spec.ts`, `OrganizationsPage.test.tsx`, `ContactDetailPage.test.tsx`, `DealsPage.test.tsx` | the e2e specs wait on the \"Organization saved\", \"Deal saved\" and \"Follow-up done\" toasts |
+| FORM-01 | Add and edit open in a dialog, with required fields marked and errors shown... | 3 | `RecordDialog.test.tsx`, `organizations.spec.ts`, `ProjectManagerDialog.test.tsx`, `DeliveryUpdateDialog.test.tsx` |  |
+| FORM-02 | Esc closes the dialog | 3 | `RecordDialog.test.tsx`, `ProjectManagerDialog.test.tsx`, `DeliveryUpdateDialog.test.tsx` |  |
+| FORM-03 | Saving shows a short confirmation ("Deal saved") | 3 | `organizations.spec.ts`, `deals.spec.ts`, `activities.spec.ts`, `OrganizationsPage.test.tsx`, `ContactDetailPage.test.tsx`, `DealsPage.test.tsx`, `ProjectManagerDialog.test.tsx`, `DeliveryUpdateDialog.test.tsx` | the e2e specs wait on the \"Organization saved\", \"Deal saved\" and \"Follow-up done\" toasts |
 
 ## SEED: Sample data
 
@@ -186,18 +215,19 @@ When a requirement or test changes, update the bracketed IDs in the plan that ow
 | SEED-10 | Values range from $2,000 to $150,000 | 1 | `test_seed.py` |  |
 | SEED-11 | About 150 activities across contacts and deals, including stage-change entries... | 1 | `test_seed.py` |  |
 | SEED-12 | One inactive organization (with its contacts and open deals cascaded, and at... | 1 | `test_seed.py` |  |
-| SEED-13 | Every sample record and activity is added by "Sample data" | mu 1 | `test_seed.py`, `test_migrations.py`, `who.spec.ts` |  |
+| SEED-13 | Every sample record and activity, deliveries included, is added by "Sample data" | mu 1, pd 1 | `test_seed.py`, `test_migrations.py`, `who.spec.ts` |  |
+| SEED-14 | Deliveries for the won deals: about a third Not started, a few Started, most Work in progress, 2 Completed, dated after the close date | pd 1 | `test_seed.py`, `deliveries.spec.ts` | the seed was also checked at 58 different "today"s by hand during Build |
 
 ## NFR: Non-functional
 
 | ID | Requirement | Phase | Proved by | Notes |
 |---|---|---|---|---|
 | NFR-01 | Runs with `npm run dev`: against Supabase with the settings, in local mode without them | 0, 8, mu 1 | `smoke.spec.ts`, manual | the e2e runs are local mode; Supabase sign-in by hand (mu 1); "no internet" by hand with the network off |
-| NFR-02 | Every screen loads, and every action responds, in under a second, here and on Render once awake | 2, mu 1 | `test_speed.py`, `smoke.spec.ts`, manual | signed in; Render by hand |
-| NFR-03 | Keyboard: every action can be done by keyboard, focus is always visible,... | 7 | `RecordDialog.test.tsx`, `pipeline.spec.ts`, `a11y.spec.ts`, `PipelinePage.test.tsx` |  |
+| NFR-02 | Every screen loads, and every action responds, in under a second, here and on Render once awake | 2, mu 1, pd 1 | `test_speed.py`, `smoke.spec.ts`, manual | signed in; the delivery routes too; Render by hand |
+| NFR-03 | Keyboard: every action can be done by keyboard, focus is always visible,... | 7, pd 2 | `RecordDialog.test.tsx`, `pipeline.spec.ts`, `a11y.spec.ts`, `PipelinePage.test.tsx`, `DeliveryStagePicker.test.tsx`, `DeliveryUpdateDialog.test.tsx` | the stage list by arrows, Enter and Esc; Esc closes the list before the dialog |
 | NFR-04 | Text contrast is at least 4.5:1, or 3:1 for large text | 7, dm 1 | `a11y.spec.ts`, `tokens.test.ts` | axe runs in both modes; `tokens.test.ts` checks every text and background token pair in both modes |
 | NFR-05 | No errors in the browser console, apart from a named request a test expects to be refused | 7 | every e2e spec (console check in `fixtures.ts`), `console-check.spec.ts` | `console-check.spec.ts` shows any other error still fails a test |
-| NFR-06 | One web service on Render: FastAPI serves the built frontend and the API, migrations at every start, `render.yaml` | mu 1 | `test_serving.py`, `test_migrations.py`, `test_db.py`, manual | the deployed app by hand; `test_postgres.py` (migrations, sample data and the main routes on Postgres, also through a transaction pooler) needs `ACCOUNTABLE_TEST_POSTGRES_URL` and was run by hand on 2026-12-15; `test_db.py` checks no prepared statements for Supabase's pooler |
+| NFR-06 | One web service on Render: FastAPI serves the built frontend and the API, migrations at every start, `render.yaml` | mu 1, pd 1 | `test_serving.py`, `test_migrations.py`, `test_db.py`, manual | the deployed app by hand; `test_postgres.py` (migrations, sample data and the main routes on Postgres, also through a transaction pooler) needs `ACCOUNTABLE_TEST_POSTGRES_URL` and was run by hand on 2026-12-15 and 2026-12-16 (with the delivery tables); `test_db.py` checks no prepared statements for Supabase's pooler |
 | NFR-07 | On Render, the app refuses to start without all three settings | mu 1 | `test_settings.py` |  |
 | NFR-08 | Three settings, all or none, never in the repo; names the missing ones | mu 1 | `test_settings.py`, manual | `render.yaml` holds no values: by review |
 | NFR-09 | The built app runs here as Render runs it, with one command | mu 1 | manual | `npm start` with the real `.env` |
@@ -208,7 +238,7 @@ When a requirement or test changes, update the bracketed IDs in the plan that ow
 
 | ID | Requirement | Phase | Proved by | Notes |
 |---|---|---|---|---|
-| FEEL-01 | Calm, confident, and focused on data, at a fairly dense, analyst-style density; usable down to 1024px | 8, dm 4 | `smoke.spec.ts`, manual | the top bar's fit at 1024, 1100, 1181, 1261 and 1440px by test; the rest by eye at hand-over, against the C mockups; dark mode by eye in dm 4 |
+| FEEL-01 | Calm, confident, and focused on data, at a fairly dense, analyst-style density; usable down to 1024px | 8, dm 4, pd 3 | `smoke.spec.ts`, manual | the top bar's fit, with six tabs, at 1024, 1100, 1101, 1181, 1260, 1261, 1380, 1381 and 1440px by test; the rest by eye at hand-over, against the C mockups; dark mode by eye in dm 4 |
 
 ## TYPE: Typography
 
@@ -229,6 +259,7 @@ When a requirement or test changes, update the bracketed IDs in the plan that ow
 | COL-05 | Brand fills are the same in both modes, and so is the text on them | dm 1 | `tokens.test.ts` | that stage colors carry no text, by code review |
 | COL-06 | Shadows, focus ring and the dialog scrim are tokens too | dm 1 | `tokens.test.ts` | the focus ring color also in `a11y.spec.ts` |
 | COL-07 | In dark mode, charts keep their series colors | dm 3 | `theme.spec.ts`, `chartTheme.test.ts` | tooltips and the current month's bar by eye in dm 4 |
+| COL-08 | Delivery status as a tinted pill, with no new tokens | pd 2 | `DeliveryStatusPill.test.tsx`, `a11y.spec.ts`, manual | the colors by ui-check in both modes |
 
 ## SURF: Surfaces and shapes
 
@@ -244,7 +275,7 @@ When a requirement or test changes, update the bracketed IDs in the plan that ow
 
 | ID | Requirement | Phase | Proved by | Notes |
 |---|---|---|---|---|
-| LAY-01 | Top bar: on the page background; wordmark, Local mode tag, tabs, search, New deal, user menu circle; one line down to 1024px | 0, dm 2, mu 3 | `App.test.tsx`, `smoke.spec.ts`, manual | the order and the tag by test; one line, inside the page, at 1024 to 1440px by `smoke.spec.ts`; the look by eye and ui-check |
+| LAY-01 | Top bar: on the page background; wordmark, Local mode tag, tabs, search, New deal, user menu circle; one line down to 1024px | 0, dm 2, mu 3, pd 3 | `App.test.tsx`, `smoke.spec.ts`, manual | the order and the tag by test; one line, inside the page, at 1024 to 1440px by `smoke.spec.ts`; the look by eye and ui-check |
 | LAY-02 | Content: max width 1440px, 32px side padding, 18px gap between panels | 0 | manual | by eye at hand-over |
 | LAY-03 | Dashboard | 6, dm 4 | manual | by eye, against `c-ledger-dashboard.png`; dark mode in `docs/changes/dark-mode/dashboard-dark.png` |
 | LAY-04 | List pages: title on the left with the "New" button on the right | 4 | manual | by eye at hand-over |
@@ -252,6 +283,7 @@ When a requirement or test changes, update the bracketed IDs in the plan that ow
 | LAY-06 | Pipeline: the open totals sit top right above the board | 5, dm 4 | manual | by eye, against `c-ledger-pipeline.png`; dark mode, including a lifted card, in dm 4 |
 | LAY-07 | Sign-in screen: one centered panel with wordmark, tagline, fields, button; error panel; note below | mu 1 | `SignInPage.test.tsx`, manual | the look by ui-check |
 | LAY-08 | User menu: a 240px panel menu under the button, groups spaced apart | mu 3 | manual | by ui-check in both modes |
+| LAY-09 | Deliveries: the list as LAY-04 with a 64px percentage bar; the detail page as LAY-05 with a striped list of updates | pd 3 | manual | by eye and ui-check in both modes |
 
 ## LIB: Components and libraries
 

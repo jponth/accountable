@@ -17,6 +17,7 @@ def test_every_get_is_fast(seeded_client):
     org = c.get("/api/organizations").json()[0]["id"]
     contact = c.get("/api/contacts").json()[0]["id"]
     deal = c.get("/api/deals").json()[0]["id"]
+    delivery = c.get("/api/deliveries").json()[-1]["id"]
     paths = [
         "/api/organizations",
         "/api/organizations?include_inactive=true",
@@ -32,6 +33,10 @@ def test_every_get_is_fast(seeded_client):
         "/api/dashboard",
         "/api/followups",
         "/api/search?q=an",
+        "/api/deliveries",
+        "/api/deliveries?include_inactive=true",
+        f"/api/deliveries/{delivery}",
+        "/api/delivery-stages",
     ]
     for path in paths:
         start = time.perf_counter()

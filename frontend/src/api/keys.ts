@@ -17,6 +17,12 @@ export const keys = {
     list: (includeInactive = false) => ["deals", "list", { includeInactive }] as const,
     detail: (id: number) => ["deals", "detail", id] as const,
   },
+  deliveries: {
+    all: ["deliveries"] as const,
+    list: (includeInactive = false) => ["deliveries", "list", { includeInactive }] as const,
+    detail: (dealId: number) => ["deliveries", "detail", dealId] as const,
+  },
+  deliveryStages: () => ["deliveryStages"] as const,
   activities: {
     all: ["activities"] as const,
   },

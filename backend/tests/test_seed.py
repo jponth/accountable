@@ -216,3 +216,53 @@ def test_startup_seeds_only_an_empty_database(db_file):
     names = [o["name"] for o in _rows(engine, organizations)]
     assert len(names) == 16
     assert "Kept" in names
+
+
+def _delivery_rows(engine):
+    from backend.app import queries
+
+    with engine.connect() as conn:
+        return [dict(r) for r in conn.execute(queries.delivery_rows()).mappings()]
+
+
+def test_deliveries_shape(seeded, engine, pinned_today):
+    """SEED-14: every won deal listed; all four statuses, Completed twice, about a third Not
+    started; percentages rise by date; dates after the close date and never after today."""
+    from backend.app.db import deliveries, delivery_stages, delivery_updates
+
+    won = [d for d in seeded["deals"] if d["is_active"] and d["stage"] == "won"]
+    listed = _delivery_rows(engine)
+    assert {r["id"] for r in listed} == {d["id"] for d in won}
+    statuses = Counter(r["status"] for r in listed)
+    assert set(statuses) == {"not_started", "started", "work_in_progress", "completed"}
+    assert statuses["completed"] == 2
+    assert abs(statuses["not_started"] - len(won) / 3) <= 1
+    assert statuses["work_in_progress"] > statuses["started"]
+
+    close = {d["id"]: d["close_date"] for d in won}
+    delivery_deal = {r["id"]: r["deal_id"] for r in _rows(engine, deliveries)}
+    updates = _rows(engine, delivery_updates)
+    per_delivery: dict[int, list[dict]] = {}
+    for update in updates:
+        per_delivery.setdefault(update["delivery_id"], []).append(update)
+        assert close[delivery_deal[update["delivery_id"]]] < update["reported_on"] <= pinned_today
+    for found in per_delivery.values():
+        ordered = sorted(found, key=lambda u: (u["reported_on"], u["id"]))
+        percents = [u["percent_complete"] for u in ordered]
+        assert percents == sorted(percents)
+    in_progress = [r for r in listed if r["status"] == "work_in_progress"]
+    assert all(1 <= len(per_delivery[r["delivery_id"]]) <= 4 for r in in_progress)
+
+    stage_names = {s["id"]: s["name"] for s in _rows(engine, delivery_stages)}
+    used = {stage_names[u["delivery_stage_id"]] for u in updates}
+    assert used == {*db.STARTING_DELIVERY_STAGES, "Data migration"}
+
+
+def test_deliveries_are_added_by_sample_data(seeded, engine):
+    """SEED-13"""
+    from backend.app.db import deliveries, delivery_stages, delivery_updates
+
+    for table in (deliveries, delivery_updates):
+        for row in _rows(engine, table):
+            assert (row["created_by"], row["updated_by"]) == (SAMPLE_USER_ID, SAMPLE_USER_ID)
+    assert {s["created_by"] for s in _rows(engine, delivery_stages)} == {SAMPLE_USER_ID}

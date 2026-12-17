@@ -62,3 +62,24 @@
   background: var(--secondary-tint);
   color: var(--secondary-text);
 }
+
+/* COL-08: delivery status, with the contact-status tints and no new tokens */
+.notStarted {
+  background: var(--hover);
+  color: var(--ink-muted);
+}
+
+.started {
+  background: var(--info-tint);
+  color: var(--info-strong);
+}
+
+.workInProgress {
+  background: var(--secondary-tint);
+  color: var(--secondary-text);
+}
+
+.completed {
+  background: var(--primary-tint);
+  color: var(--primary-text);
+}

@@ -1,0 +1,73 @@
+/* DLV-03: the deal's current stage beside its name, when it isn't Won */
+.stageNote {
+  color: var(--ink-muted);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.updatesHead {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.updatesTools {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+/* LAY-09: a striped list like the dashboard's */
+.updates {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.update {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) auto minmax(0, 0.8fr) auto;
+  align-items: center;
+  gap: 4px 16px;
+  padding: 10px 12px;
+  border-radius: 8px;
+}
+
+.update:nth-child(odd) {
+  background: var(--soft);
+}
+
+.inactive .stage,
+.inactive .when {
+  color: var(--ink-muted);
+}
+
+.stage {
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.who {
+  font-size: 12px;
+  color: var(--ink-muted);
+  font-weight: 400;
+}
+
+.when {
+  white-space: nowrap;
+}
+
+.rowActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 2px;
+}
+
+.waiting {
+  color: var(--ink-muted);
+  padding: 6px 2px;
+}

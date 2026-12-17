@@ -1,6 +1,6 @@
 # Status
 
-## Current stage: multi-user built on branch `multi-user` (`docs/changes/multi-user/plan.md`, Phases 1 to 3), automated checks passing; the by-hand checks against Supabase and Render are still to do
+## Current stage: project_delivery built on branch `project_delivery` (`docs/changes/project_delivery/plan.md`, all three phases), automated checks and the Postgres tests passing; next the review, then the hand checks on the shared app after the merge
 
 ## Run it
 
@@ -224,6 +224,16 @@ Independent review of `multi-user` (2026-12-15, `docs/INDEPENDENT_REVIEW.md`, ag
 Each new test was made to fail on the old code once (keys handling narrowed back, the storage listener off, unrelated console errors injected), then the code put back. `npm run test:postgres` ran the Postgres tests, including the new browser-role, long-name and billion-dollar ones. Still by hand: the Data API check on the live project (plan, "Checked by hand").
 
 Spec for `project_delivery` (2026-12-16): intent refined with the user (`docs/changes/project_delivery/intent.md`). New area file `docs/specs/deliveries.md` (REC-08, REC-09, REC-10, RULE-17, RULE-18, RULE-19, RULE-20, RULE-21, RULE-22, RULE-23, RULE-24, RULE-25, RULE-26, DLV-01, DLV-02, DLV-03, DLV-04, DLV-05, DLV-06, DLV-07, DLV-08, DLV-09, DLV-10, decisions 21, 22, 23, 24); updated `docs/spec.md`, `records.md`, `deals.md` (DEAL-04), `app-shell.md` (APP-01, six sections), `accounts.md` (AUTH-10, AUTH-11), `tables-and-forms.md`, `sample-data.md` (SEED-13, SEED-14) and `design.md` (LAY-01, COL-08, LAY-09, no new tokens). Plan written (`docs/changes/project_delivery/plan.md`, 2026-12-16): three phases (backend; the Deals screen; the Deliveries tab), seven parts. While planning, DEAL-04 gained "Assign project manager", "Change project manager" and "Add update" on the deal's page, because the plan's phase 2 puts them there, and decision 23 now says an inactive deal's delivery can't be changed. Next: approve the plan, then Build phase 1.
+
+Build `project_delivery` phase 1, part A, the package split (2026-12-16): `rules.py` and `schemas.py` are now packages, one file per record, with `__init__.py` re-exporting every old name. Move only: the generated `schema.d.ts` is unchanged. Two departures, in `plan.md`: `schemas/` also has `dashboard.py` and `search.py`, and `test_rules.py`'s rollback test patches `insert` in `rules/deals.py`. `npm run check` passes (221 backend, 196 frontend, 78 end-to-end).
+
+Build `project_delivery`, phases 1, 2 and 3 (2026-12-16), built straight through with the commits left to the user:
+- Phase 1, backend: the `deliveries`, `delivery_updates` and `delivery_stages` tables and migration `0005` (row-level security on the three tables on Postgres); `rules/deliveries.py`, `schemas/deliveries.py`, the delivery reads in `queries.py` and `routers/deliveries.py`; sample deliveries (SEED-14). The seed was checked at 58 different "today"s: every update after its deal's close date and never in the future, all four statuses each time.
+- Phase 2, the deal's Delivery panel (DEAL-04), with the project manager and update dialogs and the stage combobox (`downshift`).
+- Phase 3, the Deliveries tab: list and detail pages, `DataTable` search by shown text and row menus, the sixth tab in the top bar.
+- Departures, all in `plan.md`'s "Departures during Build": `has_delivery` on the deal detail, so an open deal's page doesn't log a 404; `RecordDialog`'s `renderField` and Esc on an open list; `DataTable`'s `afterName`; a refused reactivation shows its reason; the top bar's 1380px step, now in LAY-01.
+- ui-check, run on a seeded throwaway database, found the percentage bars never filled and the Stage list was cut off by the dialog's edge; both fixed, with end-to-end checks that failed before the fix, plus the deal panel's indented figure (see `plan.md`). It also noted, not changed: the date field shows the browser's own date format, the search placeholder is cut short at 1024px, and one sample deal is named "Northwind crm rollout".
+- Checks: `npm run check` passes (266 backend, 245 frontend, 91 end-to-end). `npm run test:postgres` passed twice, at the end of phase 1 and of phase 3 (13 tests, including row-level security on every table, ties on one date and accented stage names); the row-level security test was made to fail once with `0005`'s lock-down taken out. `docs/trace_matrix.md` has rows for every new ID (177 requirements, 0 gaps), and `docs/TECH_STACK.md` describes the packages, tables and routes.
 
 ## Next
 

@@ -19,6 +19,8 @@ const columns: Column<Row>[] = [
   { accessorKey: "value", header: "Value", meta: { align: "right" } },
 ];
 
+const WORDS: Record<number, string> = { 50: "fifty", 100: "one", 200: "two", 300: "three" };
+
 function Where() {
   return <p data-testid="where">{useLocation().pathname}</p>;
 }
@@ -101,5 +103,52 @@ describe("DataTable", () => {
     const { user } = setup();
     await user.click(screen.getByRole("cell", { name: "York" }));
     expect(screen.getByTestId("where")).toHaveTextContent("/things/3");
+  });
+
+  it("searches a column's shown text, and sorts by its raw value (DLV-04)", async () => {
+    const shown: Column<Row>[] = [
+      columns[0],
+      {
+        accessorKey: "value",
+        header: "Value",
+        // As text these sort two, three, one; as numbers 300, 200, 100
+        meta: { searchValue: (r) => WORDS[r.value] },
+      },
+    ];
+    const { user } = setup({ columns: shown });
+    await user.type(screen.getByRole("searchbox"), "two");
+    expect(names()).toEqual(["Charlie"]);
+    await user.clear(screen.getByRole("searchbox"));
+    await user.type(screen.getByRole("searchbox"), "200");
+    expect(screen.getByText("No matches")).toBeInTheDocument();
+    await user.clear(screen.getByRole("searchbox"));
+    await user.click(screen.getByRole("button", { name: "Value" }));
+    expect(names()).toEqual(["Bravo", "Charlie", "Alpha"]);
+  });
+
+  it("puts row actions in a menu, on active rows only (DLV-05)", async () => {
+    const assign = vi.fn();
+    const { user } = setup({
+      onEdit: undefined,
+      onDeactivate: undefined,
+      onReactivate: undefined,
+      rowActions: (r) => [{ label: "Assign", onSelect: () => assign(r.name) }],
+      afterName: (r) => (r.id === 1 ? <span>Now elsewhere</span> : null),
+    });
+    expect(screen.getByRole("row", { name: /Bravo/ })).toHaveTextContent("Now elsewhere");
+    await user.click(screen.getByRole("button", { name: "Actions for Bravo" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Assign" }));
+    expect(assign).toHaveBeenCalledWith("Bravo");
+    expect(screen.getByTestId("where")).toHaveTextContent("/things");
+    await user.click(screen.getByRole("switch", { name: "Show inactive" }));
+    const inactive = screen.getByRole("row", { name: /Delta/ });
+    expect(within(inactive).queryAllByRole("button")).toHaveLength(0);
+  });
+
+  it("has no Reactivate without onReactivate (DLV-06)", async () => {
+    const { user } = setup({ onReactivate: undefined });
+    await user.click(screen.getByRole("switch", { name: "Show inactive" }));
+    const row = screen.getByRole("row", { name: /Delta/ });
+    expect(within(row).queryByRole("button", { name: /Reactivate/ })).toBeNull();
   });
 });

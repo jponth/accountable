@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { toast } from "sonner";
+import { ApiError } from "../api/client";
 import { ConfirmDialog } from "./ConfirmDialog";
 
 type Target = { id: number; name: string };
@@ -36,8 +37,10 @@ export function useDeactivation<T extends Target>({
     try {
       await setActive({ id: row.id, active: true });
       toast.success(`${row.name} reactivated`);
-    } catch {
-      toast.error(`Couldn't reactivate ${row.name}. Try again.`);
+    } catch (error) {
+      // A rule that refuses it, such as RULE-24, says why
+      const reason = error instanceof ApiError ? Object.values(error.fieldErrors)[0] : undefined;
+      toast.error(reason ?? `Couldn't reactivate ${row.name}. Try again.`);
     }
   }
 

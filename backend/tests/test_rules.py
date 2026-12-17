@@ -5,6 +5,7 @@ from sqlalchemy import select
 
 from backend.app import rules
 from backend.app.db import activities, contacts, deals, organizations
+from backend.app.rules import deals as deal_rules
 
 from .conftest import ALEX, PINNED_TODAY
 
@@ -330,7 +331,7 @@ def test_failed_move_rolls_back(make, engine, monkeypatch):
     def boom(*args, **kwargs):
         raise RuntimeError("disk full")
 
-    monkeypatch.setattr(rules, "insert", boom)
+    monkeypatch.setattr(deal_rules, "insert", boom)
     with pytest.raises(RuntimeError), engine.begin() as conn:
         rules.move_deal(conn, deal, "won", None, None, user_id=ALEX.id)
     assert dict(make.row(deals, deal)) == before

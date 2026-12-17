@@ -29,6 +29,14 @@ export type ActivityType = Activity["type"];
 export type FollowUp = S["FollowUp"];
 export type FollowUps = S["FollowUps"];
 
+export type DeliveryRow = S["DeliveryRow"];
+export type DeliveryDetail = S["DeliveryDetail"];
+export type DeliveryUpdate = S["DeliveryUpdateOut"];
+export type DeliveryUpdateCreate = S["DeliveryUpdateCreate"];
+export type DeliveryUpdateChange = S["DeliveryUpdateChange"];
+export type DeliveryStage = S["DeliveryStageOut"];
+export type DeliveryStatus = DeliveryRow["status"];
+
 export type Dashboard = S["Dashboard"];
 export type MonthFigure = S["MonthFigure"];
 export type FunnelStep = S["FunnelStep"];

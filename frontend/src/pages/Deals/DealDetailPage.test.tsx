@@ -3,14 +3,22 @@ import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router-dom";
 import { Toaster } from "sonner";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { DealDetail } from "../../api/types";
-import { activity, dealDetail } from "../../test/fixtures";
+import type { DealDetail, DeliveryDetail } from "../../api/types";
+import {
+  activity,
+  dealDetail,
+  deliveryDetail,
+  deliveryStages,
+  notStartedDetail,
+} from "../../test/fixtures";
 import { mockFetch, renderWithClient } from "../../test/render";
 import { DealDetailPage } from "./DealDetailPage";
 
-function renderPage(deal: DealDetail | undefined) {
+function renderPage(deal: DealDetail | undefined, delivery?: DeliveryDetail) {
   const fetchMock = mockFetch({
     ...(deal && { "/api/deals/100": deal }),
+    ...(delivery && { "/api/deliveries/100": delivery }),
+    "/api/delivery-stages": deliveryStages,
     "/api/organizations": [],
     "/api/contacts": [],
     "/api/activities": activity({ id: 2000 }),
@@ -132,5 +140,68 @@ describe("DealDetailPage", () => {
     expect(await screen.findByText(/Added by/)).toHaveTextContent(
       "Added by Jo Smith, Dec 3 · Changed by Sam Lee, Dec 14",
     );
+  });
+
+  describe("the Delivery panel (DEAL-04)", () => {
+    const panel = async () =>
+      (await screen.findByRole("heading", { name: "Delivery" })).closest("section") as HTMLElement;
+
+    it("shows a won deal with no project manager as Not started (RULE-22)", async () => {
+      renderPage(dealDetail({ stage: "won" }), notStartedDetail());
+      const delivery = await panel();
+      expect(within(delivery).getByText("Not started")).toBeInTheDocument();
+      expect(within(delivery).getByText("No project manager yet")).toBeInTheDocument();
+      expect(within(delivery).getByRole("link", { name: "Open delivery" })).toHaveAttribute(
+        "href",
+        "/deliveries/100",
+      );
+      expect(
+        within(delivery).getByRole("button", { name: "Assign project manager" }),
+      ).toBeInTheDocument();
+      expect(within(delivery).queryByRole("button", { name: "Add update" })).toBeNull();
+    });
+
+    it("shows the project manager and latest update, with both actions", async () => {
+      const { user } = renderPage(dealDetail({ stage: "won" }), deliveryDetail());
+      const delivery = await panel();
+      expect(within(delivery).getByText("Work in progress")).toBeInTheDocument();
+      expect(within(delivery).getByText("Raj Okafor")).toBeInTheDocument();
+      expect(within(delivery).getByText("Build")).toBeInTheDocument();
+      expect(within(delivery).getByText("75%")).toBeInTheDocument();
+      expect(within(delivery).getByText("Dec 3, 2026")).toBeInTheDocument();
+      await user.click(within(delivery).getByRole("button", { name: "Add update" }));
+      expect(await screen.findByRole("dialog", { name: "Add update" })).toBeInTheDocument();
+      await user.keyboard("{Escape}");
+      await user.click(within(delivery).getByRole("button", { name: "Change project manager" }));
+      expect(
+        await screen.findByRole("dialog", { name: "Change project manager" }),
+      ).toBeInTheDocument();
+    });
+
+    it("isn't there for an open deal with no delivery, and isn't asked for", async () => {
+      const { fetchMock } = renderPage(dealDetail());
+      await screen.findByRole("heading", { name: "Details" });
+      expect(screen.queryByRole("heading", { name: "Delivery" })).toBeNull();
+      const asked = fetchMock.mock.calls.some(([url]) => String(url).startsWith("/api/deliveries"));
+      expect(asked).toBe(false);
+    });
+
+    it("is there for a deal moved out of Won that has a delivery (RULE-23)", async () => {
+      renderPage(
+        dealDetail({ stage: "negotiation", has_delivery: true }),
+        deliveryDetail({ deal_stage: "negotiation" }),
+      );
+      expect(within(await panel()).getByText("Raj Okafor")).toBeInTheDocument();
+    });
+
+    it("has no actions on an inactive deal (decision 23)", async () => {
+      renderPage(
+        dealDetail({ stage: "won", is_active: false }),
+        deliveryDetail({ is_active: false }),
+      );
+      const delivery = await panel();
+      expect(within(delivery).getByText("Raj Okafor")).toBeInTheDocument();
+      expect(within(delivery).queryAllByRole("button")).toHaveLength(0);
+    });
   });
 });

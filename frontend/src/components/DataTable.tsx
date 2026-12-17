@@ -1,3 +1,4 @@
+import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import * as Switch from "@radix-ui/react-switch";
 import {
   type ColumnDef,
@@ -9,7 +10,15 @@ import {
   getSortedRowModel,
   useReactTable,
 } from "@tanstack/react-table";
-import { ArrowDown, ArrowUp, Pencil, RotateCcw, Search, Archive } from "lucide-react";
+import {
+  Archive,
+  ArrowDown,
+  ArrowUp,
+  MoreHorizontal,
+  Pencil,
+  RotateCcw,
+  Search,
+} from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import styles from "./DataTable.module.css";
@@ -18,8 +27,17 @@ import { InactivePill } from "./InactivePill";
 type Row = { id: number; name: string; is_active: boolean };
 
 export type Column<T> = ColumnDef<T, unknown> & {
-  meta?: { align?: "right"; text?: boolean };
+  meta?: {
+    align?: "right";
+    text?: boolean;
+    /** Search this text instead of the raw value, such as a date as the table shows it.
+     * Sorting still uses the raw value. */
+    searchValue?: (row: T) => string;
+  };
 };
+
+/** An item in a row's menu. */
+export type RowAction = { label: string; icon?: React.ReactNode; onSelect: () => void };
 
 type Props<T extends Row> = {
   /** Every row, active and inactive. The table hides inactive rows until "Show inactive" is on. */
@@ -29,7 +47,12 @@ type Props<T extends Row> = {
   hrefFor: (row: T) => string;
   onEdit?: (row: T) => void;
   onDeactivate?: (row: T) => void;
+  /** Shown only when given, so a table can leave inactive rows without it. */
   onReactivate?: (row: T) => void;
+  /** Items for an active row's menu. */
+  rowActions?: (row: T) => RowAction[];
+  /** Small print beside a row's name, after its link. */
+  afterName?: (row: T) => React.ReactNode;
   /** Extra controls in the toolbar, such as filters. */
   filters?: React.ReactNode;
   searchable?: boolean;
@@ -38,9 +61,15 @@ type Props<T extends Row> = {
 };
 
 const matchesText: FilterFn<unknown> = (row, columnId, search: string) => {
-  const value = row.getValue(columnId);
+  const column = row.getAllCells().find((cell) => cell.column.id === columnId)?.column;
+  const searchValue = (column?.columnDef as Column<unknown> | undefined)?.meta?.searchValue;
+  const value = searchValue ? searchValue(row.original) : row.getValue(columnId);
   return value != null && String(value).toLowerCase().includes(search.trim().toLowerCase());
 };
+
+function canSearch<T>(column: Column<T>): boolean {
+  return column.meta?.text === true || column.meta?.searchValue !== undefined;
+}
 
 export function DataTable<T extends Row>({
   data,
@@ -50,6 +79,8 @@ export function DataTable<T extends Row>({
   onEdit,
   onDeactivate,
   onReactivate,
+  rowActions,
+  afterName,
   filters,
   searchable = true,
   emptyLine = "Nothing here yet",
@@ -65,7 +96,7 @@ export function DataTable<T extends Row>({
     () => (showInactive ? data : data.filter((r) => r.is_active)),
     [data, showInactive],
   );
-  const hasActions = Boolean(onEdit || onDeactivate || onReactivate);
+  const hasActions = Boolean(onEdit || onDeactivate || onReactivate || rowActions);
 
   const table = useReactTable({
     data: rows,
@@ -74,7 +105,7 @@ export function DataTable<T extends Row>({
     onGlobalFilterChange: setSearch,
     onSortingChange: setSorting,
     globalFilterFn: matchesText as FilterFn<T>,
-    getColumnCanGlobalFilter: (column) => (column.columnDef as Column<T>).meta?.text === true,
+    getColumnCanGlobalFilter: (column) => canSearch(column.columnDef as Column<T>),
     getCoreRowModel: getCoreRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
     getSortedRowModel: getSortedRowModel(),
@@ -189,6 +220,7 @@ export function DataTable<T extends Row>({
                             >
                               {content}
                             </a>
+                            {afterName?.(record)}
                             {!record.is_active && <InactivePill />}
                           </span>
                         ) : (
@@ -223,6 +255,9 @@ export function DataTable<T extends Row>({
                               <Archive size={15} aria-hidden="true" />
                             </button>
                           )}
+                          {rowActions && (
+                            <RowMenu name={record.name} actions={rowActions(record)} />
+                          )}
                         </>
                       ) : (
                         onReactivate && (
@@ -249,5 +284,30 @@ export function DataTable<T extends Row>({
         )}
       </div>
     </div>
+  );
+}
+
+function RowMenu({ name, actions }: { name: string; actions: RowAction[] }) {
+  if (actions.length === 0) return null;
+  return (
+    <DropdownMenu.Root>
+      <DropdownMenu.Trigger className="icon-btn" aria-label={`Actions for ${name}`} title="Actions">
+        <MoreHorizontal size={16} aria-hidden="true" />
+      </DropdownMenu.Trigger>
+      <DropdownMenu.Portal>
+        <DropdownMenu.Content className={styles.menu} align="end" sideOffset={4}>
+          {actions.map((action) => (
+            <DropdownMenu.Item
+              key={action.label}
+              className={styles.menuItem}
+              onSelect={action.onSelect}
+            >
+              {action.icon}
+              {action.label}
+            </DropdownMenu.Item>
+          ))}
+        </DropdownMenu.Content>
+      </DropdownMenu.Portal>
+    </DropdownMenu.Root>
   );
 }

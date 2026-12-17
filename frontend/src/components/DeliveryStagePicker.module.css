@@ -1,0 +1,47 @@
+.wrap {
+  position: relative;
+}
+
+.input {
+  width: 100%;
+  padding-right: 34px;
+}
+
+.toggle {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  transform: translateY(-50%);
+}
+
+/* In the page's flow, not floating: the dialog scrolls, so a floating list would be cut off
+   at its edge. The dialog grows while the list is open. */
+.menu {
+  max-height: 220px;
+  overflow-y: auto;
+  margin: 4px 0 0;
+  padding: 4px;
+  list-style: none;
+  background: var(--panel);
+  border-radius: 10px;
+  box-shadow: var(--shadow-dialog);
+}
+
+.menu:empty {
+  display: none;
+}
+
+.item {
+  padding: 7px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.highlighted {
+  background: var(--hover);
+}
+
+.add {
+  color: var(--primary-text);
+  font-weight: 500;
+}

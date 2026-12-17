@@ -65,22 +65,30 @@
 
 /* FEEL-01: still usable down to 1024px. First the tab icons go, then the
    "New deal" label (the button keeps it as its name), while the search box narrows. */
+/* Six tabs: the gaps narrow first, keeping the icons */
+@media (max-width: 1380px) {
+  .tab {
+    gap: 5px;
+    padding: 7px 10px;
+  }
+  .bar {
+    gap: 14px;
+  }
+}
+
 @media (max-width: 1260px) {
   .tab svg {
     display: none;
   }
+  .tab {
+    padding: 7px 8px;
+  }
   .bar {
-    gap: 16px;
+    gap: 10px;
   }
 }
 
 @media (max-width: 1100px) {
-  .tab {
-    padding: 7px 11px;
-  }
-  .bar {
-    gap: 12px;
-  }
   .newDeal {
     padding: 8px 10px;
   }

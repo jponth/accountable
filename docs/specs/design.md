@@ -108,7 +108,7 @@ From the C mockup, the global search box went into the product. Its "Late only" 
   - The global search box (`panel`, 280px, narrowing to 160px when the bar runs short of room, with a `/` key hint), pushed to the right. Its results list is never narrower than 320px.
   - The "New deal" button.
   - The user menu button (APP-07): a 32px circle filled `ink` with the initials in `on-strong`, 12px / 600 Instrument Sans.
-  - On narrower screens (FEEL-01), everything stays on one line: below 1260px the tab icons go and the gaps narrow; below 1100px the "New deal" button shows only its + icon and keeps "New deal" as its name.
+  - On narrower screens (FEEL-01), everything stays on one line: below 1380px the tabs and the gaps between the bar's items narrow; below 1260px the tab icons go and they narrow further; below 1100px the "New deal" button shows only its + icon and keeps "New deal" as its name.
 - **LAY-02** **Content:** max width 1440px, 32px side padding, 18px gap between panels.
 - **LAY-03** **Dashboard:**
   - Row 1: the date heading on the left, the one-line summary on the right.
